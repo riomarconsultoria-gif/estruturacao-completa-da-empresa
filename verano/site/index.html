@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#3d281b">
+  <title>Verano · Prévia digital</title>
+  <meta name="claude:search" content="Prévia digital do condomínio Verano: mapa de implantação interativo com fichas de lote, condomínio em 3D com vista aérea, minimapa, medidas do lote e casa ilustrativa que sobe no terreno, visita 360° da chegada pela portaria, percurso pelas ruas até a frente de um lote, a Rua Alto do Cerrado e o retorno da Rua Alto do Parque, visita 360° do lazer (Espaço Festas, Academia, Lounge Fire Pit e Playground) e a planta do Social Club com as perspectivas do Espaço Festas, da Academia, do Lounge Fire Pit, do Playground e das quadras de tênis, padel, areia e poliesportiva. Parecido com um tour virtual de lançamento imobiliário.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/ui.css">
+  <link rel="preload" as="image" href="assets/mapa/setorizacao.jpg">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <img src="assets/marca/verano.svg" alt="Verano" class="logo" width="120" height="18">
+      <span class="local" id="local"></span>
+    </div>
+    <div class="topo-acoes">
+      <button class="cta contorno" id="cta-aerea" type="button">Vista aérea<span class="so-pc"> em 3D</span></button>
+      <button class="cta" id="cta-portaria" type="button"><span class="so-pc">Visitar a </span>portaria</button>
+    </div>
+  </header>
+
+  <main id="tela-mapa" class="tela-mapa" aria-label="Implantação do Verano">
+    <div class="mapa" id="mapa">
+      <svg id="svg" role="group" aria-label="Implantação interativa. Use Tab para percorrer os lotes; + e − para zoom; setas para mover." tabindex="0"></svg>
+      <button class="pino" id="pino-portaria" type="button" aria-label="Visitar a portaria: visita 360° da chegada">
+        <span class="pino-ponto" aria-hidden="true"></span><span class="pino-txt">Visitar a portaria</span>
+      </button>
+      <button class="pino" id="pino-lazer" type="button" aria-label="Social Club: explorar o lazer na planta">
+        <span class="pino-ponto" aria-hidden="true"></span><span class="pino-txt"><span class="longo">Explorar o lazer</span><span class="curto">Lazer</span></span>
+      </button>
+    </div>
+    <div class="zoom" role="group" aria-label="Zoom do mapa">
+      <button type="button" id="z-mais" aria-label="Aproximar">+</button>
+      <button type="button" id="z-menos" aria-label="Afastar">−</button>
+      <button type="button" id="z-reset" class="txt">Restaurar vista</button>
+    </div>
+    <aside class="ficha" id="ficha" hidden aria-live="polite" aria-labelledby="ficha-titulo">
+      <button type="button" class="fechar" id="ficha-fechar" aria-label="Fechar ficha">×</button>
+      <p class="sobre" id="ficha-sobre"></p>
+      <h2 id="ficha-titulo"></h2>
+      <dl id="ficha-dados"></dl>
+      <ul id="ficha-itens" hidden></ul>
+      <p class="fonte" id="ficha-fonte"></p>
+      <button type="button" class="cta bloco" id="ficha-visitar" hidden>Ir para a frente do lote</button>
+      <button type="button" class="cta bloco secundario" id="ficha-foto360" hidden>Ver foto 360° ilustrativa</button>
+      <button type="button" class="cta bloco" id="ficha-lazer" hidden>Explorar o lazer</button>
+      <button type="button" class="cta bloco secundario" id="ficha-fotos" hidden>Fotos e planta do lazer</button>
+      <button type="button" class="cta bloco" id="ficha-portaria">Visitar a portaria</button>
+      <p class="nota" id="ficha-nota">“Visitar a portaria” mostra a chegada ao condomínio, não a vista deste lote.</p>
+    </aside>
+    <p class="aviso" id="aviso"></p>
+  </main>
+
+  <section id="tela-tour" class="tela-tour" hidden aria-label="Visita 360°">
+    <div id="tour-canvas" class="tour-canvas" tabindex="0" aria-label="Panorama 360°. Arraste ou use as setas para olhar em volta."></div>
+    <div class="tour-topo">
+      <button type="button" class="voltar" id="tour-voltar">← Voltar ao mapa</button>
+      <div class="tour-nome"><strong id="tour-nome"></strong><span id="tour-aviso"></span></div>
+    </div>
+    <div class="tour-acoes">
+      <button type="button" id="tour-fotos" hidden>Fotos e planta</button>
+      <button type="button" id="tour-reset">Direção inicial</button>
+    </div>
+  </section>
+
+  <section id="tela-vivo" class="tela-vivo" hidden aria-label="Condomínio em 3D">
+    <div id="vivo-canvas" class="vivo-canvas" tabindex="0" aria-label="Cena 3D. Arraste ou use as setas para olhar em volta. No chão, toque em um ponto para caminhar até ele."></div>
+    <div class="vivo-topo">
+      <button type="button" class="voltar" id="vivo-voltar">← Mapa</button>
+      <div class="vivo-nome" aria-live="polite"><strong id="vivo-nome"></strong><span id="vivo-dados"></span></div>
+    </div>
+    <div class="vivo-base">
+      <p class="vivo-dica" id="vivo-dica"></p>
+      <div class="vivo-barra">
+        <div class="vivo-grupo" id="vivo-lotes" role="group" aria-label="Trocar de lote">
+          <button type="button" id="vivo-ant" aria-label="Lote anterior">‹</button><button type="button" id="vivo-prox" aria-label="Próximo lote">›</button>
+        </div>
+        <div class="vivo-grupo" id="vivo-modos" role="group" aria-label="Ponto de vista">
+          <button type="button" data-modo="chao">Na frente</button><button type="button" data-modo="aereo">Do alto</button><button type="button" data-modo="geral">Condomínio</button>
+        </div>
+        <div class="vivo-grupo" id="vivo-modelos" role="group" aria-label="Modelo de casa" hidden>
+          <button type="button" data-modelo="sobrado">Sobrado</button><button type="button" data-modelo="terrea">Térrea</button><button type="button" data-modelo="chale">Chalé</button><button type="button" data-modelo="concreto">Concreto</button>
+        </div>
+        <button type="button" class="cta" id="vivo-casa">Subir uma casa (4 modelos)</button>
+        <div class="vivo-grupo vivo-opcoes" role="group" aria-label="Opções da cena">
+          <button type="button" id="vivo-chegar">Chegar pela portaria</button><button type="button" id="vivo-medidas" aria-pressed="true">Medidas</button><button type="button" id="vivo-hora" aria-pressed="false">Entardecer</button>
+        </div>
+      </div>
+      <p class="vivo-aviso">Simulação ilustrativa em escala. <span id="vivo-sol"></span></p>
+      <details class="vivo-fontes"><summary>O que é ilustrativo e fontes</summary>
+        <p>A confirmar: topografia e asfalto da Rua Rio Doce. Ilustrativos: casas, muro, recuos, postes, canteiros e plantas; alturas, móveis, jardins e luzes da portaria e do lazer, montados pela planta e pelas perspectivas. Vizinhança: posições e alturas aproximadas. Ruas e casas: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Chão, mata e parte das casas: imagem <a href="https://data.inpe.br/">CBERS-4A/INPE</a> de 13/09/2025, modificada, <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Contains modified Copernicus Sentinel data 2026. Ruas, calçadas e muro no traçado da planta; muro com 2,5 m e postes com 5 m de altura ilustrativa.</p></details>
+    </div>
+  </section>
+
+  <div class="mini" id="mini" hidden>
+    <svg role="group" aria-label="Minimapa dos lotes: escolha um lote para ir até a frente dele"></svg>
+    <button type="button" class="mini-ampliar" aria-expanded="false">Ampliar</button>
+  </div>
+
+  <section id="tela-lazer" class="tela-lazer" hidden aria-labelledby="lazer-titulo">
+    <div class="lz-topo">
+      <button type="button" class="voltar" id="lazer-mapa">← Mapa principal</button>
+      <div class="lz-nome"><strong id="lazer-titulo">Social Club · Explorar o lazer</strong><span>Escolha um espaço para ver a perspectiva</span></div>
+    </div>
+    <div class="lz-corpo">
+      <div class="planta-rolo" id="planta-rolo"><div class="planta" id="planta"><img id="planta-img" alt="Planta do Social Club e do Sports Club, conforme a implantação do book"></div></div>
+      <p class="lz-dica">Arraste a planta para os lados para ver as quadras.</p>
+      <ul class="lz-lista" id="lazer-lista" aria-label="Espaços do lazer"></ul>
+      <p class="lz-fonte" id="lazer-fonte"></p>
+    </div>
+  </section>
+
+  <section id="tela-amb" class="tela-amb" hidden aria-labelledby="amb-nome">
+    <div class="amb-fotos"><img id="amb-a" alt=""><img id="amb-b" alt=""></div>
+    <div class="amb-topo">
+      <button type="button" class="voltar" id="amb-planta">← Planta do lazer</button>
+      <button type="button" class="voltar sec" id="amb-mapa">Mapa principal</button>
+    </div>
+    <button type="button" class="amb-seta ant" id="amb-ant"><span aria-hidden="true">‹</span><span class="amb-viz"></span></button>
+    <button type="button" class="amb-seta prox" id="amb-prox"><span class="amb-viz"></span><span aria-hidden="true">›</span></button>
+    <div class="amb-base">
+      <div class="amb-txt"><strong id="amb-nome"></strong><span id="amb-aviso"></span></div>
+      <div class="amb-acoes"><button type="button" class="cta" id="amb-360" hidden>Visita 360°</button>
+      <button type="button" class="cta" id="amb-outro" hidden>Ver outro ângulo <span id="amb-cont"></span></button></div>
+    </div>
+  </section>
+
+  <div id="carregando" class="carregando" role="status" hidden><span class="giro" aria-hidden="true"></span><span id="carregando-txt">Abrindo a visita…</span></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="veu" class="veu"></div>
+  <footer class="rodape"><span id="credito"></span></footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,367 @@
+import { CONFIG as C } from './config.js';
+import { criarMapa } from './mapa.js';
+import { criarMinimapa } from './minimapa.js';
+import { camera } from './percurso.js';
+import { FACE } from './sol.js';
+
+const $ = (s) => document.querySelector(s);
+const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+$('#local').textContent = C.projeto.local;
+$('#aviso').textContent = C.projeto.aviso;
+$('#credito').textContent = C.projeto.credito;
+
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+// ---------- ficha ----------
+const ficha = $('#ficha');
+const telaMapa = $('#tela-mapa'), celularMapa = matchMedia('(max-width: 700px)');
+function mostrarFicha(item, focar = true) {
+  if (!item) { ficha.hidden = true; telaMapa.classList.remove('ficha-aberta'); return; }
+  const dl = $('#ficha-dados'), ul = $('#ficha-itens'); dl.replaceChildren(); ul.replaceChildren();
+  const linha = (k, v) => { if (v == null) return; const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); };
+  if (item.tipo === 'lote') {
+    $('#ficha-sobre').textContent = `Quadra ${item.quadra}`;
+    $('#ficha-titulo').textContent = `Lote ${item.lote}`;
+    linha('Área', `${mapa.fmt(item.area)} m²`);
+    linha('Testada', item.testada != null ? `${mapa.fmt(item.testada)} m` : 'não informado');
+    linha('Lateral', item.lateral != null ? `${mapa.fmt(item.lateral)} m` : null);
+    linha('Frente', item.via);
+    const f = FACE[camera(item).norte]; linha('Sol', `Frente para o ${f.frente}, fundo para o ${f.fundo}: ${f.dica}`);
+    linha('Status', item.status);
+    ul.hidden = true;
+  } else {
+    $('#ficha-sobre').textContent = 'Área comum';
+    $('#ficha-titulo').textContent = item.nome;
+    for (const i of item.itens) { const li = document.createElement('li'); li.textContent = i; ul.appendChild(li); }
+    ul.hidden = false;
+  }
+  $('#ficha-fonte').textContent = `Fonte: ${item.fonte}`;
+  const visitavel = item.tipo === 'lote';
+  $('#ficha-visitar').hidden = !visitavel; $('#ficha-foto360').hidden = !visitavel || !pontoDoLote(item.id);
+  const temLazer = item.tipo === 'area' && item.id === C.lazer.area;
+  $('#ficha-lazer').hidden = !temLazer; $('#ficha-fotos').hidden = !temLazer;
+  $('#ficha-portaria').classList.toggle('secundario', !!visitavel || temLazer);
+  ficha.hidden = false;
+  // a ficha reserva seu espaço (coluna à direita no desktop, faixa inferior no celular); o mapa encolhe e o lote fica à vista
+  telaMapa.style.setProperty('--ficha-h', `${ficha.offsetHeight}px`);
+  telaMapa.classList.add('ficha-aberta');
+  if (focar && visitavel) abrirVivo(null, item.id); // tocar no lote já leva para a frente dele; a ficha espera na volta
+  if (focar) requestAnimationFrame(() => requestAnimationFrame(() => mapa.mostrarAtivo(celularMapa.matches ? 1.5 : 0)));
+}
+// pontos 360° no mapa: cada um abre a visita direto naquele ponto
+const pinos360 = C.mapa.pontos360.map(({ ponto, pos }) => {
+  const p = C.pontos.find((x) => x.id === ponto), b = document.createElement('button');
+  b.type = 'button'; b.className = 'pino360' + (p.grupo === 'lazer' ? ' lz' : p.lote ? ' lt' : ''); b.dataset.ponto = ponto;
+  b.setAttribute('aria-label', `Visita 360°: ${p.nome}`);
+  const n = C.lazer.espacos.find((e) => e.id === p.espaco)?.n; // lazer: mesmo número da planta; ruas: “360°”
+  b.innerHTML = '<span class="p360-ponto" aria-hidden="true"></span><span class="p360-txt"></span>';
+  b.querySelector('.p360-ponto').textContent = n ?? '360°';
+  b.querySelector('.p360-txt').textContent = p.curto;
+  b.addEventListener('click', (e) => abrirVisita(e, ponto));
+  $('#mapa').append(b); return [b, pos];
+});
+const mapa = criarMapa(C, { svg: $('#svg'), pino: $('#pino-portaria'), pinos: [[$('#pino-lazer'), () => (celularMapa.matches ? C.lazer.pinoCelular : C.lazer.pino)], ...pinos360], aoSelecionar: mostrarFicha });
+$('#ficha-fechar').addEventListener('click', () => { const foco = mapa.estado().ativo; mapa.selecionar(null); if (foco) $('#svg').focus(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ficha.hidden && $('#tela-tour').hidden && $('#tela-vivo').hidden && $('#tela-lazer').hidden) mapa.selecionar(null); });
+$('#z-mais').addEventListener('click', () => mapa.zoomEm(1.4));
+$('#z-menos').addEventListener('click', () => mapa.zoomEm(1 / 1.4));
+$('#z-reset').addEventListener('click', () => mapa.restaurar());
+
+// ---------- visita 360° ----------
+const pontos = new Map(C.pontos.map((p) => [p.id, p]));
+const pontoDoLote = (loteId) => C.pontos.find((p) => p.lote === loteId);
+// Direção e distância entre câmeras, no sistema do mapa (px → m). yaw da câmera: positivo gira para a esquerda.
+function rumo(de, para) {
+  const k = de.escala ?? C.escalaMapa; // pontos do lazer usam a planta do clube, com escala própria
+  const dx = (para.pos[0] - de.pos[0]) * k, dn = (de.pos[1] - para.pos[1]) * k; // y cresce para o sul
+  const graus = Math.atan2(dx, dn) * 180 / Math.PI; // 0 = norte, horário
+  return { yaw: (de.norte ?? 0) - graus, dist: Math.hypot(dx, dn) };
+}
+// via: ponto do caminho confirmado (px do mapa) por onde o hotspot aponta, quando a linha reta cortaria trecho fechado
+const alvo = (p, id) => (p.via?.[id] ? { pos: p.via[id] } : pontos.get(id));
+const hotspotsDe = (p) => (p.vizinhos ?? []).map((id) => {
+  const q = pontos.get(id), r = rumo(p, alvo(p, id));
+  // mira no chão do ponto vizinho; terreno plano até haver topografia
+  const [dy, dp] = p.ajuste?.[id] ?? [0, 0]; // afasta rótulos de destinos quase na mesma direção
+  return { para: id, nome: q.nome, rotulo: q.curto ?? q.nome, yaw: r.yaw + dy, pitch: -Math.atan(C.alturaCamera / r.dist) * 180 / Math.PI + dp, acao: () => irPara(id, p) };
+});
+
+let pano = null, abrindo = false, salvo = null, origemFoco = null, atual = null;
+const veu = (on) => new Promise((r) => { if (movimentoReduzido) return r(); $('#veu').classList.toggle('on', on); setTimeout(r, 230); });
+function rotular(p) {
+  $('#tour-fotos').hidden = p.grupo !== 'lazer' || !$('#tela-lazer').hidden; // fotos e planta: 2ª opção do lazer (oculta quando a visita saiu da própria foto)
+  $('#tour-nome').textContent = p.nome; $('#tour-aviso').textContent = p.aviso;
+  $('#tela-tour').classList.toggle('provisorio', !!p.provisorio);
+}
+
+async function abrirVisita(e, pontoId = C.mapa.portaria.ponto) {
+  if (abrindo) return; abrindo = true; origemFoco = e?.currentTarget ?? null;
+  if ($('#tela-lazer').hidden) salvo = mapa.estado(); // lote, zoom e posição voltam iguais (do lazer, o estado já está guardado)
+  $('#carregando').hidden = false; // o mapa continua navegável enquanto a visita carrega
+  try {
+    pano ??= await import('./panorama.js');
+    const p = pontos.get(pontoId);
+    const tela = $('#tela-tour');
+    tela.style.visibility = 'hidden'; tela.hidden = false; // monta fora da vista: nada de tela preta nem geometria provisória
+    const ok = await pano.abrir($('#tour-canvas'), p, hotspotsDe(p));
+    if (!ok) return;
+    atual = p; rotular(p); miniNaVisita();
+    await veu(true);
+    tela.style.visibility = ''; document.body.classList.add('em-tour'); $('#tela-mapa').inert = true;
+    $('#tour-canvas').focus();
+    await veu(false);
+  } catch (err) {
+    console.warn('Visita não carregou:', err);
+    pano?.fechar(); $('#tela-tour').hidden = true; $('#tela-tour').style.visibility = '';
+    toast('Não foi possível abrir a visita agora. Tente de novo em instantes.');
+  } finally { $('#carregando').hidden = true; abrindo = false; }
+}
+// Hotspot: troca de ponto dentro da visita. Se o panorama falhar, fica onde está e o mesmo hotspot tenta de novo.
+async function irPara(id, de) {
+  if (abrindo) return; abrindo = true;
+  const p = pontos.get(id);
+  // Chega olhando para o próximo ponto do percurso (o caminho continua à vista); no fim da linha, a direção inicial do ponto.
+  const seguinte = p.grupo === 'lazer' || (p.lote && p.rua === de.rua && p.norte !== de.norte) ? null : // atravessou a rua: chega de frente para o lote
+    (p.vizinhos ?? []).find((v) => v !== de.id); // no lazer, chega de frente para o ambiente
+  const chegada = seguinte ? { yaw: rumo(p, alvo(p, seguinte)).yaw, pitch: 0 } : null;
+  $('#carregando').hidden = false;
+  try {
+    const t0 = performance.now();
+    await pano.carregarAntes?.(p);
+    await veu(true);
+    const ok = await pano.abrir($('#tour-canvas'), p, hotspotsDe(p), chegada);
+    if (ok) { atual = p; rotular(p); mini.lote(p.lote ?? null); }
+    await veu(false);
+    window.verano.ultimaTroca = Math.round(performance.now() - t0);
+  } catch (err) {
+    console.warn('Ponto não carregou:', id, err);
+    await veu(false);
+    toast(`Não foi possível abrir “${p.nome}”. Você continua aqui; toque no ponto para tentar de novo.`);
+  } finally { $('#carregando').hidden = true; abrindo = false; }
+}
+async function voltarMapa() {
+  await veu(true);
+  const fim = atual; pano?.fechar(); atual = null; $('#mini').hidden = true;
+  $('#tela-tour').hidden = true; document.body.classList.remove('em-tour');
+  if (!$('#tela-lazer').hidden) { // veio da foto do lazer: volta à foto do ambiente em que a visita terminou
+    $('#tour-voltar').textContent = '← Voltar ao mapa';
+    if (fim?.espaco) await fotoDoEspaco(fim.espaco);
+    $('#tela-amb').inert = false; $('#amb-360').focus(); await veu(false); return;
+  }
+  $('#tela-mapa').inert = false;
+  if (salvo) mapa.restaurarEstado(salvo);
+  (origemFoco && document.contains(origemFoco) ? origemFoco : $('#svg')).focus();
+  await veu(false);
+}
+for (const id of ['#cta-portaria', '#pino-portaria', '#ficha-portaria']) $(id).addEventListener('click', (e) => abrirVisita(e));
+$('#ficha-visitar').addEventListener('click', (e) => abrirVivo(e, mapa.estado().ativo));
+$('#ficha-foto360').addEventListener('click', (e) => { const p = pontoDoLote(mapa.estado().ativo); if (p) abrirVisita(e, p.id); });
+$('#tour-voltar').addEventListener('click', voltarMapa);
+$('#tour-reset').addEventListener('click', () => atual && pano.direcaoInicial(atual));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#tela-tour').hidden) voltarMapa(); });
+
+// ---------- condomínio em 3D: do alto, na frente do lote e casa ilustrativa ----------
+const telaVivo = $('#tela-vivo'), mini = criarMinimapa(C, $('#mini'), (id) => (telaVivo.hidden ? abrirVivo(null, id) : vivo.ir(id)));
+let vivo = null, focoVivo = null, tocou = false;
+$('#vivo-canvas').addEventListener('pointerdown', () => { tocou = true; $('#vivo-dica').textContent = ''; }); // a dica some no primeiro toque
+function rotularVivo() {
+  const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && s.modo !== 'geral' && !s.lugar;
+  $('#vivo-nome').textContent = noLote ? `Lote ${l.lote} · Quadra ${l.quadra}` : s.lugar ?? 'Condomínio Verano';
+  $('#vivo-dados').textContent = s.lugar ? 'Área comum do condomínio' : noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente · ${l.status.toLowerCase()}` : `${C.lotes.filter((x) => x.status === 'Disponível').length} lotes disponíveis. Toque em um para ir até ele`;
+  $('#vivo-dica').textContent = s.viagem ? 'Toque para ir direto ao lote.' : tocou || s.voando || s.modo === 'geral' ? '' : s.modo === 'chao' ? celularMapa.matches ? 'Arraste para olhar. Toque no chão para andar.' : 'Arraste para olhar em volta. Toque no chão para caminhar.' : 'Arraste para girar em volta do lote.';
+  $('#vivo-casa').hidden = $('#vivo-lotes').hidden = !l; $('#vivo-casa').textContent = s.casa ? 'Tirar a casa' : 'Subir uma casa (4 modelos)';
+  $('#vivo-modelos').hidden = !(l && s.casa); $('.vivo-barra').classList.toggle('com-casa', !!(l && s.casa)); for (const b of document.querySelectorAll('#vivo-modelos button')) b.setAttribute('aria-pressed', b.dataset.modelo === s.modelo);
+  for (const b of document.querySelectorAll('#vivo-modos button')) { b.setAttribute('aria-pressed', b.dataset.modo === s.modo); } $('#vivo-modos').hidden = !l && !s.lugar; for (const m of ['chao', 'aereo']) $(`#vivo-modos [data-modo=${m}]`).hidden = !l; if (s.lugar) $('#vivo-modos [data-modo=chao]').setAttribute('aria-pressed', false); telaVivo.classList.toggle('em-viagem', s.viagem); $('#vivo-chegar').hidden = !l; $('#vivo-chegar').textContent = s.casa ? 'Chegar em casa' : 'Chegar pela portaria'; $('#mini').hidden = s.modo === 'geral'; // na vista geral os números já estão nos próprios lotes
+  $('#vivo-medidas').hidden = !noLote; $('#vivo-medidas').setAttribute('aria-pressed', s.medidas); $('#vivo-hora').setAttribute('aria-pressed', s.tarde);
+  $('#vivo-sol').textContent = noLote ? `Sol de ${s.sol}, quando ilumina a fachada.` : `Sol de ${s.sol}.`;
+  mini.lote(noLote ? s.lote : null);
+}
+async function abrirVivo(e, id = null) {
+  if (abrindo) return; abrindo = true; focoVivo = e?.currentTarget ?? null;
+  if ($('#tela-tour').hidden) salvo = mapa.estado(); // vindo da foto 360°, o estado do mapa já está guardado
+  $('#carregando').hidden = false;
+  try {
+    vivo ??= await import('./vivo.js');
+    telaVivo.style.visibility = 'hidden'; telaVivo.hidden = false;
+    const partir = await vivo.abrir($('#vivo-canvas'), id, { aoMudar: rotularVivo, aCadaQuadro: () => { const v = vivo.vista(); mini.aqui(v.x, v.y, v.rumo); } });
+    await veu(true);
+    if (!$('#tela-tour').hidden) { pano?.fechar(); atual = null; $('#tela-tour').hidden = true; document.body.classList.remove('em-tour'); }
+    telaVivo.style.visibility = ''; $('#tela-mapa').inert = true; $('.topo').inert = true;
+    $('#vivo-canvas').focus(); partir();
+    await veu(false);
+  } catch (err) { // sem 3D no aparelho: o mapa e a ficha do lote continuam funcionando
+    console.warn('Cena 3D não abriu:', err); telaVivo.hidden = true; telaVivo.style.visibility = ''; if ($('#tela-tour').hidden) $('#mini').hidden = true;
+    await veu(false); toast('A vista em 3D não abriu neste aparelho. O mapa continua disponível.');
+  } finally { $('#carregando').hidden = true; abrindo = false; }
+}
+async function voltarDoVivo() {
+  if (abrindo) return; await veu(true);
+  const { lote } = vivo.estado(); vivo.fechar(); telaVivo.hidden = true; $('#mini').hidden = true; mini.ampliar(false); $('#tela-mapa').inert = false; $('.topo').inert = false;
+  mapa.restaurarEstado({ vb: (salvo ?? mapa.estado()).vb, ativo: lote ?? salvo?.ativo ?? null }); // a ficha do último lote visitado fica aberta
+  (focoVivo && document.contains(focoVivo) && !focoVivo.hidden ? focoVivo : $('#svg')).focus();
+  await veu(false);
+}
+// Fotos 360°: o mesmo minimapa, com a posição do ponto e o rumo do olhar. Fora quando a visita foi aberta a partir da foto do lazer.
+function miniNaVisita() {
+  $('#mini').hidden = !telaLazer.hidden; if ($('#mini').hidden) return;
+  mini.lote(atual.lote ?? null);
+  const passo = () => { if (!atual || $('#tela-tour').hidden) return; const lz = atual.grupo === 'lazer'; // a planta do lazer é o mapa girado 90°
+    const pos = lz ? C.mapa.pontos360.find((x) => x.ponto === atual.id).pos : atual.pos; mini.aqui(...pos, (atual.norte ?? 0) - pano.info().vista.yaw - (lz ? 90 : 0)); requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
+$('#cta-aerea').addEventListener('click', (e) => abrirVivo(e));
+$('#vivo-voltar').addEventListener('click', voltarDoVivo); $('#vivo-chegar').addEventListener('click', () => { vivo.chegar(); $('#vivo-canvas').focus({ preventScroll: true }); });
+$('#vivo-ant').addEventListener('click', () => vivo.vizinho(-1)); $('#vivo-prox').addEventListener('click', () => vivo.vizinho(1));
+$('#vivo-modos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modo; if (m) vivo.trocarModo(m); });
+$('#vivo-modelos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modelo; if (m && m !== vivo.estado().modelo) vivo.trocarModelo(m); });
+$('#vivo-casa').addEventListener('click', () => (vivo.estado().casa ? vivo.tirarCasa() : vivo.subirCasa()));
+$('#vivo-medidas').addEventListener('click', () => vivo.alternarMedidas()); $('#vivo-hora').addEventListener('click', () => vivo.alternarHora());
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !telaVivo.hidden) voltarDoVivo(); });
+
+// ---------- explorar o lazer: mapa → planta do Social Club → perspectiva ----------
+const L = C.lazer, telaLazer = $('#tela-lazer'), telaAmb = $('#tela-amb');
+const fotos = [$('#amb-a'), $('#amb-b')];
+let salvoLazer = null, focoLazer = null, amb = null, angulo = 0, frente = 0, trocando = false;
+const src = (a) => `lazer/${a.img}.jpg`;
+const srcset = (a) => `lazer/${a.img}-1280.jpg 1280w, lazer/${a.img}.jpg 2400w`;
+const carregar = (img, a) => new Promise((ok, falha) => {
+  img.onload = () => ok(); img.onerror = falha; img.sizes = '100vw'; img.srcset = srcset(a); img.src = src(a); img.alt = a.alt;
+  if (img.complete && img.naturalWidth) ok();
+});
+const preCarregar = (a) => { const i = new Image(); i.sizes = '100vw'; i.srcset = srcset(a); i.src = src(a); };
+
+$('#planta-img').src = L.planta.arquivo;
+$('#lazer-fonte').textContent = `Fonte: ${L.planta.fonte} Perspectivas: books desktop e mobile.`;
+const planta = $('#planta'); planta.style.setProperty('--ar', L.planta.largura / L.planta.altura);
+for (const e of L.espacos) {
+  const pin = document.createElement('button'); pin.type = 'button'; pin.className = 'lz-pino'; pin.dataset.espaco = e.id;
+  pin.style.left = `${e.pos[0]}%`; pin.style.top = `${e.pos[1]}%`;
+  pin.setAttribute('aria-label', `${e.n} · ${e.nome}: ver perspectiva`);
+  pin.innerHTML = '<span class="lz-n" aria-hidden="true"></span><span class="lz-rot" aria-hidden="true"></span>';
+  pin.querySelector('.lz-n').textContent = e.n; pin.querySelector('.lz-rot').textContent = e.nome;
+  pin.addEventListener('click', (ev) => abrirAmbiente(e.id, ev.currentTarget));
+  planta.appendChild(pin);
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.type = 'button'; b.dataset.espaco = e.id;
+  b.innerHTML = '<span class="lz-n" aria-hidden="true"></span><span></span><span class="lz-qtd"></span>';
+  b.children[0].textContent = e.n; b.children[1].textContent = e.nome;
+  b.children[2].textContent = e.angulos.length > 1 ? `${e.angulos.length} ângulos` : '1 ângulo';
+  b.addEventListener('click', (ev) => abrirAmbiente(e.id, ev.currentTarget));
+  li.appendChild(b); $('#lazer-lista').appendChild(li);
+}
+
+async function abrirLazer(e) {
+  salvoLazer = mapa.estado(); focoLazer = e?.currentTarget ?? null; // seleção, zoom e posição do mapa voltam iguais
+  for (const s of L.espacos) preCarregar(s.angulos[0]);
+  await veu(true);
+  telaLazer.hidden = false; $('#tela-mapa').inert = true; document.body.classList.add('em-lazer');
+  telaLazer.querySelector('.lz-pino').focus();
+  await veu(false);
+}
+async function lazerParaMapa() {
+  await veu(true);
+  telaAmb.hidden = true; telaLazer.hidden = true; telaLazer.inert = false; amb = null;
+  $('#tela-mapa').inert = false; document.body.classList.remove('em-lazer');
+  if (salvoLazer) mapa.restaurarEstado(salvoLazer);
+  (focoLazer && document.contains(focoLazer) && !focoLazer.hidden ? focoLazer : $('#svg')).focus();
+  await veu(false);
+}
+let focoAmb = null;
+async function abrirAmbiente(id, origem) {
+  if (trocando) return; trocando = true; focoAmb = origem ?? null;
+  amb = L.espacos.find((s) => s.id === id); angulo = 0;
+  try {
+    const img = fotos[frente]; fotos[1 - frente].classList.remove('on');
+    await Promise.all([carregar(img, amb.angulos[0]), veu(true)]);
+    img.classList.add('on');
+    $('#amb-nome').textContent = amb.nome; $('#amb-aviso').textContent = L.aviso;
+    rotularAmb();
+    telaAmb.hidden = false; telaLazer.inert = true;
+    vizinhosPre();
+    $('#amb-planta').focus();
+    await veu(false);
+  } catch (err) {
+    console.warn('Perspectiva não carregou:', err); await veu(false);
+    toast('Não foi possível abrir a imagem agora. Tente de novo em instantes.');
+  } finally { trocando = false; }
+}
+function contar() { $('#amb-cont').textContent = amb.angulos.length > 1 ? `${angulo + 1}/${amb.angulos.length}` : ''; }
+// anterior/próximo espaço sem sair da foto, na ordem da planta (volta ao início no fim)
+const vizinho = (d) => { const n = L.espacos.length; return L.espacos[(L.espacos.indexOf(amb) + d + n) % n]; };
+function rotularAmb() {
+  $('#amb-nome').textContent = amb.nome; $('#amb-outro').hidden = amb.angulos.length < 2; contar();
+  $('#amb-360').hidden = !amb.visita;
+  for (const [b, d, txt] of [[$('#amb-ant'), -1, 'Espaço anterior'], [$('#amb-prox'), 1, 'Próximo espaço']]) {
+    const v = vizinho(d); b.querySelector('.amb-viz').textContent = v.nome; b.setAttribute('aria-label', `${txt}: ${v.nome}`);
+  }
+}
+function vizinhosPre() {
+  if (amb.angulos[1]) preCarregar(amb.angulos[1]);
+  preCarregar(vizinho(1).angulos[0]); preCarregar(vizinho(-1).angulos[0]);
+}
+async function trocarFoto(espaco, ang, erro) { // troca cruzada curta (CSS) entre as duas camadas
+  if (!amb || trocando) return; trocando = true;
+  const tras = fotos[1 - frente];
+  try {
+    await carregar(tras, espaco.angulos[ang]);
+    tras.classList.add('on'); fotos[frente].classList.remove('on'); frente = 1 - frente;
+    const mudou = espaco !== amb; amb = espaco; angulo = ang; rotularAmb(); vizinhosPre();
+    if (mudou) focoAmb = planta.querySelector(`.lz-pino[data-espaco="${amb.id}"]`); // na volta à planta, foco no espaço que está na tela
+  } catch { toast(erro); } finally { trocando = false; }
+}
+// volta da visita 360°: mostra a foto do espaço em que a pessoa estava (sem transição extra, o véu já cobre a tela)
+async function fotoDoEspaco(id) { const e = L.espacos.find((s) => s.id === id); if (e && e !== amb) await trocarFoto(e, 0, 'Não foi possível abrir a foto deste espaço agora.'); }
+const outroAngulo = () => amb && amb.angulos.length > 1 && trocarFoto(amb, (angulo + 1) % amb.angulos.length, 'Não foi possível abrir este ângulo agora.');
+const irEspaco = (d) => amb && trocarFoto(vizinho(d), 0, 'Não foi possível abrir este espaço agora.');
+async function ambParaPlanta() {
+  await veu(true);
+  telaAmb.hidden = true; telaLazer.inert = false; amb = null;
+  (focoAmb && document.contains(focoAmb) ? focoAmb : telaLazer.querySelector('.lz-pino')).focus();
+  await veu(false);
+}
+// Explorar o lazer abre direto a visita 360°; fotos e planta ficam como 2ª opção (na ficha e dentro da visita)
+const C_LAZER_INICIO = 'lz-festas';
+$('#ficha-lazer').addEventListener('click', (e) => abrirVisita(e, C_LAZER_INICIO));
+$('#pino-lazer').addEventListener('click', (e) => abrirVisita(e, C_LAZER_INICIO));
+$('#ficha-fotos').addEventListener('click', abrirLazer);
+$('#tour-fotos').addEventListener('click', async () => { // da visita para a foto do ambiente em que a pessoa está
+  const p = atual; if (!p?.espaco || abrindo) return;
+  await veu(true);
+  pano?.fechar(); atual = null; $('#mini').hidden = true; $('#tela-tour').hidden = true; document.body.classList.remove('em-tour');
+  salvoLazer = salvo; focoLazer = origemFoco; // a volta ao mapa devolve o mesmo zoom e posição
+  telaLazer.hidden = false; telaAmb.inert = false; document.body.classList.add('em-lazer');
+  await abrirAmbiente(p.espaco, planta.querySelector(`.lz-pino[data-espaco="${p.espaco}"]`)); // abre a foto e tira o véu
+});
+$('#lazer-mapa').addEventListener('click', lazerParaMapa);
+$('#amb-planta').addEventListener('click', ambParaPlanta);
+$('#amb-mapa').addEventListener('click', lazerParaMapa);
+$('#amb-outro').addEventListener('click', outroAngulo);
+$('#amb-360').addEventListener('click', async (e) => {
+  if (!amb?.visita) return;
+  $('#tour-voltar').textContent = '← Voltar à foto'; telaAmb.inert = true;
+  await abrirVisita(e, amb.visita);
+  if ($('#tela-tour').hidden) { telaAmb.inert = false; $('#tour-voltar').textContent = '← Voltar ao mapa'; } // não abriu
+});
+$('#amb-ant').addEventListener('click', () => irEspaco(-1));
+$('#amb-prox').addEventListener('click', () => irEspaco(1));
+{ // deslizar na foto (celular): para o lado troca de espaço
+  let x0 = null, y0 = 0;
+  const f = $('.amb-fotos');
+  f.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  f.addEventListener('touchend', (e) => {
+    if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) irEspaco(dx < 0 ? 1 : -1);
+  });
+}
+addEventListener('keydown', (e) => {
+  if (!$('#tela-tour').hidden) return; // a visita 360° trata as próprias teclas
+  if (!telaAmb.hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); irEspaco(e.key === 'ArrowRight' ? 1 : -1); return; }
+  if (e.key !== 'Escape') return;
+  if (!telaAmb.hidden) ambParaPlanta(); else if (!telaLazer.hidden) lazerParaMapa();
+});
+
+// Testes no console: window.verano.info()
+window.verano = { mapa, vivo: () => vivo?.estado(), info: () => pano?.info(), atual: () => atual?.id ?? null, ponto: () => atual?.id ?? null,
+  lazer: () => ({ planta: !telaLazer.hidden, ambiente: telaAmb.hidden ? null : amb?.id, angulo, img: fotos[frente].currentSrc }) };

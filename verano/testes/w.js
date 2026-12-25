@@ -1,0 +1,17 @@
+// node w.js saida lote passos  | passos: casa:<modelo> , pe:x,y,rumo,inclina[,altura] (px do mapa) , alto:<graus>,<dist> , tarde
+const {chromium,devices}=require('playwright'),fs=require('fs');const [,,out,lote,...passos]=process.argv,cel=out.startsWith('cel');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({...(cel?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:+(process.env.W||1040),height:+(process.env.H||585)}}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(60000);const er=[];
+p.on('pageerror',e=>er.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
+await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/src/vivo.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync((process.env.DIR||'../site')+'/src/vivo.js','utf8')+'\nexport const _t={pe,orb,X,Z,rad,ir:()=>{}};'}));
+await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.evaluate(i=>document.querySelector(`g.lote[data-id="${i}"]`).dispatchEvent(new MouseEvent('click',{bubbles:true})),lote);
+await p.waitForFunction(()=>!document.querySelector('#tela-vivo').hidden&&document.querySelector('#carregando').hidden);
+if(process.env.LIMPO)await p.addStyleTag({content:'.vivo-base,.mini,.v-rotulos,.vivo-topo{visibility:hidden}'});
+let i=0;for(const s of passos){const [k,v='']=s.split(':');
+ if(k=='casa'){await p.evaluate(v=>{const c=document.querySelector('#vivo-casa');if(!verano.vivo().casa)c.click();document.querySelector(`[data-modelo=${v}]`).click()},v)}
+ if(k=='tarde')await p.evaluate(()=>document.querySelector('#vivo-hora').click());
+ if(k=='alto')await p.evaluate(async v=>{const t=(await import('./src/vivo.js'))._t,[a,d,e=30]=v.split(',').map(Number);document.querySelector('[data-modo=aereo]').click();t.orb.az+=t.rad(a);t.orb.dist=d;t.orb.el=t.rad(e)},v);
+ if(k=='pe')await p.evaluate(async v=>{const t=(await import('./src/vivo.js'))._t,[x,y,r,i,h=1.65]=v.split(',').map(Number);if(verano.vivo().modo!='chao')document.querySelector('[data-modo=chao]').click();t.pe.pos.set(t.X(x),h,t.Z(y));t.pe.yaw=-t.rad(r);t.pe.pitch=t.rad(i)},v);
+ await p.waitForTimeout(1200);await p.screenshot({path:`x-${out}-${i++}.png`})}
+console.log(out,JSON.stringify(er));await b.close()})().catch(e=>{console.error(out,String(e).slice(0,500));process.exit(1)})
