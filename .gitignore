@@ -1,0 +1,13 @@
+# segredos
+.env
+.env.*
+*.pem
+*.key
+# instalados, gerados e capturas dos testes
+node_modules/
+__pycache__/
+*.log
+verano/testes/*.png
+verano/testes/*.json
+verano/testes/three.js
+painel-interno/*.png
