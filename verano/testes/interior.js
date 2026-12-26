@@ -1,0 +1,9 @@
+// Sala e quintal: em todo lote e modelo, a pessoa chega em piso livre e consegue ir da sala à piscina andando
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();
+await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');
+const r=await p.evaluate(async()=>{const T=await import('three'),{criarCasa}=await import('./src/casa.js'),{loteDe}=await import('./src/vivo.js'),{CONFIG:C}=await import('./src/config.js');const f=()=>new T.CanvasTexture(document.createElement('canvas')),ruim=[];let n=0;
+const larguras=new Map(C.lotes.map(l=>{const q=loteDe(l.id);return [q.larg.toFixed(1),q]}));
+for(const l of larguras.values())for(const m of ['sobrado','terrea','chale','concreto']){n++;const c=criarCasa(m,l.larg,l.calcada,f,true),[a,q]=[c.olhares.sala,c.olhares.quintal];for(const k in c.olhares)if(!c.pisavel(...c.olhares[k]))ruim.push([l.id,m,k,'parado fora do piso']);
+const P=.2,ch=(i,j)=>i+','+j,ini=[0,0],visto=new Set([ch(0,0)]),fila=[ini];let chegou=false;while(fila.length&&!chegou){const [i,j]=fila.shift();if(Math.hypot(a[0]+i*P-q[0],a[1]+j*P-q[1])<.3)chegou=true;for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=ch(i+x,j+y);if(!visto.has(k)&&c.pisavel(a[0]+(i+x)*P,a[1]+(j+y)*P)){visto.add(k);fila.push([i+x,j+y])}}}if(!chegou)ruim.push([l.id,m,'sem caminho da sala ao quintal']);
+if(q[1]>l.fundo)ruim.push([l.id,m,'quintal fora do lote']);c.descartar()}return {casos:n,ruim}});
+console.log(JSON.stringify(r));await b.close();process.exit(r.ruim.length?1:0)})().catch(e=>{console.error(e);process.exit(1)})

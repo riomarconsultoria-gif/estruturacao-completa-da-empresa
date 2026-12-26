@@ -6,8 +6,13 @@ function textura(w, h, pintar, rx, ry) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; pintar(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
 }
+export function juntar(lista) { // une geometrias indexadas com position/normal/uv
+  const g = new THREE.BufferGeometry(), idx = []; let base = 0; const at = { position: [], normal: [], uv: [] };
+  for (const q of lista) { for (const k in at) at[k].push(...q.attributes[k].array); for (const i of q.index.array) idx.push(i + base); base += q.attributes.position.count; }
+  for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(at[k], k === 'uv' ? 2 : 3)); g.setIndex(idx); return g;
+}
 let n = 11; const al = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-const madeira = (rx, ry) => textura(512, 256, (g, w, h) => { for (let y = 0; y < 8; y++) { const l = 36 + al() * 12; g.fillStyle = `hsl(${24 + al() * 6} 42% ${l}%)`; g.fillRect(0, y * 32, w, 32); g.fillStyle = 'rgba(30,14,4,.55)'; g.fillRect(0, y * 32, w, 2);
+const madeira = (rx, ry, claro = 0) => textura(512, 256, (g, w, h) => { for (let y = 0; y < 8; y++) { const l = 36 + claro + al() * (claro ? 7 : 12); g.fillStyle = `hsl(${24 + claro / 4 + al() * 6} ${42 - claro * .25}% ${l}%)`; g.fillRect(0, y * 32, w, 32); g.fillStyle = `rgba(30,14,4,${claro ? .3 : .55})`; g.fillRect(0, y * 32, w, 2);
   for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(40,18,6,${al() * .14})`; g.fillRect(al() * w, y * 32 + al() * 30, 60 + al() * 200, 1); } } }, rx, ry);
 const pedra = (rx, ry) => textura(512, 512, (g, w, h) => { g.fillStyle = '#6f675d'; g.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = -al() * 80; x < w;) { const c = 40 + al() * 110, l = 40 + al() * 20; g.fillStyle = `hsl(32 12% ${l}%)`; g.fillRect(x + 1, y * 32 + 1, c - 3, 29); x += c; } }, rx, ry);
 
@@ -18,15 +23,30 @@ const vazado = (cor, w, h, pintar, p) => { const t = textura(w, h, (g) => { g.fi
 const cobogo = () => vazado('#e6dccb', 128, 128, (g, w) => { g.fillRect(0, 0, w, w); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(64, 64, 47, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; g.fillRect(56, 0, 16, w); g.fillRect(0, 56, w, 16); }, .4);
 const ripas = () => vazado('#8a5836', 256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = `hsl(${23 + al() * 5} 42% ${36 + al() * 9}%)`; g.fillRect(i * 32 + 6, 0, 17, h); } }, 1.2);
 
-const METRO = new Set(['pedra', 'conc', 'telha', 'cobogo', 'ripado', 'madE', 'corten']); // texturas em escala real; as outras esticam na peça
+const agua = () => textura(256, 256, (g, w) => { // fundo de azulejo com a rede de luz do sol na água (2,1 m por repetição)
+  const p = Array.from({ length: 44 }, () => [al() * w, al() * w]), im = g.createImageData(w, w), volta = (d) => Math.min(d, w - d);
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { let a = 1e9, b = 1e9; for (const [u, v] of p) { const d = Math.hypot(volta(Math.abs(x - u)), volta(Math.abs(y - v))); if (d < a) { b = a; a = d; } else if (d < b) b = d; } const k = Math.max(0, 1 - (b - a) / 11) ** 2.4 * 28, i = (y * w + x) * 4; im.data.set([44 + k, 158 + k, 172 + k * .8, 255], i); }
+  g.putImageData(im, 0, 0); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(i * 16 + .5, 0); g.lineTo(i * 16 + .5, w); g.moveTo(0, i * 16 + .5); g.lineTo(w, i * 16 + .5); g.stroke(); } }, 1 / 2.1, 1 / 2.1);
+const ondas = () => { const N = 128, k = [[1, 2, .9], [3, -1, .5], [-2, 3, .45], [5, 4, .2], [-4, 6, .16]], t = textura(N, N, (g) => { const im = g.createImageData(N, N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 0, b = 0; k.forEach(([u, v, h], i) => { const c = Math.cos((u * x + v * y) / N * 6.2832 + i * 1.7) * h; a += c * u; b += c * v; }); im.data.set([128 + a * 16, 128 + b * 16, 255, 255], (y * N + x) * 4); } g.putImageData(im, 0, 0); }, 1 / 3, 1 / 3); t.colorSpace = THREE.NoColorSpace; return t; };
+const forro = () => textura(128, 128, (g, w) => { g.fillStyle = '#6b6b6b'; g.fillRect(0, 0, w, w); const r = g.createRadialGradient(64, 64, 4, 64, 64, 40); r.addColorStop(0, '#fff'); r.addColorStop(.14, '#fff'); r.addColorStop(.16, '#a8a8a8'); r.addColorStop(1, 'rgba(107,107,107,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }, 1 / 1.5, 1 / 1.5); // teto claro com luminárias embutidas a cada 1,5 m
+const clarao = () => textura(8, 128, (g, w, h) => { const v = g.createLinearGradient(0, 0, 0, h); [[0, '#fff0d8'], [.05, '#e0bb88'], [.14, '#8a6a47'], [.55, '#4a3826'], [1, '#1d150e']].forEach((p) => v.addColorStop(...p)); g.fillStyle = v; g.fillRect(0, 0, w, h); }, 1, 1); // janela acesa: teto claro em cima, quarto na penumbra embaixo
+const tapete = () => textura(256, 256, (g, w) => { g.fillStyle = '#cbbfa9'; g.fillRect(0, 0, w, w); for (let y = 0; y < w; y += 2) { g.fillStyle = `rgba(${y % 4 ? '120,100,78' : '255,250,240'},.16)`; g.fillRect(0, y, w, 1); } g.strokeStyle = '#8d7358'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, w - 20); }, 1, 1);
+const quadro = () => textura(256, 192, (g, w, h) => { g.fillStyle = '#e8dcc7'; g.fillRect(0, 0, w, h); for (const [c, x, y, r] of [['#b8623c', 96, 104, 52], ['#2f4a3f', 168, 132, 44], ['#d9a45b', 150, 62, 26]]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.lineTo(x + r, h); g.lineTo(x - r, h); g.fill(); } }, 1, 1);
+const penumbra = (c = 120) => { const t = new THREE.DataTexture(new Uint8Array([c, c, c, 255]), 1, 1); t.needsUpdate = true; return t; }; // dentro de casa chega menos luz do céu
+/** Bloco de móvel em metros; z cresce para dentro do lote. r arredonda as quinas (almofadas). */
+const cubo = (x0, x1, y0, y1, z0, z1, r = 0) => { const w = x1 - x0, h = y1 - y0, d = z1 - z0, g = r ? new THREE.BoxGeometry(1, 1, 1, 3, 3, 3) : new THREE.BoxGeometry(w, h, d);
+  if (r) { const p = g.attributes.position, nn = g.attributes.normal, s = Math.sign, m = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i); m.set(a - s(a) / 6, b - s(b) / 6, c - s(c) / 6).normalize(); p.setXYZ(i, s(a) * (w / 2 - r) + m.x * r, s(b) * (h / 2 - r) + m.y * r, s(c) * (d / 2 - r) + m.z * r); nn.setXYZ(i, m.x, m.y, m.z); } }
+  return g.translate((x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2); };
+
+const METRO = new Set(['mad', 'deck', 'agua', 'forro', 'assoalho', 'pedra', 'conc', 'telha', 'cobogo', 'ripado', 'madE', 'corten']); // texturas em escala real; as outras esticam na peça
 
 // ---------- os modelos ----------
-const sobrado = { area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8, 7.8, .3, 3.5, 5.4, 19.5], [-7.8, 4.5, 3.5, 6.9, 5, 15.2]], quente: [[3, 2.5, 10.5], [-3, 5.8, 9.5], [-4.4, 2.6, 8]], montar({ caixa, moita, fundos, vidraca, vao, jantar }) {
+const sobrado = { fundo: [22, 29], sala: [1.2, 8.8, 13, -4], area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8, 7.8, .3, 3.5, 5.4, 19.5], [-7.8, 4.5, 3.5, 6.9, 5, 15.2]], quente: [[3, 2.5, 10.5], [-3, 5.8, 9.5], [-4.4, 2.6, 8]], montar({ caixa, moita, sala, fundos, vidraca, vao, jantar, comodo }) {
   caixa(-7.5, 7.5, 0, .3, 5, 22, 'piso', .5);
   // térreo
   caixa(-7.5, -7.2, .3, 3.2, 6, 14, 'pedra', 1.1); caixa(-7.2, -1.6, .3, 3.2, 12.2, 12.4, 'mad', 1.4);
   caixa(-1.6, -1.25, .3, 3.2, 6.6, 17, 'pedra', 1.2);
-  caixa(-1.25, 7.2, .3, 3.2, 14.2, 14.4, 'int', 1.6); caixa(-7.5, -1.6, .3, 3.2, 16.8, 17, 'branco', 1.6); caixa(-7.5, -7.3, .3, 3.2, 14, 17, 'branco', 1.6);
+  caixa(2.3, 7.2, .3, 3.2, 14.2, 14.4, 'int', 1.6); caixa(3, 6.6, .3, 3.14, 14.4, 14.44, 'mad', 1.8); caixa(-1.25, 7.16, .3, .31, 8.25, 16.95, 'assoalho', 1.6, 'abre'); comodo(-1, 6.9, 8.5, 14); comodo(-1, 2.1, 13.9, 14.8); comodo(-1, 6.9, 14.6, 16.85); caixa(-7.5, -1.6, .3, 3.2, 16.8, 17, 'branco', 1.6); caixa(-7.5, -7.3, .3, 3.2, 14, 17, 'branco', 1.6);
   caixa(-1.25, .1, .3, 3.2, 8.1, 8.25, 'int', 1.8); caixa(.1, 1.5, .3, 3.05, 8.05, 8.2, 'mad', 2.2); // porta pivotante
   caixa(1.42, 1.47, 1, 2.4, 7.98, 8.05, 'preto', 2.6);
   // laje entre pisos e volume superior em balanço
@@ -45,12 +65,12 @@ const sobrado = { area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8
   caixa(-7.5, 4.2, 3.56, 4.55, 5.12, 5.15, 'vidro', 4.2, 'abre'); caixa(-7.5, 4.2, 4.55, 4.6, 5.1, 5.17, 'preto', 4.2, 'abre'); // guarda-corpo
   for (let i = 0; i < 19; i++) caixa(-1.5 + i * .3, -1.42 + i * .3, 3.56, 6.6, 5.25, 5.4, 'mad', 4.3 + i * .035, 'desce', .5); // brises
   // interior: só o bastante para dar vida atrás do vidro
-  caixa(-7.2, 7.4, 3.14, 3.2, 5.8, 14, 'luz', 3.4, 'abre'); caixa(-7.4, 4.1, 6.54, 6.6, 6.7, 14.6, 'luz', 4, 'abre');
-  caixa(2.6, 5.6, .3, .72, 11.4, 12.4, 'tecido', 4.4); caixa(2.6, 5.6, .72, 1.15, 12.2, 12.5, 'tecido', 4.4); caixa(3.3, 4.9, .3, .62, 9.7, 10.4, 'mad', 4.5); caixa(2.4, 5.8, .3, .33, 9.2, 12.4, 'tom', 4.4, 'abre'); caixa(3, 5.2, 1.5, 2.6, 14.12, 14.2, 'tom', 4.6);
+  caixa(-7.2, 7.4, 3.14, 3.2, 5.8, 16.95, 'forro', 3.4, 'abre'); caixa(-7.4, 4.1, 6.54, 6.6, 6.7, 14.6, 'forro', 4, 'abre'); sala(4.7, 11);
+  caixa(3.2, 5, 1.45, 2.7, 14.14, 14.2, 'quadro', 4.6);
   for (const x of [-7.4, -4.4, -2.3, 3.5]) for (let i = 0; i < 5; i++) caixa(x + i * .13, x + .1 + i * .13, 3.56, 6.5, 6.75 + (i % 2) * .06, 6.82 + (i % 2) * .06, 'tecido', 4.2, 'desce', .5); // cortinas
   caixa(-6.2, -3.6, 3.56, 4.1, 10.6, 13, 'tecido', 4.5); caixa(-6.4, -3.4, 3.56, 5, 13, 13.12, 'mad', 4.5);
   // fundos e laterais: sala de jantar aberta para a piscina, janelas dos quartos e terraço com guarda-corpo
-  vidraca(-1.25, 7.2, .3, 3.2, 17, 3.7, 5); caixa(7.16, 7.2, .3, 3.2, 14.4, 17, 'vidro', 3.9, 'abre'); jantar(3, 15.7); vao(-6.6, -2.6, .5, 2.9, 17, 17.05); vao(-7.55, -7.5, 1.9, 2.8, 14.6, 16.4);
+  vidraca(-1.25, 7.2, .3, 3.2, 17, 3.7, 5, 1); caixa(7.16, 7.2, .3, 3.2, 14.4, 17, 'vidro', 3.9, 'abre'); jantar(3, 15.7); vao(-6.6, -2.6, .5, 2.9, 17, 17.05); vao(-7.55, -7.5, 1.9, 2.8, 14.6, 16.4);
   vao(4.5, 4.55, 3.56, 6, 7.4, 10.6); caixa(-7.8, 4.5, 3.5, 6.6, 15, 15.05, 'branco', 3); vao(-6.8, -2.6, 3.7, 6.2, 15.05, 15.1); vao(0, 3, 4.4, 6.2, 15.05, 15.1); vao(-7.85, -7.8, 4.6, 5.9, 7.4, 8.8); vao(-7.85, -7.8, 4.6, 5.9, 11, 12.8);
   for (const [a, b, c, d] of [[7.44, 7.48, 5.72, 19.2], [4.5, 7.48, 5.72, 5.76], [4.7, 7.48, 19.16, 19.2]]) { caixa(a, b, 3.55, 4.55, c, d, 'vidro', 4.3, 'abre'); caixa(a, b, 4.55, 4.6, c, d, 'preto', 4.3, 'abre'); }
   fundos(22, 29, [-7.3, 7.1], 19.1);
@@ -58,7 +78,7 @@ const sobrado = { area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8
   for (let i = 0; i < 4; i++) moita(7, 7 + i * 3.4, .5, .9, 5.2 + i * .06, 3.55);
 } };
 
-const terrea = { area: [8, 4, 29.6], traco: [[-7.5, 7.5, .02, .3, 5, 21], [-8, 1.1, .3, 3.3, 4, 21], [.6, 8, .3, 4.75, 4.4, 21.4]], quente: [[4.2, 3.4, 10], [-.4, 2.6, 7.4], [-4.6, 2.6, 8]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar }) {
+const terrea = { fundo: [21, 29.6], sala: [2.1, 8.3, 12, -2], area: [8, 4, 29.6], traco: [[-7.5, 7.5, .02, .3, 5, 21], [-8, 1.1, .3, 3.3, 4, 21], [.6, 8, .3, 4.75, 4.4, 21.4]], quente: [[4.2, 3.4, 10], [-.4, 2.6, 7.4], [-4.6, 2.6, 8]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo }) {
   caixa(-7.5, 7.5, 0, .3, 5, 21, 'piso', .5);
   // ala baixa: garagem e entrada sob uma laje comprida, forrada de madeira
   caixa(-7.5, -7.2, .3, 2.94, 5.2, 20.8, 'pedra', 1.1); caixa(-7.2, -1.6, .3, 2.94, 12, 12.2, 'mad', 1.4); caixa(-1.6, -1.3, .3, 2.94, 6.2, 20.8, 'pedra', 1.2);
@@ -66,21 +86,21 @@ const terrea = { area: [8, 4, 29.6], traco: [[-7.5, 7.5, .02, .3, 5, 21], [-8, 1
   caixa(-7.9, 1.05, 2.94, 3, 4.1, 20.9, 'mad', 2.1, 'desce'); caixa(-8, 1.1, 3, 3.32, 4, 21, 'branco', 2.3, 'desce', .9); caixa(-7.6, .6, 3.32, 3.36, 4.4, 20.6, 'brita', 3.4, 'abre');
   for (const x of [-5.6, -3.2, -.4]) caixa(x, x + .5, 2.925, 2.94, 6.6, 7.1, 'luz', 3.2, 'abre');
   // ala alta: sala com pé-direito maior, vidro inteiro e cobogó
-  caixa(1.1, 1.38, .3, 4.36, 5.2, 20.8, 'branco', 1.3); caixa(7.22, 7.5, .3, 4.36, 5.2, 20.8, 'branco', 1.3); caixa(1.38, 7.22, .3, 4.36, 14.6, 14.8, 'int', 1.6);
+  caixa(1.1, 1.38, .3, 4.36, 5.2, 20.8, 'branco', 1.3); caixa(7.22, 7.5, .3, 4.36, 5.2, 20.8, 'branco', 1.3); caixa(3.2, 7.22, .3, 4.36, 14.6, 14.8, 'int', 1.6); caixa(3.6, 6.8, .3, 4.3, 14.8, 14.84, 'mad', 1.8); caixa(1.38, 1.4, .3, 4.36, 7.45, 17.55, 'int', 1.6); caixa(7.2, 7.22, .3, 4.36, 7.45, 17.55, 'int', 1.6); caixa(3.9, 5.7, 1.45, 2.7, 14.54, 14.6, 'quadro', 4.6); caixa(1.38, 7.22, .3, .31, 7.45, 17.55, 'assoalho', 1.6, 'abre'); comodo(1.6, 7, 7.7, 14.4); comodo(1.6, 3, 14.3, 15.1); comodo(1.6, 7, 15, 17.4);
   caixa(.7, 7.9, 4.36, 4.42, 4.5, 21.3, 'mad', 2.9, 'desce'); caixa(.6, 8, 4.42, 4.78, 4.4, 21.4, 'branco', 3.1, 'desce', .9); caixa(1.1, 7.5, 4.78, 4.82, 4.9, 20.9, 'brita', 4, 'abre');
   caixa(1.38, 7.22, .3, 4.36, 7.4, 7.44, 'vidro', 3.6, 'abre'); for (const x of [1.38, 2.83, 4.28, 5.73, 7.16]) caixa(x, x + .06, .3, 4.36, 7.36, 7.47, 'preto', 3.5); caixa(1.38, 7.22, 3, 3.06, 7.36, 7.47, 'preto', 3.6, 'abre');
   painel(5.05, 7.22, .3, 4.36, 5.7, 'cobogo', 3.9); caixa(4.97, 5.05, .3, 4.36, 5.62, 5.8, 'branco', 3.7);
-  caixa(1.5, 7.1, 4.3, 4.36, 8, 14.4, 'luz', 3.4, 'abre'); sala(3.9, 10.4);
+  caixa(1.5, 7.1, 4.3, 4.36, 8, 17.5, 'forro', 3.4, 'abre'); sala(4.9, 10.4);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) caixa(1.7 + i * 1.4, 3 + i * 1.4, 4.92, 4.97, 9 + j * 2.6, 11.4 + j * 2.6, 'solar', 4.7 + i * .1, 'abre', .5).rotation.x = -.1;
   // espelho d'água junto do caminho e jardim
   caixa(2.2, 6.9, 0, .28, 2.5, 4.2, 'pedra', 4.4); caixa(2.32, 6.78, .28, .3, 2.62, 4.08, 'agua', 4.9, 'abre', 1);
   arvoreta(5.9, 5, 3.1, 4.8); for (let i = 0; i < 5; i++) moita(2.3 + i * .55, 4.75, .42, .5 + al() * .3, 5 + i * .07);
-  vidraca(1.38, 7.22, .3, 4.36, 17.6, 3.7, 4); caixa(1.38, 7.22, 3, 3.06, 17.56, 17.68, 'preto', 3.8, 'abre'); vidraca(-1.3, 1.1, .3, 2.94, 17.6, 3.7, 2); vidraca(-7.2, -1.6, .3, 2.94, 17.6, 3.7, 4); jantar(4.3, 16.1);
+  vidraca(1.38, 7.22, .3, 4.36, 17.6, 3.7, 4, 0); caixa(1.38, 7.22, 3, 3.06, 17.56, 17.68, 'preto', 3.8, 'abre'); vidraca(-1.3, 1.1, .3, 2.94, 17.6, 3.7, 2); vidraca(-7.2, -1.6, .3, 2.94, 17.6, 3.7, 4); jantar(4.8, 16.2, 4.3);
   vao(7.5, 7.55, .6, 3.8, 9.5, 10.3); vao(7.5, 7.55, .6, 3.8, 11.3, 12.1); vao(7.5, 7.55, .5, 3, 15.2, 17.2); vao(-7.55, -7.5, 1.8, 2.5, 13.6, 16.6);
   fundos(21, 29.6, [], 0);
 } };
 
-const chale = { area: [8.1, 3.6, 29.4], traco: [[-7.5, 7.5, .02, .3, 5.4, 20], [-7.5, -1.7, .3, 3, 6.4, 18], [-.7, 7.5, .3, 5.3, 5.6, 19]], quente: [[3.4, 2.4, 10], [3.4, 5.6, 9.5], [-4.6, 2.6, 8.4]], montar({ caixa, agua2, empena, moita, arvoreta, sala, fundos, vidraca, vao, jantar }) {
+const chale = { fundo: [20, 29.4], sala: [.7, 7.5, 12, -2], area: [8.1, 3.6, 29.4], traco: [[-7.5, 7.5, .02, .3, 5.4, 20], [-7.5, -1.7, .3, 3, 6.4, 18], [-.7, 7.5, .3, 5.3, 5.6, 19]], quente: [[3.4, 2.4, 10], [3.4, 5.6, 9.5], [-4.6, 2.6, 8.4]], montar({ caixa, agua2, empena, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo }) {
   caixa(-7.5, 7.5, 0, .3, 5.4, 20, 'piso', .5);
   // garagem
   caixa(-7.5, -7.22, .3, 3, 6.4, 18, 'branco', 1.1); caixa(-1.98, -1.7, .3, 3, 6.4, 18, 'branco', 1.2); caixa(-7.22, -1.98, .3, 3, 12, 12.2, 'mad', 1.4);
@@ -89,8 +109,8 @@ const chale = { area: [8.1, 3.6, 29.4], traco: [[-7.5, 7.5, .02, .3, 5.4, 20], [
   // entrada entre os dois telhados
   caixa(-1.7, -.7, .3, 2.95, 8, 8.15, 'int', 1.6); caixa(-1.95, -.4, 2.95, 3.12, 5.6, 17, 'preto', 2.4, 'desce');
   // corpo principal: dois andares, empena toda de vidro
-  caixa(-.7, -.42, .3, 5.3, 5.6, 19, 'branco', 1.3); caixa(7.22, 7.5, .3, 5.3, 5.6, 19, 'branco', 1.3); caixa(-.42, 7.22, .3, 5.3, 14, 14.2, 'int', 1.7); empena([[-.42, 5.3], [7.22, 5.3], [3.4, 7.62]], 14, 14.2, 'int', 2.2);
-  caixa(-.42, 7.22, 2.95, 3.2, 6.72, 14, 'branco', 2.1, 'desce'); caixa(-.35, 7.15, 2.92, 2.95, 7, 13.8, 'luz', 3.4, 'abre');
+  caixa(-.7, -.42, .3, 5.3, 5.6, 19, 'branco', 1.3); caixa(7.22, 7.5, .3, 5.3, 5.6, 19, 'branco', 1.3); caixa(1.9, 7.22, .3, 2.95, 14, 14.2, 'int', 1.7); caixa(-.42, 7.22, 2.95, 5.3, 14, 14.2, 'int', 1.7); caixa(2.6, 6.4, .3, 2.9, 14.2, 14.24, 'mad', 1.8); caixa(-.42, -.4, .3, 2.92, 6.7, 16.35, 'int', 1.7); caixa(7.2, 7.22, .3, 2.92, 6.7, 16.35, 'int', 1.7); caixa(3.4, 5.2, 1.35, 2.6, 13.94, 14, 'quadro', 4.6); caixa(-.42, 7.22, .3, .31, 6.7, 16.35, 'assoalho', 1.6, 'abre'); comodo(-.2, 7, 6.9, 13.8); comodo(-.2, 1.7, 13.7, 14.5); comodo(-.2, 7, 14.4, 16.2); empena([[-.42, 5.3], [7.22, 5.3], [3.4, 7.62]], 14, 14.2, 'int', 2.2);
+  caixa(-.42, 7.22, 2.95, 3.2, 6.72, 14, 'branco', 2.1, 'desce'); caixa(-.35, 7.15, 2.92, 2.95, 7, 16.3, 'forro', 3.4, 'abre');
   caixa(.1, 1.5, .3, 2.9, 6.5, 6.62, 'mad', 2.6); caixa(1.36, 1.41, .9, 2.3, 6.42, 6.5, 'preto', 2.9);
   caixa(1.56, 7.22, .3, 2.95, 6.6, 6.64, 'vidro', 3.7, 'abre'); caixa(-.42, 7.22, 3.2, 5.3, 6.6, 6.64, 'vidro', 3.8, 'abre'); empena([[-.42, 5.3], [7.22, 5.3], [3.4, 7.62]], 6.6, 6.64, 'vidro', 3.9);
   for (const [x, y] of [[-.42, 5.3], [1.5, 6.4], [3.37, 7.55], [5.24, 6.4], [7.16, 5.3]]) caixa(x, x + .07, x < 1 ? 2.95 : .3, y, 6.55, 6.68, 'preto', 3.5); for (const y of [2.95, 5.27]) caixa(-.42, 7.22, y, y + (y < 3 ? .25 : .07), 6.55, 6.68, y < 3 ? 'madE' : 'preto', 3.6, 'abre');
@@ -101,30 +121,30 @@ const chale = { area: [8.1, 3.6, 29.4], traco: [[-7.5, 7.5, .02, .3, 5.4, 20], [
   caixa(2.2, 7.4, .02, .28, 3.7, 5.4, 'deck', 4.2, 'abre'); for (const x of [3.1, 5.4]) { caixa(x, x + .75, .28, .62, 4.2, 4.95, 'tecido', 4.9); caixa(x, x + .75, .62, 1.05, 4.83, 4.95, 'tecido', 4.9); } caixa(4.4, 4.85, .28, .7, 4.4, 4.85, 'mad', 5);
   arvoreta(-1.2, 4.4, 2.7, 4.8); for (let i = 0; i < 7; i++) moita(2.3 + i * .8, 3.25, .42, .45 + al() * .35, 5 + i * .06); for (let i = 0; i < 3; i++) moita(-1.6 + i * .5, 5.2, .4, .5, 5 + i * .06);
   // fundos: a mesma empena de vidro voltada para a piscina
-  caixa(-.42, 7.22, 2.95, 3.2, 14.2, 16.6, 'branco', 2.1, 'desce'); vidraca(-.42, 7.22, .3, 2.95, 16.4, 3.7, 4); vidraca(-.42, 7.22, 3.2, 5.3, 16.4, 3.8, 4); empena([[-.42, 5.3], [7.22, 5.3], [3.4, 7.62]], 16.4, 16.44, 'vidro', 3.9); caixa(3.37, 3.44, 5.3, 7.55, 16.36, 16.48, 'preto', 3.9); caixa(-.42, 7.22, 5.27, 5.34, 16.36, 16.48, 'preto', 3.9, 'abre');
-  caixa(-7.22, -1.98, 2.94, 3, 12.2, 17.8, 'mad', 2, 'desce'); empena([[-7.5, 3], [-1.7, 3], [-4.6, 4.72]], 17.6, 17.8, 'madE', 2); vidraca(-7.22, -1.98, .3, 2.94, 16.4, 3.7, 3); vidraca(-1.7, -.7, .3, 2.95, 16.4, 3.7, 1); jantar(3.4, 15.3);
+  caixa(-.42, 7.22, 2.95, 3.2, 14.2, 16.6, 'branco', 2.1, 'desce'); vidraca(-.42, 7.22, .3, 2.95, 16.4, 3.7, 4, 0); vidraca(-.42, 7.22, 3.2, 5.3, 16.4, 3.8, 4); empena([[-.42, 5.3], [7.22, 5.3], [3.4, 7.62]], 16.4, 16.44, 'vidro', 3.9); caixa(3.37, 3.44, 5.3, 7.55, 16.36, 16.48, 'preto', 3.9); caixa(-.42, 7.22, 5.27, 5.34, 16.36, 16.48, 'preto', 3.9, 'abre');
+  caixa(-7.22, -1.98, 2.94, 3, 12.2, 17.8, 'mad', 2, 'desce'); empena([[-7.5, 3], [-1.7, 3], [-4.6, 4.72]], 17.6, 17.8, 'madE', 2); vidraca(-7.22, -1.98, .3, 2.94, 16.4, 3.7, 3); vidraca(-1.7, -.7, .3, 2.95, 16.4, 3.7, 1); jantar(4.4, 15.3, 2.92);
   vao(7.5, 7.55, .9, 2.6, 7.6, 10); vao(7.5, 7.55, 3.9, 5, 7.6, 10); vao(7.5, 7.55, .9, 2.6, 13.5, 15.8); vao(7.5, 7.55, 3.9, 5, 13.5, 15.8); vao(-7.55, -7.5, 1.4, 2.5, 13.2, 15.6);
   fundos(20, 29.4, [], 0);
 } };
 
-const concreto = { area: [7.9, 4.2, 29.2], traco: [[-7.5, 7.5, .02, .3, 6, 21], [-7.9, 7.9, 3.2, 6.9, 4.2, 17.5]], quente: [[4, 2.5, 10.5], [-3, 5.6, 8.5], [-4.4, 2.6, 8], [4.5, 5.6, 8.5]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar }) {
+const concreto = { fundo: [21, 29.2], sala: [.7, 9.6, 14, -4], area: [7.9, 4.2, 29.2], traco: [[-7.5, 7.5, .02, .3, 6, 21], [-7.9, 7.9, 3.2, 6.9, 4.2, 17.5]], quente: [[4, 2.5, 10.5], [-3, 5.6, 8.5], [-4.4, 2.6, 8], [4.5, 5.6, 8.5]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo }) {
   caixa(-7.5, 7.5, 0, .3, 5.6, 21, 'piso', .5);
   // térreo recuado
   caixa(-7.5, -7.2, .3, 3.2, 6, 17, 'pedra', 1.1); painel(-7.2, -1.6, .3, 3.2, 12, 'ripado', 1.5); caixa(-7.2, -1.6, .3, 3.2, 12.3, 12.4, 'preto', 1.4); caixa(-1.6, -1.36, .02, 3.2, 3.4, 17, 'corten', 1.2);
   caixa(-1.36, 1.5, .3, 3.2, 9, 9.15, 'int', 1.6); caixa(-.1, 1.4, .3, 3.1, 8.9, 9.02, 'mad', 2.2); caixa(1.26, 1.31, .9, 2.4, 8.82, 8.9, 'preto', 2.6);
-  caixa(1.5, 7.2, .3, 3.2, 14, 14.2, 'int', 1.6); caixa(7.2, 7.5, .3, 3.2, 8.6, 17, 'conc', 1.5); caixa(1.5, 7.2, .3, 3.2, 8.6, 8.64, 'vidro', 3.7, 'abre'); for (const x of [1.5, 3.4, 5.3, 7.14]) caixa(x, x + .06, .3, 3.2, 8.55, 8.68, 'preto', 3.6);
-  caixa(-7.1, 7.1, 3.17, 3.2, 6, 14, 'luz', 3.4, 'abre'); for (const z of [4.9, 11]) caixa(7.1, 7.24, .3, 3.2, z, z + .14, 'preto', 1.9); sala(4.3, 11.2);
+  caixa(2, 7.2, .3, 3.2, 14, 14.2, 'int', 1.6); caixa(2.6, 6.6, .3, 3.14, 14.2, 14.24, 'mad', 1.8); caixa(3.4, 5.2, 1.45, 2.7, 13.94, 14, 'quadro', 4.6); caixa(-1.36, 7.2, .3, .31, 9.15, 15.95, 'assoalho', 1.6, 'abre'); comodo(-1.1, 7, 9.4, 13.8); comodo(-1.1, 1.8, 13.7, 14.5); comodo(-1.1, 7, 14.4, 15.85); caixa(7.2, 7.5, .3, 3.2, 8.6, 17, 'conc', 1.5); caixa(1.5, 7.2, .3, 3.2, 8.6, 8.64, 'vidro', 3.7, 'abre'); for (const x of [1.5, 3.4, 5.3, 7.14]) caixa(x, x + .06, .3, 3.2, 8.55, 8.68, 'preto', 3.6);
+  caixa(-7.1, 7.1, 3.17, 3.2, 6, 15.95, 'forro', 3.4, 'abre'); for (const z of [4.9, 11]) caixa(7.1, 7.24, .3, 3.2, z, z + .14, 'preto', 1.9); sala(4.75, 11.3);
   // caixa de concreto em balanço
   caixa(-7.9, 7.9, 3.2, 3.55, 4.2, 17.5, 'conc', 2.2, 'desce', .9); caixa(-7.9, -7.55, 3.55, 6.55, 4.2, 17.5, 'conc', 2.8); caixa(7.55, 7.9, 3.55, 6.55, 4.2, 17.5, 'conc', 2.8); caixa(-7.9, 7.9, 6.55, 6.95, 4.2, 17.5, 'conc', 3.5, 'desce', .9);
   caixa(-2.7, .6, 3.55, 6.55, 4.35, 4.62, 'conc', 3); caixa(-7.55, 7.55, 3.55, 6.55, 13.6, 13.8, 'int', 2.9); caixa(-1.2, -1, 3.55, 6.55, 5.7, 13.6, 'int', 3); caixa(-7.55, 7.55, 3.55, 3.6, 4.7, 13.6, 'mad', 2.9);
   caixa(-7.55, 7.55, 3.6, 6.55, 5.6, 5.64, 'vidro', 3.9, 'abre'); for (const x of [-7.55, -5.1, -2.75, .6, 2.9, 5.2, 7.49]) caixa(x, x + .06, 3.6, 6.55, 5.56, 5.68, 'preto', 3.8);
   painel(-7.55, -5, 3.55, 6.55, 4.62, 'ripado', 4.2); painel(4.9, 7.55, 3.55, 6.55, 4.62, 'ripado', 4.4); caixa(-5, -2.7, 3.55, 4.6, 4.5, 4.53, 'vidro', 4.3, 'abre'); caixa(.6, 4.9, 3.55, 4.6, 4.5, 4.53, 'vidro', 4.3, 'abre'); caixa(-5, -2.7, 4.6, 4.65, 4.48, 4.55, 'preto', 4.3, 'abre'); caixa(.6, 4.9, 4.6, 4.65, 4.48, 4.55, 'preto', 4.3, 'abre');
-  caixa(-7.4, 7.4, 6.49, 6.55, 6, 13.4, 'luz', 4, 'abre'); caixa(-6.4, -3.6, 3.6, 4.15, 9.6, 12, 'tecido', 4.5); caixa(-6.6, -3.4, 3.6, 5.1, 12, 12.12, 'mad', 4.5); caixa(2.4, 5.2, 3.6, 4.15, 9.6, 12, 'tecido', 4.5); for (const x of [-2.3, .8]) for (let i = 0; i < 5; i++) caixa(x + i * .13, x + .1 + i * .13, 3.6, 6.5, 5.85, 5.92, 'tecido', 4.3, 'desce', .5);
+  caixa(-7.4, 7.4, 6.49, 6.55, 6, 13.4, 'forro', 4, 'abre'); caixa(-6.4, -3.6, 3.6, 4.15, 9.6, 12, 'tecido', 4.5); caixa(-6.6, -3.4, 3.6, 5.1, 12, 12.12, 'mad', 4.5); caixa(2.4, 5.2, 3.6, 4.15, 9.6, 12, 'tecido', 4.5); for (const x of [-2.3, .8]) for (let i = 0; i < 5; i++) caixa(x + i * .13, x + .1 + i * .13, 3.6, 6.5, 5.85, 5.92, 'tecido', 4.3, 'desce', .5);
   // cobertura com jardim e solar
   caixa(-7.5, 7.5, 6.95, 6.98, 4.6, 17.1, 'brita', 4.2, 'abre'); for (let i = 0; i < 5; i++) caixa(-6 + i * 1.75, -4.35 + i * 1.75, 7.1, 7.15, 10, 12.4, 'solar', 4.9 + i * .1, 'abre', .5).rotation.x = -.1; for (let i = 0; i < 6; i++) moita(1.4 + i * 1.05, 5, .5, .55, 5 + i * .05, 6.9);
   // jardim da frente
   arvoreta(6.6, 2, 2.5, 4.8); for (let i = 0; i < 7; i++) moita(2.5 + i * .75, 6.6 + (i % 2) * .5, .5, .55 + al() * .5, 5 + i * .07); for (let i = 0; i < 4; i++) moita(2.6 + i * .5, 3.5 + (i % 2) * .4, .4, .4, 5 + i * .07);
-  vidraca(-1.36, 7.2, .3, 3.2, 16, 3.7, 5); vidraca(-7.2, -1.6, .3, 3.2, 16, 3.7, 3); jantar(4.2, 15.1); vidraca(-7.55, 7.55, 3.55, 6.55, 15.6, 3.9, 7); caixa(-7.55, 7.55, 3.55, 4.55, 17.3, 17.33, 'vidro', 4.3, 'abre'); caixa(-7.55, 7.55, 4.55, 4.6, 17.28, 17.35, 'preto', 4.3, 'abre');
+  vidraca(-1.36, 7.2, .3, 3.2, 16, 3.7, 5, 1); vidraca(-7.2, -1.6, .3, 3.2, 16, 3.7, 3); jantar(4.2, 15.1); vidraca(-7.55, 7.55, 3.55, 6.55, 15.6, 3.9, 7); caixa(-7.55, 7.55, 3.55, 4.55, 17.3, 17.33, 'vidro', 4.3, 'abre'); caixa(-7.55, 7.55, 4.55, 4.6, 17.28, 17.35, 'preto', 4.3, 'abre');
   vao(7.5, 7.55, .9, 2.6, 10, 12.8); vao(-7.55, -7.5, 1.9, 2.7, 13.4, 15.6); for (const x of [-7.95, 7.9]) { vao(x, x + .05, 4.4, 5.9, 7, 9.4); vao(x, x + .05, 4.4, 5.9, 11.2, 12.8); }
   fundos(21, 29.2, [-7.3, 7.1], 17.1);
 } };
@@ -137,14 +157,15 @@ export function criarCasa(id, largLote, calcada, folha, parado) {
   const modelo = MODELOS[id], grupo = new THREE.Group(), esc = esticar(largLote), S = (o) => new THREE.MeshStandardMaterial(o); n = 11;
   const FAZ = {
     branco: () => S({ color: '#f3efe7', roughness: .82 }), concreto: () => S({ color: '#b9b3a9', roughness: .9 }), piso: () => S({ color: '#cfc8bb', roughness: .75 }),
-    mad: () => S({ map: madeira(2, 1.5), roughness: .6 }), madE: () => S({ map: madeira(.4, .7), roughness: .65 }), deck: () => S({ map: madeira(3, 2), roughness: .7 }), pedra: () => S({ map: pedra(1 / 2.4, 1 / 2.4), roughness: .95 }),
+    mad: () => S({ map: madeira(.4, .7), roughness: .6 }), madE: () => S({ map: madeira(.4, .7), roughness: .65 }), deck: () => S({ map: madeira(.4, .9), roughness: .7 }), assoalho: () => S({ map: madeira(.35, .8, 24), roughness: .7, aoMap: penumbra(150) }), forro: () => S({ color: '#f7f2ea', roughness: .9, emissive: '#ffe3c2', emissiveMap: forro(), emissiveIntensity: .9, aoMap: penumbra(210) }),
+    sofa: () => S({ color: '#d8cfbf', roughness: 1, aoMap: penumbra(150) }), almofada: () => S({ color: '#a8623f', roughness: 1, aoMap: penumbra(150) }), tapete: () => S({ map: tapete(), roughness: 1, aoMap: penumbra() }), quadro: () => S({ map: quadro(), roughness: .9, aoMap: penumbra() }), vidroF: () => S({ color: '#a9bcc0', roughness: .04, metalness: .35, transparent: true, opacity: .16, depthWrite: false }), pedra: () => S({ map: pedra(1 / 2.4, 1 / 2.4), roughness: .95 }),
     conc: () => S({ map: tabuas(), roughness: .92 }), telha: () => S({ map: telha(), roughness: .85 }), corten: () => S({ color: '#8d4a2b', roughness: .85, metalness: .25 }),
     cobogo: () => S({ map: cobogo(), alphaTest: .5, side: THREE.DoubleSide, roughness: .9 }), ripado: () => S({ map: ripas(), alphaTest: .5, side: THREE.DoubleSide, roughness: .7 }),
     preto: () => S({ color: '#26221f', roughness: .45, metalness: .5 }), vidro: () => S({ color: '#a9bcc0', roughness: .04, metalness: .35, transparent: true, opacity: .32, depthWrite: false }),
-    agua: () => S({ color: '#2f9fae', roughness: .06, metalness: .1, emissive: '#0e5c68', emissiveIntensity: .25 }), azul: () => S({ color: '#7cc4c9', roughness: .5 }),
-    janela: () => S({ color: '#8d9fa6', roughness: .12, metalness: .35, emissive: '#ffb469', emissiveIntensity: 0 }), luz: () => S({ color: '#fff3dc', emissive: '#ffc98a', emissiveIntensity: .9 }), int: () => S({ color: '#e9dcc6', roughness: .9, emissive: '#ffb469', emissiveIntensity: .16 }), tecido: () => S({ color: '#d9d0c1', roughness: 1 }), brita: () => S({ color: '#a39c8f', roughness: 1 }), solar: () => S({ color: '#16202e', roughness: .18, metalness: .7 }), tom: () => S({ color: '#8a5f42', roughness: .9 }),
+    agua: () => { const m = agua(); return S({ map: m, normalMap: ondas(), normalScale: new THREE.Vector2(.35, .35), roughness: .05, emissive: '#2f9fae', emissiveMap: m, emissiveIntensity: .25 }); }, azul: () => S({ color: '#7cc4c9', roughness: .5 }),
+    janela: () => S({ color: '#8d9fa6', roughness: .12, metalness: .35, emissive: '#fff', emissiveMap: clarao(), emissiveIntensity: 0 }), luz: () => S({ color: '#fff3dc', emissive: '#ffc98a', emissiveIntensity: .9 }), int: () => S({ color: '#e9dcc6', roughness: .9, emissive: '#ffb469', emissiveIntensity: .16 }), tecido: () => S({ color: '#d9d0c1', roughness: 1 }), brita: () => S({ color: '#a39c8f', roughness: 1 }), solar: () => S({ color: '#16202e', roughness: .18, metalness: .7 }), tom: () => S({ color: '#8a5f42', roughness: .9 }),
     verde: () => S({ map: folha(), alphaTest: .45, side: THREE.DoubleSide, roughness: .9, color: '#5f8440' }) }, feitos = {}, mat = new Proxy(feitos, { get: (o, k) => (o[k] ??= FAZ[k]()) });
-  const partes = [], guardar = (o, m, t, dur, modo) => { o.castShadow = m !== 'vidro' && m !== 'agua'; o.receiveShadow = m !== 'vidro'; grupo.add(o); partes.push({ o, t, dur, modo, y: o.position.y }); return o; };
+  const partes = [], guardar = (o, m, t, dur, modo) => { o.castShadow = !m.startsWith('vidro') && m !== 'agua'; o.receiveShadow = !m.startsWith('vidro'); grupo.add(o); partes.push({ o, t, dur, modo, y: o.position.y }); return o; };
   // [x0,x1] na largura de 15 m (esticada para o lote), [y0,y1], [z0,z1] para dentro; t = início (s); modo: sobe | desce | abre
   const caixa = (x0, x1, y0, y1, z0, z1, m, t, modo = 'sobe', dur = .8) => {
     const a = x0 * esc, b = x1 * esc, w = b - a, h = y1 - y0, d = z1 - z0, g = new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
@@ -160,20 +181,37 @@ export function criarCasa(id, largLote, calcada, folha, parado) {
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); b.setIndex(idx); g.dispose();
     const o = new THREE.Mesh(b, mat.verde); o.position.set(x * esc, y0, -z); o.castShadow = o.receiveShadow = true; grupo.add(o); partes.push({ o, t, dur: .7, modo: 'cresce', y: .05 }); };
   const arvoreta = (x, z, h, t) => { caixa(x - .05, x + .05, 0, h, z - .05, z + .05, 'tom', t); moita(x, z, 1.4, 1.15, t + .4, h - .1); };
-  const sala = (x, z) => { caixa(x - 1.5, x + 1.5, .3, .72, z + 1, z + 2, 'tecido', 4.4); caixa(x - 1.5, x + 1.5, .72, 1.15, z + 1.8, z + 2.1, 'tecido', 4.4); caixa(x - .8, x + .8, .3, .62, z - .7, z, 'mad', 4.5); caixa(x - 1.7, x + 1.7, .3, .33, z - 1.2, z + 2, 'tom', 4.4, 'abre'); };
-  const vidraca = (x0, x1, y0, y1, z, t, k) => { caixa(x0, x1, y0, y1, z, z + .04, 'vidro', t + .1, 'abre'); for (let i = 0; i <= k; i++) { const x = x0 + (x1 - x0 - .06) * i / k; caixa(x, x + .06, y0, y1, z - .04, z + .08, 'preto', t); } };
+  const anda = [], para = [], comodo = (u0, u1, d0, d1) => anda.push([u0 * esc, u1 * esc, d0, d1]), estorva = (x, z, u0, u1, d0, d1) => para.push([x * esc + u0, x * esc + u1, z + d0, z + d1]); // por onde se caminha dentro de casa e no quintal
+  const movel = (x, z, m, t, pecas, y0 = .3) => { const o = new THREE.Mesh(juntar(pecas), mat[m]); pecas.forEach((g) => g.dispose()); o.position.set(x * esc, y0, -z); return guardar(o, m, t, .6, 'cresce'); };
+  const rolo = (x, z, y0, y1, r0, r1 = r0, k = 14) => new THREE.CylinderGeometry(r1, r0, y1 - y0, k).translate(x, (y0 + y1) / 2, -z);
+  const sala = (x, z) => { const tres = [-.86, 0, .86]; estorva(x, z, -2.25, 2, .9, 2.1); estorva(x, z, -.75, .75, -.75, .2);
+    movel(x, z, 'tapete', 4.4, [cubo(-1.9, 1.9, 0, .015, -1.3, 1.5)]);
+    movel(x, z, 'sofa', 4.4, [cubo(-1.5, 1.5, .1, .4, 1, 1.95, .05), cubo(-1.52, -1.27, .1, .64, .98, 1.97, .06), cubo(1.27, 1.52, .1, .64, .98, 1.97, .06), ...tres.flatMap((i) => [cubo(i * .98 - .42, i * .98 + .42, .36, .55, .96, 1.72, .07), cubo(i * .98 - .42, i * .98 + .42, .5, .92, 1.6, 1.9, .09)])]);
+    movel(x, z, 'almofada', 4.5, [cubo(-1.18, -.76, .56, .92, 1.42, 1.58, .07), cubo(.8, 1.2, .56, .9, 1.44, 1.6, .07)]);
+    movel(x, z, 'mad', 4.5, [cubo(-.65, .65, .3, .35, -.65, .1), cubo(-.3, -.02, .35, .38, -.45, -.25)]); movel(x, z, 'preto', 4.5, [...[-.58, .55].flatMap((a) => [cubo(a, a + .03, 0, .3, -.6, -.57), cubo(a, a + .03, 0, .3, .02, .05)]), rolo(1.8, 1.7, 0, .03, .14), rolo(1.8, 1.7, 0, 1.5, .012)]);
+    movel(x, z, 'almofada', 4.6, [rolo(-1.95, 1.6, 0, .42, .15, .21)]); moita(x - 1.95 / esc, z + 1.6, .38, .75, 4.8, .8);
+    movel(x, z, 'luz', 4.6, [rolo(1.8, 1.7, 1.42, 1.68, .19, .13), rolo(.25, -.25, .35, .45, .04)]); };
+  const vidraca = (x0, x1, y0, y1, z, t, k, porta = -1) => { const xs = (i) => x0 + (x1 - x0 - .06) * i / k, folhas = porta < 0 ? [[0, k]] : [[0, porta], [porta + 1, k]]; // porta: folha de correr aberta, recolhida atrás da vizinha
+    for (const [a, b] of folhas) if (b > a) caixa(xs(a), xs(b) + (b === k ? .06 : 0), y0, y1, z, z + .04, 'vidroF', t + .1, 'abre'); for (let i = 0; i <= k; i++) caixa(xs(i), xs(i) + .06, y0, y1, z - .04, z + .08, 'preto', t);
+    if (porta >= 0) { const a = xs(porta + 1); caixa(a, xs(porta + 2), y0, y1, z - .12, z - .08, 'vidroF', t + .1, 'abre'); caixa(a + .06, a + .11, y0, y1, z - .13, z - .07, 'preto', t); comodo(xs(porta) + .3, a - .25, z - 1, z + 1); } };
   const vao = (x0, x1, y0, y1, z0, z1, t = 3.7) => { const lado = x1 - x0 < z1 - z0, a = lado ? .02 : -.07, b = lado ? -.07 : .02; caixa(x0, x1, y0, y1, z0, z1, 'preto', t, 'abre'); caixa(x0 - a, x1 + a, y0 + .07, y1 - .07, z0 - b, z1 + b, 'janela', t + .1, 'abre'); if (!lado && x1 - x0 > 2) caixa((x0 + x1) / 2 - .03, (x0 + x1) / 2 + .03, y0, y1, z0, z1 + .04, 'preto', t, 'abre'); }; // janela aplicada na parede
-  const jantar = (x, z) => { caixa(x - 1.1, x + 1.1, 1, 1.06, z - .45, z + .45, 'mad', 4.5); caixa(x - .5, x + .5, .3, 1, z - .06, z + .06, 'preto', 4.4); for (const s of [-.85, .55]) caixa(x - 1, x + 1, .3, .78, z + s, z + s + .3, 'tecido', 4.6); };
+  const jantar = (x, z, teto = 3.14) => { const lugares = [-.74, 0, .74].flatMap((i) => [[i, -1], [i, 1]]); estorva(x, z, -1.25, 1.25, -1.05, 1.05);
+    movel(x, z, 'mad', 4.5, [cubo(-1.1, 1.1, .7, .75, -.45, .45)]); movel(x, z, 'sofa', 4.6, lugares.flatMap(([i, s]) => [cubo(i - .23, i + .23, .4, .48, s * .7 - .22, s * .7 + .22, .035), cubo(i - .23, i + .23, .5, .84, s * .92 - .035, s * .92 + .035, .03)]));
+    movel(x, z, 'preto', 4.5, [cubo(-.55, .55, 0, .7, -.05, .05), ...lugares.flatMap(([i, s]) => [-.19, .17].flatMap((a) => [-.19, .17].map((b) => cubo(i + a, i + a + .02, 0, .42, s * .7 + b, s * .7 + b + .02)))), ...[-.6, 0, .6].flatMap((i) => [rolo(i, 0, 1.6, 1.8, .15, .05), rolo(i, 0, 1.8, teto - .3, .006, .006, 5)])]);
+    movel(x, z, 'luz', 4.7, [-.6, 0, .6].map((i) => rolo(i, 0, 1.585, 1.6, .12))); movel(x, z, 'almofada', 4.7, [rolo(0, 0, .75, .82, .1, .17)]); };
   const fundos = (z0, z1, colunas, zc) => { const p = z0 + 1.6; // deck, piscina, espreguiçadeiras e cerca viva
     caixa(-7.2, 7.2, .02, .3, z0, z1, 'deck', 4.3, 'abre'); caixa(-4.2, 5.2, .3, .34, p, p + 4, 'azul', 4.8, 'abre'); caixa(-4, 5, .3, .36, p + .2, p + 3.8, 'agua', 5.1, 'abre', 1);
-    for (const x of [-6.6, -5.3]) { caixa(x, x + .7, .3, .6, p + .4, p + 2, 'tecido', 5.2); caixa(x, x + .7, .6, .95, p + 1.8, p + 2, 'tecido', 5.2); }
+    for (const x of [-6.25, -4.95]) { movel(x, p + .4, 'mad', 5.2, [cubo(-.35, .35, .2, .26, 0, 1.9), ...[-.33, .27].flatMap((a) => [.1, 1.7].map((b) => cubo(a, a + .06, 0, .2, b, b + .06)))]); movel(x, p + .4, 'tecido', 5.2, [cubo(-.33, .33, .26, .37, .02, 1.2, .05), cubo(-.33, .33, 0, .1, 0, .78, .045).rotateX(.75).translate(0, .3, -1.16), cubo(-.24, .24, .1, .2, .5, .74, .045).rotateX(.75).translate(0, .3, -1.16)]); }
+    movel(-5.6, p + 2.6, 'preto', 5.3, [rolo(0, 0, 0, 2.55, .025), rolo(0, 0, 0, .06, .28)]); movel(-5.6, p + 2.6, 'tecido', 5.4, [new THREE.ConeGeometry(1.45, .42, 8).translate(0, 2.45, 0)]); // guarda-sol
+    comodo(-7, 7, z0 - 4.6, z1 - .25); para.push([-4.5 * esc, 5.5 * esc, p - .3, p + 4.3], [-6.7 * esc, -4.5 * esc, p + .2, p + 2.9]);
     for (const x of colunas) caixa(x, x + .18, .3, 3.2, zc, zc + .2, 'preto', 2.2);
     for (let i = 0; i < 7; i++) { moita(8.1, 9 + i * 2.1, .5, 1, 5.1 + i * .05); moita(-8.1, 7 + i * 2.1, .5, 1, 5.1 + i * .05); } for (let i = 0; i < 9; i++) moita(-7 + i * 1.75, z1 + .8, .8, 1.5, 5.3 + i * .05); };
 
   // acesso: rampa na guia, piso da garagem e passos até a porta
   { const s = new THREE.Shape([new THREE.Vector2(0, -.12), new THREE.Vector2(.52, -.12), new THREE.Vector2(.52, .022), new THREE.Vector2(.46, .022)]), o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 5 * esc, bevelEnabled: false }).rotateY(Math.PI / 2), mat.concreto); o.position.set(-7.2 * esc, 0, calcada + .46); guardar(o, 'concreto', .7, .8, 'abre'); }
   caixa(-7.2, -2.2, .01, .15, 0, 6, 'concreto', .7, 'abre'); for (let i = 0; i < 5; i++) caixa(-.1, 1.9, .01, .17, .25 + i * .98, 1.02 + i * .98, 'piso', .9 + i * .07, 'abre', .5);
-  modelo.montar({ caixa, painel, empena, agua2, moita, arvoreta, sala, fundos, vidraca, vao, jantar });
+  modelo.montar({ caixa, painel, empena, agua2, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo });
+  const [qz0] = modelo.fundo, olhares = { sala: modelo.sala, quintal: [6.3, qz0 + 6.6, 211, 1] }; // [lateral, para dentro, rumo a partir da entrada, inclinação]
   // carro em volume simples na garagem: referência de escala
   { const s = new THREE.Shape(); s.moveTo(-2.25, .3); s.lineTo(-2.25, .8); s.quadraticCurveTo(-2.2, .92, -1.3, .98); s.quadraticCurveTo(-.7, 1.46, .1, 1.47); s.quadraticCurveTo(1.2, 1.47, 1.75, 1.02); s.lineTo(2.2, .95); s.lineTo(2.25, .35); s.lineTo(-2.25, .3);
     const c = new THREE.Group(), corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 1.6, bevelEnabled: true, bevelSize: .08, bevelThickness: .1, bevelSegments: 3 }).translate(0, 0, -.8), new THREE.MeshStandardMaterial({ color: '#a9aeb0', metalness: .55, roughness: .3 })); corpo.castShadow = true; c.add(corpo);
@@ -195,7 +233,8 @@ export function criarCasa(id, largLote, calcada, folha, parado) {
       if (p.modo === 'sobe') p.o.scale.y = Math.max(.001, e); else if (p.modo === 'desce') p.o.position.y = p.y + (1 - e) * 5; else if (p.modo === 'abre') p.o.scale.x = Math.max(.001, e); else p.o.scale.setScalar(Math.max(.001, e)); }
     traco.scale.y = Math.max(.001, Math.min(1, t / .8)); tracoM.opacity = Math.max(0, Math.min(1, t * 2) * (1 - Math.max(0, t - 4) / 1.5)); traco.visible = tracoM.opacity > 0; };
   if (parado) { t = FIM; fim = true; } por();
-  const [meia, v0, v1] = modelo.area; return { grupo, area: { meia: meia * esc, v0, v1 }, pronta: () => fim, avancar(dt) { t += dt; if (t >= FIM) { t = FIM; fim = true; } por(); },
-    luzes(k) { mat.luz.emissiveIntensity = .9 + k * 1.7; mat.int.emissiveIntensity = .16 + k * .45; mat.agua.emissiveIntensity = .25 + k * 1.1; mat.janela.emissiveIntensity = k * .4; quente.forEach((p) => (p.intensity = 5 + k * 24)); },
-    descartar() { grupo.traverse((o) => o.geometry?.dispose()); for (const m of Object.values(feitos)) { m.map?.dispose(); m.dispose(); } tracoM.dispose(); } };
+  const [meia, v0, v1] = modelo.area; return { grupo, area: { meia: meia * esc, v0, v1 }, olhares: Object.fromEntries(Object.entries(olhares).map(([k, [u, ...r]]) => [k, [u * esc, ...r]])),
+    pisavel: (u, d) => { const em = ([a, b, c, e]) => u > a && u < b && d > c && d < e; return anda.some(em) && !para.some(em); }, quadro(dt) { mat.agua.normalMap.offset.x += dt * .035; mat.agua.normalMap.offset.y += dt * .02; }, pronta: () => fim, avancar(dt) { t += dt; if (t >= FIM) { t = FIM; fim = true; } por(); },
+    luzes(k) { mat.luz.emissiveIntensity = .9 + k * 1.7; mat.forro.emissiveIntensity = .9 + k * .1; mat.int.emissiveIntensity = .16 + k * .45; mat.agua.emissiveIntensity = .25 + k * 1.1; mat.janela.emissiveIntensity = k * .7; quente.forEach((p) => (p.intensity = 5 + k * 15)); },
+    descartar() { grupo.traverse((o) => o.geometry?.dispose()); for (const m of Object.values(feitos)) { for (const k of ['map', 'aoMap', 'normalMap', 'emissiveMap']) m[k]?.dispose(); m.dispose(); } tracoM.dispose(); } };
 }
