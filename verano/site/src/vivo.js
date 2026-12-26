@@ -364,6 +364,8 @@ function rodar(dt) {
   if (sombraEm.distanceTo(cam.position) > 13) sombra(); if (j.t >= 1) { viagem = null; sombra(); avisar(); }
 }
 export const trocarModo = (m) => ir(lote?.id, m, 1.9);
+/** Voo baixo em frente ao lote, com a rua e o céu na vista. */
+export function rasante() { ir(lote.id, 'aereo'); orb.az -= rad(66); orb.el = rad(17); orb.dist *= 1.08; voar(3.4); }
 export function vizinho(d) { const i = lotes.indexOf(lote); ir(lotes[(i + d + lotes.length) % lotes.length].id, modo === 'geral' ? 'chao' : recinto ?? modo); }
 const erguer = (ritmo) => { casa = criarCasa(modelo, lote.larg, lote.calcada, folha, parado); casa.ritmo = ritmo; casa.grupo.position.copy(lote.frente); casa.grupo.rotation.y = lote.rot; cena.add(casa.grupo); espelhar(); casa.luzes(noite); escala.visible = false; podar(); semear(); };
 export function subirCasa() {

@@ -286,7 +286,7 @@ async function visitaGuiada() {
     ['Entre e fique à vontade', () => vivo.trocarModo('sala'), 4.5, 2.5],
     ['O jantar com a piscina ao lado', () => vivo.trocarModo('jantar'), 4.5, 2],
     ['O fim de tarde no quintal', () => { vivo.trocarModo('quintal'); vivo.alternarHora(); }, 5.5, -2],
-    ['E a rua com os vizinhos', () => { vivo.trocarModo('aereo'); vivo.alternarVizinhas(); }, 7, 4],
+    ['E a rua com os vizinhos', () => { vivo.rasante(); vivo.alternarVizinhas(); }, 8, 4],
   ], vivo, (t) => { $('#filme-texto').textContent = t; }, () => filmando === vez);
   if (fim) { pararFilme(); toast('Agora é com você.'); }
 }
