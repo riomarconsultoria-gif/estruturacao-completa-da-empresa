@@ -274,6 +274,8 @@ async function abrirVivo(e, id = null, historico = true) {
 // ---------- visita guiada ----------
 let filmando = 0;
 function pararFilme() { if (!filmando) return; filmando = 0; vivo.derivar(0); telaVivo.classList.remove('em-filme'); $('#filme').hidden = true; }
+/** Do pôr do sol até a hora azul em uns quatro segundos, no ritmo do relógio. */
+function anoitecer(vez) { const t0 = performance.now(); (function passo() { if (filmando !== vez || !vivo.estado().dia) return; const h = Math.min(18.75, 17.5 + (performance.now() - t0) / 3200); vivo.porSol(h); if (h < 18.75) requestAnimationFrame(passo); })(); }
 async function visitaGuiada() {
   if (telaVivo.hidden) await abrirVivo(null, null, false); if (telaVivo.hidden || filmando) return;
   const vez = (filmando = Date.now()), s = vivo.estado(), l = C.lotes.find((x) => x.id === (s.lote ?? 'Q3-L13')); painel(null); telaVivo.classList.add('em-filme'); $('#filme').hidden = false; $('#vivo-canvas').focus({ preventScroll: true });
@@ -288,6 +290,7 @@ async function visitaGuiada() {
     ...(s.modelo === 'terrea' ? [] : [['Acorde com o verde na janela', () => vivo.trocarModo('suite'), 4.5, 2]]),
     ['O fim de tarde no quintal', () => { vivo.trocarModo('quintal'); vivo.alternarHora(); }, 5.5, -2],
     ['E a rua com os vizinhos', () => { vivo.rasante(); vivo.alternarVizinhas(); }, 8, 4],
+    ['A noite chega e a casa se acende', () => { vivo.trocarModo('chao'); vivo.solDoDia(); anoitecer(vez); }, 7, 0],
   ], vivo, (t) => { $('#filme-texto').textContent = t; }, () => filmando === vez);
   if (fim) { pararFilme(); toast('Agora é com você.'); }
 }
