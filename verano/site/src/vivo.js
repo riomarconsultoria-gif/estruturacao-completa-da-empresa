@@ -47,7 +47,7 @@ const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a c
 const giro = new THREE.Euler();
 let voo = null; // { de, para, t, dur }
 let lugar = null, viagem = null; // lugar: área comum visitada a pé; viagem: chegada de carro pela portaria até o lote
-const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1648], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [110.9, 1107.4], rumo: 356, emPe: 12, inclina: -3, piso: .12, fov: 68 },
+const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1621], rumo: 0, inclina: 6 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [140, 1108], rumo: 330, emPe: 346, inclina: -4, piso: .12, fov: 68 },
   { id: 'fogo', nome: 'Lounge fire pit', de: [250, 866], rumo: 26, inclina: -3 }, { id: 'playground', nome: 'Playground', de: [146, 852], rumo: 329, inclina: -4 }, { id: 'poliesportiva', nome: 'Quadra poliesportiva', de: [180, 715], rumo: 342, inclina: 2 }, { id: 'areia', nome: 'Quadra de areia', de: [338, 500], rumo: 344, inclina: 1 }];
 const PASSAGENS = [{ em: 'clube', para: 'salao', nome: 'Entrar no salão', px: [179, 1040] }];
 
@@ -312,6 +312,7 @@ function posicionar() {
   for (const o of nomes) por(o, !voo && !viagem && (o.em ? lugar?.id === o.em : modo === 'geral'));
   const postos = []; for (const o of cabe?.rot ?? []) { por(o, livre && modo !== 'geral' && (modo !== 'chao' || !o.alto)); if (o.e.style.visibility) continue; const m = o.larg / 2 + 3; let [x, y] = o.xy; while (postos.some(([a, b, c]) => Math.abs(a - x) < c + m && Math.abs(b - y) < 30)) y -= 4; postos.push([x, y, m]); o.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
   for (const o of medidas) por(o, comMedidas() && livre && !recinto && modo !== 'geral' && !(o.chao && modo !== 'chao') && !(o.pessoa && casa) && !cabe && !(o.lado && casa && modo === 'chao'));
+  const eu = medidas.find((o) => o.pessoa), perto = eu?.e.style.visibility === '' && medidas.find((o) => o !== eu && o.e.style.visibility === '' && Math.abs(o.xy[0] - eu.xy[0]) < (o.larg + eu.larg) / 2 && Math.abs(o.xy[1] - eu.xy[1]) < 30); if (perto) eu.e.style.transform = `translate(${eu.xy[0]}px,${perto.xy[1] - 32}px) translate(-50%,-50%)`; // etiqueta da pessoa nunca encosta na da medida
 }
 const nf = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
@@ -384,7 +385,7 @@ function caber() { // afasta e centraliza até os quatro cantos ficarem entre o 
 function enquadrar() {
   if (modo === 'geral') { const r = retrato(); orb.alvo.set(0, 0, 0); orb.az = r ? -Math.PI / 2 : 0; orb.el = rad(r ? 56 : 41); orb.dist = r ? 150 : 205; caber(); }
   else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(casa ? 206 : 34); orb.el = rad(38); } // com a casa, abre pelos fundos: é onde se vê a piscina
-  else if (lugar) { pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad((retrato() && lugar.emPe) || lugar.rumo); pe.pitch = rad(lugar.inclina); }
+  else if (lugar) { pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad((retrato() && lugar.emPe) || lugar.rumo); pe.pitch = rad(lugar.inclina - (host.clientHeight < 500 ? 5 : 0)); }
   else if (recinto) { const [u, d, largo, i, estreito = largo] = casa.olhares[recinto], r = retrato() ? estreito : largo; pe.pos.copy(noLoteEm(u, d, OLHO + pisoAqui())); pe.yaw = -rad(lote.norte + r); pe.pitch = rad(i - (retrato() ? 11 : 0)); } // de pé, os botões cobrem a parte de baixo
   else { recuar(); pe.yaw = -rad(lote.norte); pe.pitch = casa ? .09 : .02; }
 }

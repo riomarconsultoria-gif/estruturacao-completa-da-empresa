@@ -187,8 +187,9 @@ function rotularVivo() {
   if (s.dia) { const r = $('#sol-barra'); painel('sol'); r.min = Math.ceil(s.dia.a * 4) / 4; r.max = Math.floor(s.dia.b * 4) / 4; r.value = s.dia.h; $('#sol-hora').textContent = s.sol; for (const b of document.querySelectorAll('#sol-epoca button')) b.setAttribute('aria-pressed', +b.dataset.mes === s.dia.mes); } else painel(null, 'sol');
   marcarEndereco(nomeDaCena(s));
   $('#vivo-sol').textContent = s.dia ? '' : noLote && !s.recinto ? `Sol de ${s.sol}, quando ilumina a fachada.` : s.recinto === 'quintal' && !s.tarde ? `Sol de ${s.sol}, quando ilumina os fundos.` : `Sol de ${s.sol}.`;
-  const rua = $('#vivo-rua'), [onde, antes] = s.modo === 'geral' ? ['.vivo-barra', '#vivo-hora'] : comCasa && !celularMapa.matches ? ['#painel-casa', '#vivo-tirar'] : ['#painel-mais', '#vivo-chegar']; if (rua.parentElement !== $(onde)) $(onde).insertBefore(rua, $(antes)); // à mão na vista geral e junto dos modelos de casa
+  const rua = $('#vivo-rua'), [onde, antes] = s.modo === 'geral' ? ['.vivo-barra', '#vivo-hora'] : comCasa && !celularMapa.matches ? ['#painel-casa', '#vivo-tirar'] : ['#painel-mais', '#vivo-dia']; if (rua.parentElement !== $(onde)) $(onde).insertBefore(rua, $(antes)); // à mão na vista geral e junto dos modelos de casa
   const casaAqui = comCasa && !celularMapa.matches ? ['#painel-casa', '#vivo-tirar'] : ['#painel-mais', '#vivo-cabe']; for (const b of [$('#vivo-dia-aqui'), $('#vivo-familia')]) { b.hidden = !comCasa; if (b.parentElement !== $(casaAqui[0])) $(casaAqui[0]).insertBefore(b, $(casaAqui[1])); }
+  { const b = $('#vivo-chegar'), [d, a] = comCasa ? ['#painel-casa', '#vivo-cores + *'] : ['#painel-mais', '#vivo-dia']; b.classList.toggle('claro', comCasa); if (b.parentElement !== $(d)) $(d).insertBefore(b, $(a)); } // com a casa de pé, chegar nela é o próximo passo natural
   rua.setAttribute('aria-pressed', s.habitada); $('#vivo-casas').textContent = s.habitada ? 'As casas vizinhas são só para imaginar a rua pronta. ' : '';
   mini.lote(noLote ? s.lote : null);
 }
