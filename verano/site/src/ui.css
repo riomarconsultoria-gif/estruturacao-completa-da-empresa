@@ -330,7 +330,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
 @media (max-width: 700px) {
   .so-pc { display: none; }
   .topo-acoes { gap: 6px; }
-  .mini { width: 132px; top: max(64px, calc(env(safe-area-inset-top) + 58px)); right: 10px; }
+  .mini { width: 132px; top: max(64px, calc(env(safe-area-inset-top) + 58px)); right: 10px; } .mini.desce:not(.grande) { top: max(80px, calc(env(safe-area-inset-top) + 74px)); }
   .mini:not(.grande) .mini-lote { pointer-events: none; } /* pequeno demais para o dedo: o toque amplia, e aí se escolhe o lote */
   .mini:not(.grande) .mini-lote text, .mini:not(.grande) .mini-quadra { display: none; }
   .mini:not(.grande) .mini-ampliar { inset: 0; width: 100%; height: 100%; display: flex; align-items: flex-end; padding: 0 6px 3px; background: linear-gradient(transparent 60%, rgba(44, 29, 19, .85)); }
