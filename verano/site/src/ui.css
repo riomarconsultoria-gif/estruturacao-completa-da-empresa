@@ -131,7 +131,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 }
 .tour-nome { color: #fff; display: flex; flex-direction: column; font-size: 12px; font-weight: 300; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); padding-top: 4px; }
 .tour-nome strong { font-size: 16px; font-weight: 500; }
-.tour-acoes { position: absolute; right: 16px; bottom: max(28px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.tour-acoes { position: absolute; right: 16px; left: 16px; bottom: max(28px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: none; } .tour-acoes button { pointer-events: auto; }
+#fontes h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
 
 /* hotspots da visita: ponto no chão + rótulo; área de toque ≥ 44px */
 .hotspots { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -347,6 +348,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
   .mini:not(.grande) { width: 140px; top: 10px; right: 10px; } .mini:not(.grande) .mini-lote { pointer-events: none; } .mini:not(.grande) .mini-lote text, .mini:not(.grande) .mini-quadra { display: none; }
   .mini.grande { width: min(calc((100dvh - 24px) * 1.55), calc(100vw - 32px)); }
   .vivo-painel:not(#painel-mais) { flex-wrap: nowrap; justify-content: safe center; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .vivo-painel:not(#painel-mais) > * { flex: 0 0 auto; } /* uma linha que rola de lado: a casa aparece inteira */
+  .lz-pino .lz-rot { display: none; }
   /* mapa: só bolinhas e nomes curtos, botões na faixa vazia ao lado da planta */
   .pino .longo, .pino360.lz, .mapa:not(.perto) .p360-txt, .mapa:not(.perto) .pino360.lt, .zoom .so-pc, .tela-mapa.ficha-aberta .zoom, .tela-mapa.ficha-aberta .aviso { display: none; } .pino .curto { display: inline; } .pino-txt { font-size: 13px; }
   .zoom { left: 12px; bottom: 12px; flex-direction: column; align-items: flex-start; } .mapa:not(.longe) ~ .zoom #mapa-comparar { display: none; } .aviso { left: auto; right: 10px; bottom: 26px; transform: none; font-size: 10px; }

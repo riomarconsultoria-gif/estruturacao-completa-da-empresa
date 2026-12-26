@@ -17,5 +17,6 @@ export const FACE = {
   90: { frente: 'oeste', fundo: 'leste', dica: 'sol da tarde na frente e da manhã no fundo', horas: [[12, 21, 16], [12, 21, 17.5]] },
 };
 export const FUNDOS = { 0: FACE[180].horas, 180: FACE[0].horas, 90: [[12, 21, 8.5], [12, 21, 17.5]] }; // datas em que o sol bate nos fundos: jantar e quintal
-export const GERAL = { horas: [[12, 21, 8], [12, 21, 17.5]] };
+export const GERAL = { horas: [[12, 21, 7], [12, 21, 17.5]] };
 export const hora = ([mes, dia, h]) => `${dia}/${String(mes).padStart(2, '0')}, ${Math.floor(h)}h${h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, '0') : ''}`;
+export const LAZER = { horas: [[12, 21, 6.9], [12, 21, 17.5]] }; // sol baixo e de lado, como nas perspectivas aprovadas; do outro lado, o muro sombreia as quadras

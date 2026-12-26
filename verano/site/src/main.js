@@ -259,7 +259,7 @@ let imagens = [];
 async function guardarImagem() { // duas versões: o cartão-postal, para mandar, e a foto inteira da vista
   const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && !s.lugar && s.modo !== 'geral', c = vivo.fotografar(), letra = getComputedStyle(document.body).fontFamily, AVISO = 'Imagem ilustrativa. Casa, móveis e jardim são sugestões e não fazem parte do lote.';
   const k = document.createElement('canvas'), W = k.width = 1080, H = k.height = 1350, m = 54, fh = 880, g = k.getContext('2d'), e = Math.max((W - 2 * m) / c.width, fh / c.height), sw = (W - 2 * m) / e, sh = fh / e;
-  g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, W, H); g.drawImage(c, (c.width - sw) / 2, (c.height - sh) * .5, sw, sh, m, m, W - 2 * m, fh);
+  g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, W, H); g.drawImage(c, (c.width - sw) / 2, (c.height - sh) * .34, sw, sh, m, m, W - 2 * m, fh);
   const nota = [noLote ? `Lote ${l.lote} · Quadra ${l.quadra}` : 'Condomínio Verano', noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente` : 'Campo Grande · MS'], titulo = noLote ? (s.familia ? `Casa da família ${s.familia}` : s.casa ? 'Assim ficaria a sua casa' : 'O seu lugar no Verano') : s.lugar ?? 'Visto do alto';
   g.fillStyle = '#3d281b'; let t = 58; do g.font = `500 ${t}px ${letra}`; while (g.measureText(titulo).width > W - 2 * m && --t > 30); g.fillText(titulo, m, 1032); g.fillStyle = '#6b5842'; g.font = `400 36px ${letra}`; nota.forEach((n, i) => g.fillText(n, m, 1096 + i * 52));
   g.fillStyle = '#b6a782'; g.fillRect(m, 1196, W - 2 * m, 2); g.fillStyle = '#7d6d58'; g.font = `400 21px ${letra}`; g.fillText(AVISO, m, 1306, W - 2 * m); { const q = document.createElement('canvas'), z = q.getContext('2d'); q.width = 400; q.height = 60; z.drawImage($('.logo'), 0, 0, 400, 60); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#3d281b'; z.fillRect(0, 0, 400, 60); g.drawImage(q, m, 1224, 200, 30); }
@@ -270,10 +270,14 @@ async function guardarImagem() { // duas versões: o cartão-postal, para mandar
   const b = await Promise.all([k, c].map((x) => new Promise((r) => x.toBlob(r, 'image/jpeg', .9)))); if (!b.every(Boolean)) return toast('A imagem não pôde ser gerada neste aparelho.');
   imagens.forEach((x) => URL.revokeObjectURL(x)); imagens = b.map((x) => URL.createObjectURL(x)); $('#foto-img').alt = `Vista de ${$('#vivo-nome').textContent}`; verImagem(0); $('#foto').showModal();
 }
-const verImagem = (i) => { $('#foto-img').src = imagens[i]; $('#foto-img').dataset.qual = i; $('#foto-outra').textContent = i ? 'Ver o cartão' : 'Ver só a foto'; };
+// Dentro do quadro do Claude o navegador bloqueia baixar e compartilhar: lá fica só o toque longo na imagem.
+const solto = window.top === window, podeMandar = solto && !!navigator.canShare?.({ files: [new File([''], 'verano.jpg', { type: 'image/jpeg' })] });
+$('#foto-baixar').hidden = !solto; $('#foto-mandar').hidden = !podeMandar; $('#foto-dica').hidden = solto;
+$('#foto-mandar').addEventListener('click', async () => { const b = await (await fetch($('#foto-img').src)).blob(); navigator.share({ files: [new File([b], 'verano.jpg', { type: 'image/jpeg' })] }).catch((e) => { if (e.name !== 'AbortError') toast('Não foi possível compartilhar. Use Baixar.'); }); });
+const verImagem = (i) => { $('#foto-baixar').href = imagens[i]; $('#foto-img').src = imagens[i]; $('#foto-img').dataset.qual = i; $('#foto-outra').textContent = i ? 'Ver o cartão' : 'Ver só a foto'; };
 $('#foto-outra').addEventListener('click', () => verImagem(1 - $('#foto-img').dataset.qual));
 async function abrirVivo(e, id = null, historico = true) {
-  if (abrindo) return; abrindo = true; if (historico) entrar(id?.toLowerCase() ?? 'condominio'); focoVivo = e?.currentTarget ?? null;
+  if (abrindo) return; abrindo = true; $('#toast').classList.remove('on'); if (historico) entrar(id?.toLowerCase() ?? 'condominio'); focoVivo = e?.currentTarget ?? null;
   if ($('#tela-tour').hidden) salvo = mapa.estado(); // vindo da foto 360°, o estado do mapa já está guardado
   $('#carregando').hidden = false;
   try {
@@ -360,12 +364,12 @@ function miniNaVisita() {
 $('#cta-aerea').addEventListener('click', (e) => abrirVivo(e));
 $('#vivo-voltar').addEventListener('click', voltarDoVivo); $('#vivo-360').addEventListener('click', ver360); $('#vivo-chegar').addEventListener('click', () => { vivo.chegar(); $('#vivo-canvas').focus({ preventScroll: true }); });
 $('#vivo-ant').addEventListener('click', () => vivo.vizinho(-1)); $('#vivo-prox').addEventListener('click', () => vivo.vizinho(1));
-$('#vivo-modos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modo; if (m) vivo.trocarModo(m); });
+$('#vivo-modos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modo; if (!m) return; clearTimeout(recolhe); painel(null, 'casa'); vivo.trocarModo(m); }); // escolheu para onde ir: a fileira da casa sai da frente
 for (const g of ['#vivo-lugares', '#vivo-cantos']) $(g).addEventListener('click', (e) => { const l = e.target.closest('button')?.dataset.lugar; if (l === '') vivo.trocarModo('geral'); else if (l) vivo.irLugar(l); });
 $('#vivo-cores').addEventListener('click', (e) => { const c = e.target.closest('button')?.dataset.cor; if (c) vivo.trocarCor(c); });
 $('#vivo-modelos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modelo; if (m && m !== vivo.estado().modelo) vivo.trocarModelo(m); });
-let recolhe = 0; // no celular, a fileira de modelos sai da frente da casa depois da escolha
-for (const g of ['#vivo-modelos', '#vivo-cores']) $(g).addEventListener('click', () => { clearTimeout(recolhe); if (celularMapa.matches) recolhe = setTimeout(() => { const p = $('#painel-casa'); if (p.hidden) return; const foco = p.contains(document.activeElement); painel(null); if (foco) $('#vivo-casa').focus({ preventScroll: true }); }, 3500); });
+let recolhe = 0; // no celular, em pé ou deitado, a fileira de modelos sai da frente da casa depois da escolha
+for (const g of ['#vivo-modelos', '#vivo-cores']) $(g).addEventListener('click', () => { clearTimeout(recolhe); if (celularMapa.matches || innerHeight < 500) recolhe = setTimeout(() => { const p = $('#painel-casa'); if (p.hidden) return; const foco = p.contains(document.activeElement); painel(null); if (foco) $('#vivo-casa').focus({ preventScroll: true }); }, 3500); });
 $('#vivo-casa').addEventListener('click', () => { clearTimeout(recolhe); if (vivo.estado().casa) return painel($('#painel-casa').hidden ? 'casa' : null); vivo.subirCasa(); painel('casa'); }); $('#vivo-tirar').addEventListener('click', () => { vivo.tirarCasa(); $('#vivo-casa').focus({ preventScroll: true }); });
 $('#vivo-hora').addEventListener('click', () => vivo.alternarHora()); $('#vivo-mais').addEventListener('click', () => { if (vivo.estado().dia) vivo.solDoDia(); painel($('#painel-mais').hidden ? 'mais' : null); });
 // Som ambiente: só toca depois do toque da pessoa, e para quando ela sai do 3D ou troca de aba.

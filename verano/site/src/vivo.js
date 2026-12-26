@@ -8,7 +8,7 @@ import { cercaViva, matMiolo, matRamo } from './cerca.js';
 import { montarEntorno } from './entorno.js';
 import { ASFALTO, mobiliario, montarRua, pintar, terreno } from './rua.js';
 import { montarPredios } from './predios.js';
-import { FACE, FUNDOS, GERAL, hora, sol } from './sol.js';
+import { FACE, FUNDOS, GERAL, LAZER, hora, sol } from './sol.js';
 
 const M = C.mapa, K = C.escalaMapa, rad = THREE.MathUtils.degToRad, clamp = THREE.MathUtils.clamp;
 const X = (px) => (px - M.largura / 2) * K, Z = (py) => (py - M.altura / 2) * K;
@@ -47,7 +47,7 @@ const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a c
 const giro = new THREE.Euler();
 let voo = null; // { de, para, t, dur }
 let lugar = null, viagem = null; // lugar: área comum visitada a pé; viagem: chegada de carro pela portaria até o lote
-const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1621], rumo: 0, inclina: 6 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [140, 1108], rumo: 330, emPe: 346, inclina: -4, piso: .12, fov: 68 },
+const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1621], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [140, 1108], rumo: 330, emPe: 346, inclina: -4, piso: .12, fov: 68 },
   { id: 'fogo', nome: 'Lounge fire pit', de: [250, 866], rumo: 26, inclina: -3 }, { id: 'playground', nome: 'Playground', de: [146, 852], rumo: 329, inclina: -4 }, { id: 'poliesportiva', nome: 'Quadra poliesportiva', de: [180, 715], rumo: 342, inclina: 2 }, { id: 'areia', nome: 'Quadra de areia', de: [338, 500], rumo: 344, inclina: 1 }];
 const PASSAGENS = [{ em: 'clube', para: 'salao', nome: 'Entrar no salão', px: [179, 1040] }];
 
@@ -56,6 +56,7 @@ const RUIDO = `float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758
 float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
 const CORES = { // [de dia, no entardecer, depois do pôr do sol]
   zen: ['#3f7fc0', '#3a62a0', '#0c1838'], med: ['#8fb4d7', '#d3aa92', '#2b3f78'], hor: ['#dfe9ee', '#ffb263', '#a5768a'], sol: ['#fff3d8', '#ff9a50', '#5a3c4c'], nuvem: ['#ffffff', '#ffc48a', '#6d6a92'], base: ['#aebccb', '#8f7488', '#232a50'] }; // base: o lado de sombra das nuvens
+const BAIXO = { zen: '#6b94b9', med: '#b3c6d2', hor: '#f3e4cd' }; // céu do sol baixo de dia: mais calmo, como nas perspectivas
 const cor = (k) => new THREE.Color(CORES[k][0]).lerp(new THREE.Color(CORES[k][1]), noite).lerp(new THREE.Color(CORES[k][2]), azul);
 const srgb = (c) => { const v = {}; c.getRGB(v, THREE.SRGBColorSpace); return new THREE.Vector3(v.r, v.g, v.b); };
 
@@ -79,14 +80,17 @@ let pm, amb, reflexo, barra = 0;
 const medirBarra = () => { barra = Math.max(0, host.parentElement.querySelector('.vivo-base').offsetHeight - 44); }; // altura dos botões, sem o degradê
 function pintarCeu() { // céu, névoa, luzes e reflexos seguem a mesma hora do dia
   const u = ceu.material.uniforms;
-  for (const k in CORES) u[k].value.copy(srgb(cor(k))); u.d.value.copy(dirCeu);
+  for (const k in CORES) u[k].value.copy(srgb(cor(k).lerp(new THREE.Color(BAIXO[k] ?? CORES[k][0]), BAIXO[k] ? dourado() * .7 : 0))); u.d.value.copy(dirCeu);
   cena.fog.color.copy(cor('hor'));
-  luz.color.copy(cor('sol')).lerp(new THREE.Color('#8ea6e0'), azul); luz.intensity = (3.3 - noite * .5) * (1 - azul * .93);
-  cena.environmentIntensity = (.75 - noite * .15) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
+  luz.color.copy(cor('sol')).lerp(new THREE.Color('#ffc987'), dourado() * .8).lerp(new THREE.Color('#8ea6e0'), azul); luz.intensity = (3.3 - noite * .5 + dourado() * .7) * (1 - azul * .93);
+  cena.environmentIntensity = (.75 - noite * .15 - dourado() * .12) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
   if (pista) pista.emissiveIntensity = azul * .3; /* o asfalto devolve um pouco do céu, senão some no escuro */ casa?.luzes(noite, azul); luzesVizinhas(noite); sebes?.children.forEach((o) => (o.material.emissiveIntensity = azul * .16)); entorno?.hora(noite, azul); for (const [m, k] of flores) m.emissiveIntensity = k * (1 - azul * .95); rua?.hora(noite, azul); predios?.hora(noite, azul);
 }
 let pista = null;
 const LUAR = new THREE.Color('#8fa4e6'); // do alto, na hora azul, a luz geral é a do céu
+// Acabamento de foto: o verde muito aceso vira oliva, como nas perspectivas aprovadas. Vale para tudo o que é iluminado; o céu fica de fora.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/(vec3 ACESFilmicToneMapping[\s\S]*?)return saturate\( color \);/, `$1color = saturate( color ); float verde = max( 0., color.g - max( color.r, color.b ) ); color.r += verde * .3; color.g -= verde * .24; color.b += verde * .12; return color;`);
+const dourado = () => clamp(1 - (Math.asin(clamp(dirCeu.y, -1, 1)) * 180 / Math.PI - 12) / 24, 0, 1) * (1 - noite); // sol baixo já esquenta a luz, antes do entardecer
 let olho = 0; // 1 dentro da sala: a vista se acostuma às luzes acesas, senão a parede estoura no entardecer
 const expor = () => { const sobe = clamp((cam.position.y - 6) / 24, 0, 1); hemi.intensity = (.55 + noite * .25) * (1 - azul * (.62 - sobe * 1.5)); hemi.color.set('#eae8e2').lerp(LUAR, azul * sobe * .8); R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24) * (1 + (lugar ? azul * .22 : 0)) * (1 + noite * .3 * clamp((cam.position.y - 45) / 70, 0, 1)) * (1 + azul * .4 * sobe); }; // do alto, no fim da tarde, abre um pouco: os lotes não podem escurecer
 function refletir() { // reflexos do ambiente: refeitos só quando a hora ou o lote mudam
@@ -107,10 +111,11 @@ const folha = () => { // galho com raminhos e folhas alternadas: a borda sai des
     for (let j = 1; j < 9; j++) { const d = 8 + L * j / 9, lado = j % 2 ? 1 : -1, curva = a + Math.sin(j * .5 + i) * .1; uma(128 + Math.cos(curva) * d + Math.sin(a) * lado * 6, 128 + Math.sin(curva) * d - Math.cos(a) * lado * 6, a + lado * (.75 + ac(j + i * 9) * .4), 118 + k * 42 + ac(i * 7 + j + k) * 34, 12 - j * .35 + ac(j * 5 + i) * 3); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 };
-const flor = (n = 26, f = 1) => { // cacho de flores redondas do ipê-amarelo (referência 07), com uma ou outra folha
+const flor = () => { // florada do ipê: flores miúdas em cachos, sem miolo escuro
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  for (let i = 0; i < n; i++) { const r = 112 * Math.sqrt(i / n), x = 128 + Math.cos(i * 2.4) * r, y = 128 + Math.sin(i * 2.4) * r, t = 205 + (i * 37) % 50; for (let k = 0; k < 5; k++) { g.fillStyle = `rgb(${t},${t},${t})`; g.beginPath(); g.ellipse(x + Math.cos(k * 1.257 + i) * 9 * f, y + Math.sin(k * 1.257 + i) * 9 * f, 9.5 * f, 7.5 * f, k * 1.257 + i, 0, 7); g.fill(); } g.fillStyle = `rgb(${t - 60},${t - 60},${t - 60})`; g.beginPath(); g.arc(x, y, 4 * f, 0, 7); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  for (let i = 0; i < 230; i++) { const cacho = i % 23, r = 96 * Math.sqrt((cacho + .5) / 23), s = 26 * Math.sqrt(al()), a = al() * 7, x = 128 + Math.cos(cacho * 2.4) * r + Math.cos(a) * s, y = 128 + Math.sin(cacho * 2.4) * r + Math.sin(a) * s, t = 178 + al() * 77, f = 3 + al() * 1.6;
+    for (let k = 0; k < 5; k++) { const b = k * 1.257 + a, q = t - (k % 2) * 16; g.fillStyle = `rgb(${q},${q},${q})`; g.beginPath(); g.ellipse(x + Math.cos(b) * f, y + Math.sin(b) * f, f * 1.15, f * .85, b, 0, 7); g.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 };
 const cortica = () => { // casca: sulcos no sentido do tronco
   const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#6e5746'; g.fillRect(0, 0, 128, 256); for (let i = 0; i < 520; i++) { const k = Math.sin(i * 12.99) * 43758.5, a = k - Math.floor(k), b = (i * .6180339) % 1; g.fillStyle = i % 3 ? `rgba(38,27,20,${.1 + a * .3})` : `rgba(168,146,124,${.08 + a * .22})`; g.fillRect(b * 128, ((i * 37) % 256) - 20, 1 + a * 3, 14 + a * 60); }
@@ -155,11 +160,11 @@ function florida(g) { // ipê-amarelo: flores com um pouco de folha, tufo a tufo
 }
 let plantas = []; // { malhas, itens: [{x, z, m}] }
 function plantar(deRua) {
-  const f = folha(), casca = new THREE.MeshStandardMaterial({ map: cortica(), roughness: 1 });
+  const f = folha(), florada = flor(), casca = new THREE.MeshStandardMaterial({ map: cortica(), roughness: 1 });
   const verde = macio(new THREE.MeshStandardMaterial({ map: f, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#a9c862' }));
   const [A, B, I, F] = [arvore(leve ? 420 : 800), arvore(leve ? 420 : 760, { R: 1.62, base: 2.9, alto: 2.7, tufos: 19, cor: [.84, .93, .82] }), arvore(leve ? 330 : 560, { R: 1.75, alto: 1.75, tufos: 18 }), arvore(leve ? 330 : 560, { R: 1.8, alto: 1.8, tufos: 18 })], paus = { ipe: I[1], amarelo: F[1], a: A[1], b: B[1] }; // oiti aberto, copa alta, ipê-roxo e ipê-amarelo
-  const tipos = { ipe: [I[0], macio(new THREE.MeshStandardMaterial({ map: flor(74, .62), emissive: '#3a2a4a', emissiveIntensity: .3, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#c4a2d6' }))],
-    amarelo: [florida(F[0]), macio(new THREE.MeshStandardMaterial({ map: flor(52, .74), emissive: '#5a3c00', emissiveIntensity: .35, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true }))],
+  const tipos = { ipe: [I[0], macio(new THREE.MeshStandardMaterial({ map: florada, emissive: '#3a2a4a', emissiveIntensity: .3, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#c4a2d6' }))],
+    amarelo: [florida(F[0]), macio(new THREE.MeshStandardMaterial({ map: florada, emissive: '#5a3c00', emissiveIntensity: .35, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true }))],
     palma: [palma(), macio(new THREE.MeshStandardMaterial({ map: pluma(), alphaTest: .4, side: THREE.DoubleSide, roughness: .7, color: '#7d9a4c' }))], leque: [leque(), macio(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .75, color: '#75857b' }))], a: [A[0], verde], b: [B[0], verde] };
   flores = [[tipos.ipe[1], .3], [tipos.amarelo[1], .35]];
   const longe = arvore(leve ? 150 : 260, { tufos: 15 }), trPalma = new THREE.CylinderGeometry(.11, .17, 5.4, 7).translate(0, 2.7, 0), trLeque = new THREE.CylinderGeometry(.12, .17, 1.8, 9).translate(0, .9, 0), grupos = { ipe: [], amarelo: [], palma: [], leque: [], a: [], b: [] };
@@ -217,7 +222,7 @@ export function alternarVizinhas() { habitada = !habitada; rotulos.classList.tog
 function povoar() { // o lote escolhido fica livre
   if (habitada && !vila) { vila = ESTILOS.map((id) => { const c = criarCasa(id, 19, 30 * K, 34, true, true); return { area: c.area, malhas: c.grupo.children.map((o) => { o.updateMatrix(); const m = new THREE.InstancedMesh(o.geometry, o.material, lotes.length); m.castShadow = o.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.userData.peca = o.matrix.clone(); cena.add(m); return m; }) }; }); espelhar(); luzesVizinhas(noite); }
   const a = lote ?? { cx: 0, cz: 0 }, longe = (l) => Math.hypot(l.cx - a.cx, l.cz - a.cz); moradas.length = 0;
-  if (habitada) lotes.filter((l) => l !== lote).sort((p, q) => longe(p) - longe(q)).forEach((l, ordem) => { const casa = vila[(+l.lote + l.quadra * 2 + (l.norte ? 1 : 0)) % 4], e = esticar(l.larg);
+  if (habitada) lotes.filter((l) => l !== lote).sort((p, q) => longe(p) - longe(q)).forEach((l, ordem) => { const i = (+l.lote + l.quadra * 2 + (l.norte ? 1 : 0)) % 4, casa = vila[ESTILOS[i] === modelo && longe(l) < 34 ? (i + 2) % 4 : i], e = esticar(l.larg); // ao lado da sua, nunca o mesmo modelo
     moradas.push({ l, ordem, casa, a: { ...casa.area, meia: casa.area.meia * e }, base: new THREE.Matrix4().compose(l.frente, new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, l.rot), new THREE.Vector3(e, 1, 1)) }); });
   if (habitada && !sebes) plantarSebes(); if (sebes) sebes.visible = habitada; assentar(); podar(); if (lote) semear();
 }
@@ -352,7 +357,7 @@ function voar(dur) {
   voo = { de, para, t: 0, dur, arco: Math.max(0, Math.min(38, d * .32) - Math.max(de.pos.y, para.pos.y) * .5) };
   const a = EA.setFromQuaternion(de.q).y, volta = (g) => Math.atan2(Math.sin(g), Math.cos(g)); voo.desvia = clamp(volta(Math.atan2(de.pos.x + para.pos.x, de.pos.z + para.pos.z) - a - volta(EB.setFromQuaternion(para.q).y - a) / 2), -.9, .9); // no meio do voo a câmera puxa para o centro do condomínio, não para o mato em volta
 }
-const nosFundos = () => recinto === 'jantar' || recinto === 'quintal', horario = () => (modo === 'geral' || !lote ? GERAL.horas : nosFundos() ? FUNDOS[lote.norte] : FACE[lote.norte].horas);
+const nosFundos = () => recinto === 'jantar' || recinto === 'quintal', horario = () => (lugar ? LAZER.horas : modo === 'geral' || !lote ? GERAL.horas : nosFundos() ? FUNDOS[lote.norte] : FACE[lote.norte].horas);
 const paraSol = (t) => { const { az, el } = sol(t), a = rad(az), e = rad(el); return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
 let recinto = null; const DENTRO = new Set(['sala', 'jantar', 'suite']), pisoAqui = () => (recinto && casa.olhares[recinto][5]) ?? PISO; // com a casa de pé: 'sala' | 'jantar' | 'suite' (andar de cima) | 'quintal'
 const noLoteEm = (u, d, y) => lote.frente.clone().addScaledVector(new THREE.Vector3(-lote.dir.z, 0, lote.dir.x), u).addScaledVector(lote.dir, d).setY(y); // metros a partir do meio da testada
@@ -376,7 +381,7 @@ function sombra() { // sol real do lugar, em data e hora nas quais ele bate na f
 }
 let longe = 360;
 function caber() { // afasta e centraliza até os quatro cantos ficarem entre o título e os botões
-  medirBarra(); const c = cam.clone(), h = host.clientHeight, alto = 1 - 140 / h, baixo = 2 * barra / h - 1, cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * M.largura * K / 2, b * 1410 * K / 2 - 11]);
+  medirBarra(); const c = cam.clone(), h = host.clientHeight, alto = retrato() ? 1 - 140 / h : h < 500 ? .5 : .3, baixo = 2 * barra / h - 1, cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * M.largura * K / 2, b * 1410 * K / 2 - 11]);
   for (; orb.dist < 700; orb.dist += 3) { const p = poseOrb(); c.position.copy(p.pos); c.quaternion.copy(p.q); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
     const q = cantos.map(([x, z]) => v.set(x, 0, z).project(c).toArray()), ys = q.map((p) => p[1]), sobra = (Math.max(...ys) + Math.min(...ys) - alto - baixo) / 2;
     if (Math.abs(sobra) < .03 && q.every(([x, y]) => Math.abs(x) < .95 && y < alto + .02 && y > baixo - .02)) break;
@@ -384,9 +389,9 @@ function caber() { // afasta e centraliza até os quatro cantos ficarem entre o 
   longe = Math.max(360, orb.dist * 1.15);
 }
 function enquadrar() {
-  if (modo === 'geral') { const r = retrato(); orb.alvo.set(0, 0, 0); orb.az = r ? -Math.PI / 2 : 0; orb.el = rad(r ? 56 : 41); orb.dist = r ? 150 : 205; caber(); }
+  if (modo === 'geral') { const r = retrato(); orb.alvo.set(0, 0, 0); orb.az = r ? -Math.PI / 2 : 0; orb.el = rad(r ? 50 : host.clientHeight < 500 ? 29 : 21); orb.dist = r ? 150 : 205; caber(); } // deitada, a vista mostra o céu
   else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(casa ? 206 : 34); orb.el = rad(38); } // com a casa, abre pelos fundos: é onde se vê a piscina
-  else if (lugar) { pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad((retrato() && lugar.emPe) || lugar.rumo); pe.pitch = rad(lugar.inclina - (host.clientHeight < 500 ? 5 : 0)); }
+  else if (lugar) { const r = retrato(); pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad((retrato() && lugar.emPe) || lugar.rumo); pe.pitch = rad(lugar.inclina - (r ? 7 : host.clientHeight < 500 ? 5 : 0)); } // de pé ou deitado, os botões cobrem a parte de baixo
   else if (recinto) { const [u, d, largo, i, estreito = largo] = casa.olhares[recinto], r = retrato() ? estreito : largo; pe.pos.copy(noLoteEm(u, d, OLHO + pisoAqui())); pe.yaw = -rad(lote.norte + r); pe.pitch = rad(i - (retrato() ? 11 : 0)); } // de pé, os botões cobrem a parte de baixo
   else { recuar(); pe.yaw = -rad(lote.norte); pe.pitch = casa ? .09 : .02; }
 }
@@ -437,7 +442,7 @@ export function subirCasa() {
 }
 /** Troca o modelo; com casa de pé, a nova sobe no lugar sem mexer na câmera. */
 export function trocarModelo(id) {
-  modelo = id; if (!casa) return avisar(); tirarCasa(true); erguer(1.7); if (recinto && !casa.olhares[recinto]) recinto = 'sala'; luz.shadow.needsUpdate = true; if (recinto || (modo === 'chao' && dentroDaCasa(pe.pos.x, pe.pos.z, .8))) { enquadrar(); voar(1.2); } avisar();
+  modelo = id; if (!casa) return avisar(); tirarCasa(true); erguer(1.7); if (habitada) povoar(); if (recinto && !casa.olhares[recinto]) recinto = 'sala'; luz.shadow.needsUpdate = true; if (recinto || (modo === 'chao' && dentroDaCasa(pe.pos.x, pe.pos.z, .8))) { enquadrar(); voar(1.2); } avisar();
 }
 export function tirarCasa(quieto) { if (!casa) return; cena.remove(casa.grupo); casa.descartar(); casa = null; girar = false; if (!quieto) { if (recinto) { recinto = null; enquadrar(); voar(1.6); } medidasSim = null; escala.visible = true; podar(); semear(); luz.shadow.needsUpdate = true; avisar(); } }
 export function alternarMedidas() { medidasSim = !comMedidas(); escala.visible = comMedidas() && !casa && !!lote; luz.shadow.needsUpdate = true; avisar(); }
