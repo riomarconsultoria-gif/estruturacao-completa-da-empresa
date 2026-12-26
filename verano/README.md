@@ -1,7 +1,12 @@
 # Verano: prévia digital
 
 - `site/`: o site. Abra com `python3 -m http.server 8124` dentro da pasta.
-- `testes/`: conferências automáticas em navegador (Playwright). Antes, salve o `three.module.min.js` 0.170 (pacote `three`) como `testes/three.js` e deixe o site aberto na porta 8124. Exemplos: `node fluxo.js pc a1`, `node rota.js`, `node casas.js`.
+- `testes/`: conferências automáticas em navegador (Playwright). Antes, salve o `three.module.min.js` 0.170 (pacote `three`) como `testes/three.js` e deixe o site aberto na porta 8124. Principais:
+  - `fluxo.js pc|cel a|b`: caminho completo do cliente. `filme.js pc|cel`: visita guiada. `rota.js`, `casas.js`, `interior.js`: medidas e passagem.
+  - `painel.js`, `tela.js`, `barra.js`, `mapa.js`: botões e mapa no computador, no celular em pé e deitado.
+  - `familia.js [cel]`: nome da família na casa e no link. `som.js`: volume do som ambiente. `ida360.js [cel]`: 3D para foto 360° e volta.
+  - `falha.js 0|1|2`, `lento.js`, `peso2.js`: internet ruim, aparelho lento e peso da cena.
+  - `w.js`, `voo.js`, `folha.py`: tiram fotos das cenas e juntam numa folha para olhar.
 - `satelite/`: levantamento por satélite (`index.html`) e os scripts usados. Os dados brutos não estão aqui: vêm de INPE, Copernicus e OpenStreetMap.
 - `prompt-chatgpt/`: pedido de segunda opinião e as imagens anexas.
 
