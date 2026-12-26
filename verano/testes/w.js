@@ -1,5 +1,5 @@
 // SO=1 fotografa só o último passo
-// node w.js saida lote passos  | passos: casa:<modelo> , pe:x,y,rumo,inclina[,altura] (px do mapa) , alto:<graus>,<dist> , ver:<botão do ponto de vista> , tarde , em:<m para a direita>,<m para dentro do lote>,<rumo>,<inclina>,<altura>
+// node w.js saida lote passos  | passos: casa:<modelo> , cor:clara|areia|terracota|grafite , pe:x,y,rumo,inclina[,altura] (px do mapa) , alto:<graus>,<dist> , ver:<botão do ponto de vista> , tarde , em:<m para a direita>,<m para dentro do lote>,<rumo>,<inclina>,<altura>
 const {chromium,devices}=require('playwright'),fs=require('fs');const [,,out,lote,...passos]=process.argv,cel=out.startsWith('cel');
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({...(cel?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:+(process.env.W||1040),height:+(process.env.H||585)}}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(60000);const er=[];
@@ -11,6 +11,7 @@ await p.waitForFunction(()=>!document.querySelector('#tela-vivo').hidden&&docume
 if(process.env.LIMPO)await p.addStyleTag({content:'.vivo-base,.mini,.v-rotulos,.vivo-topo{visibility:hidden}'});
 let i=0;for(const s of passos){const [k,v='']=s.split(':');
  if(k=='casa'){await p.evaluate(v=>{const c=document.querySelector('#vivo-casa');if(!verano.vivo().casa)c.click();document.querySelector(`[data-modelo=${v}]`).click()},v)}
+ if(k=='cor')await p.evaluate(async v=>(await import('./src/vivo.js')).trocarCor(v),v);
  if(k=='tarde')await p.evaluate(()=>document.querySelector('#vivo-hora').click());
  if(k=='sol'){await p.evaluate(h=>{if(!verano.vivo().dia)document.querySelector('#vivo-dia').click();const e=document.querySelector('#sol-barra');e.value=h;e.dispatchEvent(new Event('input',{bubbles:true}))},v)} // hora do dia (18.75 = hora azul)
  if(k=='alto')await p.evaluate(async v=>{const t=(await import('./src/vivo.js'))._t,[a,d,e=30]=v.split(',').map(Number);document.querySelector('[data-modo=aereo]').click();t.orb.az+=t.rad(a);t.orb.dist=d;t.orb.el=t.rad(e)},v);
