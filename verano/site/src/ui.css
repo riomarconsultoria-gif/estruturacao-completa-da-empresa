@@ -331,7 +331,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
   .vivo-barra { gap: 6px; } .vivo-grupo button { padding: 0 11px; font-size: 13px; }
   .vivo-solto { font-size: 13px; padding: 0 11px; } .vivo-aviso { font-size: 10px; } .vivo-painel { gap: 6px; }
   #vivo-hora span, .quadra span { display: none; } #vivo-hora { padding: 0; } #vivo-modelos button { padding: 0 8px; }
-  #vivo-casa { flex: 1 0 auto; } .vivo-barra { width: 100%; max-width: 420px; } #vivo-modos { flex: 1 1 auto; } #vivo-modos button, #vivo-lugares button, #vivo-cantos button { flex: 1 1 auto; min-width: 0; padding: 0 4px; } #vivo-cantos { flex: 1 1 100%; }
+  #vivo-casa { flex: 1 0 auto; } .vivo-barra { width: 100%; max-width: 420px; } #vivo-modos { flex: 1 1 auto; } #vivo-modos button, #vivo-lugares button, #vivo-cantos button { flex: 1 1 auto; min-width: 40px; padding: 0 4px; } #vivo-cantos { flex: 1 1 100%; }
   .com-casa #vivo-modos .longo, .vivo-barra:not(.com-casa) #vivo-modos .curto { display: none; } .com-casa #vivo-modos .curto { display: inline; } .com-casa #vivo-modos, #vivo-lugares { order: -1; flex-basis: 100%; } .vivo-barra:not(.com-casa) #vivo-casa { order: -2; } .vivo-barra:not(.com-casa) #vivo-casa:not([hidden]) ~ #vivo-hora { order: -2; } .com-casa #vivo-casa { padding: 0 10px; font-size: 14px; }
   #vivo-tirar .longo { display: none; } #vivo-tirar .curto { display: inline; font-size: 20px; }
   .sol-regua { flex-basis: 100%; justify-content: center; } .sol-regua input { width: 52vw; }

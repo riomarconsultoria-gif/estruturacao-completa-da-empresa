@@ -188,7 +188,7 @@ function rotularVivo() {
   marcarEndereco(nomeDaCena(s));
   $('#vivo-sol').textContent = s.dia ? '' : noLote && !s.recinto ? `Sol de ${s.sol}, quando ilumina a fachada.` : s.recinto === 'quintal' && !s.tarde ? `Sol de ${s.sol}, quando ilumina os fundos.` : `Sol de ${s.sol}.`;
   const rua = $('#vivo-rua'), [onde, antes] = s.modo === 'geral' ? ['.vivo-barra', '#vivo-hora'] : comCasa && !celularMapa.matches ? ['#painel-casa', '#vivo-tirar'] : ['#painel-mais', '#vivo-chegar']; if (rua.parentElement !== $(onde)) $(onde).insertBefore(rua, $(antes)); // à mão na vista geral e junto dos modelos de casa
-  const fam = $('#vivo-familia'), casaAqui = comCasa && !celularMapa.matches ? ['#painel-casa', '#vivo-tirar'] : ['#painel-mais', '#vivo-cabe']; fam.hidden = !comCasa; if (fam.parentElement !== $(casaAqui[0])) $(casaAqui[0]).insertBefore(fam, $(casaAqui[1]));
+  const casaAqui = comCasa && !celularMapa.matches ? ['#painel-casa', '#vivo-tirar'] : ['#painel-mais', '#vivo-cabe']; for (const b of [$('#vivo-dia-aqui'), $('#vivo-familia')]) { b.hidden = !comCasa; if (b.parentElement !== $(casaAqui[0])) $(casaAqui[0]).insertBefore(b, $(casaAqui[1])); }
   rua.setAttribute('aria-pressed', s.habitada); $('#vivo-casas').textContent = s.habitada ? 'As casas vizinhas são só para imaginar a rua pronta. ' : '';
   mini.lote(noLote ? s.lote : null);
 }
@@ -284,12 +284,30 @@ async function abrirVivo(e, id = null, historico = true) {
 // ---------- visita guiada ----------
 let filmando = 0;
 function pararFilme() { if (!filmando) return; filmando = 0; vivo.derivar(0); telaVivo.classList.remove('em-filme'); $('#filme').hidden = true; }
-/** Do pôr do sol até a hora azul em uns quatro segundos, no ritmo do relógio. */
-function anoitecer(vez) { const t0 = performance.now(), fim = Math.min(18.75, vivo.estado().dia.b); (function passo() { if (filmando !== vez || !vivo.estado().dia) return; const h = movimentoReduzido ? fim : Math.min(fim, fim - 1.25 + (performance.now() - t0) / 3200); vivo.porSol(h); if (h < fim) requestAnimationFrame(passo); })(); }
+/** O sol anda de uma hora a outra em alguns segundos, no ritmo do relógio. */
+let relogio = 0;
+function correrSol(vez, de, ate, seg) { const eu = ++relogio, t0 = performance.now(); (function passo() { if (filmando !== vez || eu !== relogio || !vivo.estado().dia) return; const k = movimentoReduzido ? 1 : Math.min(1, (performance.now() - t0) / 1000 / seg); vivo.porSol(de + (ate - de) * k); if (k < 1) requestAnimationFrame(passo); })(); }
+const fimDoDia = () => Math.min(18.75, vivo.estado().dia.b);
+/** Toca as cenas com a tela livre; o primeiro toque para. */
+async function passar(cenas, parar) {
+  const vez = (filmando = Date.now()); painel(null); telaVivo.classList.add('em-filme'); $('#filme').hidden = false; $('#filme-parar').textContent = parar; $('#vivo-canvas').focus({ preventScroll: true });
+  const fim = await filmar(cenas(vez), vivo, (t) => { $('#filme-texto').textContent = t; }, () => filmando === vez); if (fim) pararFilme(); return fim;
+}
+/** Com a casa de pé: da manhã na suíte à noite na piscina, em meio minuto. */
+async function umDiaAqui() {
+  if (filmando || !vivo.estado().casa) return; const { familia } = vivo.estado(); if (!vivo.estado().dia) vivo.solDoDia();
+  if (await passar((vez) => [
+    [familia ? `Bom dia, família ${familia}` : 'Bom dia', () => { vivo.trocarModo('suite'); correrSol(vez, 7, 9, 5); }, 5, 1.5],
+    ['Almoço com as portas abertas', () => { vivo.trocarModo('jantar'); correrSol(vez, 11.5, 13, 5); }, 5, 1.5],
+    ['A tarde é da piscina', () => { vivo.trocarModo('quintal'); correrSol(vez, 14.5, 16.5, 5); }, 5, -1.5],
+    ['O sol vai embora devagar', () => correrSol(vez, 16.5, fimDoDia() - .75, 4.5), 4.5, -1.5],
+    ['E a casa se acende', () => correrSol(vez, fimDoDia() - .75, fimDoDia(), 3), 7, 0],
+  ], 'Parar')) toast(familia ? `Amanhã tem mais, família ${familia}.` : 'Amanhã tem mais.');
+}
 async function visitaGuiada() {
   if (telaVivo.hidden) await abrirVivo(null, null, false); if (telaVivo.hidden || filmando) return;
-  const vez = (filmando = Date.now()), s = vivo.estado(), l = C.lotes.find((x) => x.id === (s.lote ?? 'Q3-L13')); painel(null); telaVivo.classList.add('em-filme'); $('#filme').hidden = false; $('#vivo-canvas').focus({ preventScroll: true });
-  const fim = await filmar([
+  const s = vivo.estado(), l = C.lotes.find((x) => x.id === (s.lote ?? 'Q3-L13'));
+  const fim = await passar((vez) => [
     [`${C.lotes.length} lotes no ${C.projeto.local.split(' · ')[0]}`, () => { if (s.dia) vivo.solDoDia(); vivo.trocarModo('geral'); if (s.casa) vivo.tirarCasa(); if (s.habitada) vivo.alternarVizinhas(); if (s.tarde) vivo.alternarHora(); }, 3.5, 2.5],
     ['Você chega pela portaria', () => vivo.irLugar('portaria'), 3.5, 1.5],
     ['O Social Club fica logo na entrada', () => vivo.irLugar('clube'), 3.5, -2],
@@ -300,13 +318,13 @@ async function visitaGuiada() {
     ['Acorde com o verde na janela', () => vivo.trocarModo('suite'), 4.5, 2],
     ['O fim de tarde no quintal', () => { vivo.trocarModo('quintal'); vivo.alternarHora(); }, 5.5, -2],
     ['E a rua com os vizinhos', () => { vivo.rasante(); vivo.alternarVizinhas(); }, 8, 4],
-    ['A noite chega e a casa se acende', () => { vivo.trocarModo('chao'); vivo.solDoDia(); anoitecer(vez); }, 7, 0],
-  ], vivo, (t) => { $('#filme-texto').textContent = t; }, () => filmando === vez);
-  if (fim) { pararFilme(); const { familia } = vivo.estado(); toast(familia ? `Bem-vindos, família ${familia}.` : 'Agora é com você.'); }
+    ['A noite chega e a casa se acende', () => { vivo.trocarModo('chao'); vivo.solDoDia(); correrSol(vez, fimDoDia() - 1.25, fimDoDia(), 4); }, 7, 0],
+  ], 'Parar a visita');
+  if (fim) { const { familia } = vivo.estado(); toast(familia ? `Bem-vindos, família ${familia}.` : 'Agora é com você.'); }
 }
 telaVivo.addEventListener('pointerdown', (e) => { if (filmando) { pararFilme(); e.stopPropagation(); } }, true); // o primeiro toque só para a visita
 addEventListener('keydown', (e) => { if (filmando && e.key !== 'Tab' && !e.target.closest?.('button')) { pararFilme(); e.stopPropagation(); e.preventDefault(); } }, true);
-$('#filme-parar').addEventListener('click', () => { pararFilme(); $('#vivo-canvas').focus({ preventScroll: true }); }); $('#vivo-filme').addEventListener('click', visitaGuiada);
+$('#filme-parar').addEventListener('click', () => { pararFilme(); $('#vivo-canvas').focus({ preventScroll: true }); }); $('#vivo-filme').addEventListener('click', visitaGuiada); $('#vivo-dia-aqui').addEventListener('click', umDiaAqui);
 // Mesmo lugar, nas duas visitas: a foto 360° aprovada e o passeio em 3D.
 async function ver360() {
   const { lugarId } = vivo.estado(); if (!naTela) marcarEndereco('mapa'); // aberto por link: o “voltar” leva ao mapa, não de novo ao 3D
