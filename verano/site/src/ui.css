@@ -236,7 +236,7 @@ body.em-tour .rodape { background: none; color: rgba(255, 255, 255, .8); }
   .aviso { font-size: 10px; top: 8px; bottom: auto; }
   /* ficha aberta: o mapa ocupa só a área acima dela */
   .tela-mapa.ficha-aberta .mapa { bottom: var(--ficha-h, 50%); }
-  .tela-mapa.ficha-aberta .zoom { bottom: calc(var(--ficha-h, 50%) + 10px); }
+  .tela-mapa.ficha-aberta .zoom { display: none; }
   .pino-txt { font-size: 13px; }
   .hotspot { font-size: 12px; max-width: 70vw; }
   .hs-txt { overflow: hidden; text-overflow: ellipsis; }
@@ -351,6 +351,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
 }
 /* celular deitado: pouca altura, tudo numa linha e minimapa pequeno */
 @media (max-height: 500px) {
+  #vivo-lugares { flex: 0 1 auto; min-width: 0; } .vivo-barra:has(#vivo-lugares:not([hidden])) { flex-wrap: nowrap; } #tour-reset { display: none; }
   .vivo-base { gap: 5px; padding-top: 24px; } .vivo-dica { display: none; } .vivo-aviso { font-size: 10px; } .vivo-barra { gap: 6px; }
   .vivo-grupo button, .vivo-solto { padding: 0 10px; font-size: 13px; } .vivo-solto#vivo-hora { padding: 0; } #vivo-hora span { display: none; } .vivo-barra .cta { padding: 0 12px; font-size: 13px; }
   .com-casa { gap: 5px; } .com-casa .vivo-grupo button { padding: 0 8px; } .com-casa .cta { padding: 0 10px; } /* cabe tudo em uma linha */
