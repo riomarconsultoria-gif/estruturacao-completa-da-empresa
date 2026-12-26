@@ -359,7 +359,7 @@ function centroSombra() { if (modo === 'geral') return new THREE.Vector3(); cons
 let dia = null; // passeio do sol: do nascer ao pôr, na data real em que ele ilumina a fachada
 const claridade = (m, d) => { let a = 12, b = 12; while (sol([m, d, a]).el > 4) a -= .1; while (sol([m, d, b]).el > -8) b += .1; return { m, d, a, b }; };
 export function solDoDia() { if (dia) { pararDia(); sombra(); pintarCeu(); refletir(); return avisar(); } const c = claridade(...horario()[0]); dia = { ...c, h: c.a, t: 0, anda: true }; girar = false; clarear(); avisar(); }
-function pararDia() { if (dia) { dia = null; noite = noiteAlvo; azul = 0; } }
+function pararDia() { if (dia) { dia = null; noite = noiteAlvo; azul = 0; tom = -1; } }
 let flores = []; // ipês: o brilho das flores some à noite
 let tom = 0; // o ambiente refletido acompanha a hora em degraus
 const clarear = () => { const { el } = sol([dia.m, dia.d, dia.h]), t = Math.round((clamp(1 - (el - 6) / 18, 0, 1) + clamp((2 - el) / 9, 0, 1)) * 5); noite = clamp(1 - (el - 6) / 18, 0, 1); azul = clamp((2 - el) / 9, 0, 1); sombra(); pintarCeu(); if (t !== tom) { tom = t; refletir(); } };
@@ -398,10 +398,10 @@ export function ir(id, novoModo = 'chao', dur = 2.4) {
 }
 export function irLugar(id) { const vidro = !parado && (id === 'salao' || lugar?.id === 'salao'); // entra e sai do salão pelo vidro da frente, sem atravessar parede
   if (vidro) { cam.position.set(X(200), OLHO, Z(1040)); cam.lookAt(X(id === 'salao' ? 120 : 222), OLHO, Z(id === 'salao' ? 1090 : 800)); }
-  pararDia(); viagem = recinto = null; lugar = LUGARES.find((l) => l.id === id); modo = 'chao'; girar = false; avisar(); enquadrar(); sombra(); pintarCeu(); voar(2.6); if (vidro && voo) voo.arco = 0; }
+  if (dia) dia.anda = false; /* a hora escolhida vai junto */ viagem = recinto = null; lugar = LUGARES.find((l) => l.id === id); modo = 'chao'; girar = false; avisar(); enquadrar(); sombra(); pintarCeu(); voar(2.6); if (vidro && voo) voo.arco = 0; }
 /** Chegada: da rua, pela portaria (o portão abre), pela mão direita das ruas internas, até a frente do lote. Com a casa de pé, o dia termina no caminho e ela espera acesa. */
 export function chegar() {
-  if (viagem) return pular(); if (!lote) return; pararDia(); lugar = recinto = null; modo = 'chao'; girar = false; enquadrar(); if (parado) { voar(0); sombra(); return; }
+  if (viagem) return pular(); if (!lote) return; if (dia) { pararDia(); pintarCeu(); refletir(); } lugar = recinto = null; modo = 'chao'; girar = false; enquadrar(); if (parado) { voar(0); sombra(); return; }
   const [ex, ey] = paraMapa(pe.pos.x, pe.pos.z), porCima = lote.quadra === 1 || (lote.quadra === 3 && lote.norte === 180) || (lote.quadra === 2 && ey < 900), pts = [[214, 1652], [250, 1592], [258, 1500], [257, 1376], [262, 1300], [300, 1266], [360, 1262]];
   const reta = [[425, 1255], [464, 1200], [468, 1060], [468, 800], [468, 580], [476, 510], [520, 470], [600, 465], [900, 465], [1300, 465], [1700, 465]], retorno = porCima && ey < 420 && ex > 1990; // os dois lotes do fim da rua ficam no retorno
   const rota = retorno ? [...reta, [1940, 464], [2035, 440], [2080, 385], [2084, 300]] : porCima ? [...reta, [1960, 465], [2040, 480], [2060, 540], [2060, 700]] : [[405, 1268], [436, 1300], [462, 1345], [530, 1360], [640, 1361], [900, 1361], [1300, 1361], [1700, 1361], [1960, 1361], [2060, 1335], [2092, 1270], [2092, 1100]];
