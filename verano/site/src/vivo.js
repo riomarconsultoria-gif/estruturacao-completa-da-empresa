@@ -79,11 +79,11 @@ function pintarCeu() { // céu, névoa, luzes e reflexos seguem a mesma hora do 
   for (const k in CORES) u[k].value.copy(srgb(cor(k))); u.d.value.copy(dirCeu);
   cena.fog.color.copy(cor('hor'));
   luz.color.copy(cor('sol')).lerp(new THREE.Color('#8ea6e0'), azul); luz.intensity = (3.3 - noite * .5) * (1 - azul * .93);
-  hemi.intensity = (.55 + noite * .25) * (1 - azul * .8); cena.environmentIntensity = (.75 - noite * .15) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
-  casa?.luzes(noite); luzesVizinhas(noite); entorno?.hora(noite, azul); for (const [m, k] of flores) m.emissiveIntensity = k * (1 - azul * .95); rua?.hora(noite); predios?.hora(noite);
+  hemi.intensity = (.55 + noite * .25) * (1 - azul * .62); cena.environmentIntensity = (.75 - noite * .15) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
+  casa?.luzes(noite); luzesVizinhas(noite); entorno?.hora(noite, azul); for (const [m, k] of flores) m.emissiveIntensity = k * (1 - azul * .95); rua?.hora(noite, azul); predios?.hora(noite, azul);
 }
 let olho = 0; // 1 dentro da sala: a vista se acostuma às luzes acesas, senão a parede estoura no entardecer
-const expor = () => { R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24) * (1 + noite * .3 * clamp((cam.position.y - 45) / 70, 0, 1)); }; // do alto, no fim da tarde, abre um pouco: os lotes não podem escurecer
+const expor = () => { R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24) * (1 + (lugar ? azul * .22 : 0)) * (1 + noite * .3 * clamp((cam.position.y - 45) / 70, 0, 1)); }; // do alto, no fim da tarde, abre um pouco: os lotes não podem escurecer
 function refletir() { // reflexos do ambiente: refeitos só quando a hora ou o lote mudam
   const s = new THREE.Scene(), u = ceu.material.uniforms, c = new THREE.Mesh(ceu.geometry, ceu.material), tirar = (mata) => { u.mata.value = mata; return pm.fromScene(s, 0, 1, 1000); }; s.add(c); u.linear.value = 1;
   const novo = tirar(0), rua = tirar(1); u.linear.value = u.mata.value = 0; cena.environment = novo.texture; amb?.dispose(); amb = novo; reflexo?.dispose(); reflexo = rua; espelhar();
