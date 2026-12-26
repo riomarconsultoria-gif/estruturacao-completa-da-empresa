@@ -120,6 +120,8 @@ body.em-tour .rodape { background: none; color: rgba(255, 255, 255, .8); }
 
 /* ficha aberta no desktop: coluna própria à direita, o mapa não fica por baixo */
 @media (min-width: 701px) { .tela-mapa.ficha-aberta .mapa { right: 332px; } }
+/* tablet em pé: a ficha vai para baixo e o mapa fica com a largura toda */
+@media (min-width: 701px) and (max-aspect-ratio: 1/1) { .ficha { left: 16px; right: 16px; top: auto; bottom: 40px; width: auto; max-height: 60%; } .tela-mapa.ficha-aberta .mapa { right: 0; bottom: calc(var(--ficha-h, 40%) + 48px); } .tela-mapa.ficha-aberta .zoom { bottom: calc(var(--ficha-h, 40%) + 56px); } .ficha-acoes { display: flex; gap: 8px; } .ficha-acoes .cta.bloco { flex: 1; margin: 0 !important; } }
 
 /* ---------- visita 360° ---------- */
 .tela-tour { position: fixed; inset: 0; background: #000; z-index: 14; } /* acima da foto do lazer quando aberta por ela */
@@ -258,7 +260,7 @@ body.em-tour .rodape { background: none; color: rgba(255, 255, 255, .8); }
 .tela-vivo { position: fixed; inset: 0; z-index: 14; background: var(--marrom-2); overflow: hidden; }
 .vivo-canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 .vivo-canvas:active { cursor: grabbing; }
-.vivo-canvas:focus-visible { outline-offset: -4px; } :root:not(.teclado) .vivo-canvas { outline: none; } /* quem abre por link não ganha moldura; quem navega por Tab, sim */
+.vivo-canvas:focus-visible { outline-offset: -4px; } :root:not(.teclado) :is(.vivo-canvas, #svg) { outline: none; } /* quem abre por link não ganha moldura; quem navega por Tab, sim */
 .vivo-canvas canvas { display: block; }
 .v-rotulos { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .v-rot { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 13px; font-weight: 500; will-change: transform; }
@@ -322,7 +324,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
 .mini-eu path { fill: rgba(232, 176, 74, .62); } .mini-eu circle { fill: #fff; stroke: var(--marrom-2); stroke-width: 14; }
 .mini-ampliar { position: absolute; right: 0; bottom: 0; min-height: 32px; padding: 0 10px; border: 0; background: rgba(44, 29, 19, .84); color: var(--creme); font-size: 12px; }
 .mini.grande { width: min(860px, calc(100vw - 32px)); }
-@media (min-width: 701px) { .tour-nome { max-width: calc(100vw - 540px); } }
+@media (min-width: 701px) { .tour-nome { max-width: calc(100vw - 540px); } .vivo-nome { max-width: calc(100vw - 460px); } }
 .mini.grande .mini-lote text { font-size: 48px; } .mini.grande .mini-quadra text { font-size: 48px; } .mini.grande .mini-quadra circle { r: 46px; }
 
 @media (max-width: 700px) {

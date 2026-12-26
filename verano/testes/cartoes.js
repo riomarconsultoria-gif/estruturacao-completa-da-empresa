@@ -1,0 +1,14 @@
+// node cartoes.js pc|cel : cartao de dia e noite (e a hora volta) e mensagem com duas casas
+const {chromium,devices}=require('playwright'),assert=require('assert');const n=process.argv[2]||'pc';
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({...(n=='cel'?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:1200,height:700}}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(90000);const er=[],ok=(t,v)=>{assert(v,t);console.log(n,'ok',t)};
+p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()=='error'&&!/ERR_FAILED/.test(m.text())&&er.push(m.text()));
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+const st=()=>p.evaluate(()=>verano.vivo()),vis=s=>p.$eval(s,e=>!!e.offsetParent);
+await p.goto('http://localhost:8124/#q3-l13-sobrado-tarde');await p.waitForFunction(()=>{const s=window.verano?.vivo();return s&&s.casa&&s.pronto&&!s.voando&&s.tarde});const antes=await st();
+await p.click('#vivo-mais');await p.click('#vivo-foto');await p.waitForFunction(()=>document.querySelector('#foto').open);await p.click('#foto-dia');await p.waitForFunction(()=>document.querySelector('#foto-img').dataset.qual=='2');
+const luz=await p.$eval('#foto-img',async i=>{await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);return [[60,60],[60,510]].map(([x,y])=>{const d=g.getImageData(x,y,960,60).data;let s=0;for(let k=0;k<d.length;k+=4)s+=d[k]+d[k+1]+d[k+2];return Math.round(s/d.length*4/3)})});
+ok('dia em cima, noite embaixo '+luz,luz[0]>luz[1]+40);const s=await st();ok('a hora da cena volta',s.sol==antes.sol&&s.tarde&&!s.dia);ok('botao some no proprio cartao',!await vis('#foto-dia'));await p.click('#foto [data-fechar]');
+await p.click('#vivo-mais');await p.click('#vivo-enviar');const txt=()=>p.$eval('#enviar-texto',e=>e.value);ok('tres outros modelos',await p.$$eval('#enviar-duas button',l=>l.length)==3);await p.click('#enviar-duas [data-modelo=chale]');let t=await txt();ok('duas casas, dois links',/1\. Sobrado: \S+q3-l13-sobrado-tarde\n2\. Chalé: \S+q3-l13-chale-tarde/.test(t));await p.click('#enviar-duas [data-modelo=chale]');ok('tocar de novo volta a uma',!/Qual das duas/.test(await txt()));await p.click('#enviar [data-fechar]');
+await p.click('#vivo-voltar');await p.waitForFunction(()=>document.querySelector('#tela-vivo').hidden);await p.waitForTimeout(800);await p.click('#ficha-enviar');ok('no mapa nao ha segunda casa',!await vis('#enviar-duas'));
+ok('sem erros '+er,!er.length);await b.close()})().catch(e=>{console.error(n,String(e).slice(0,500));process.exit(1)});
