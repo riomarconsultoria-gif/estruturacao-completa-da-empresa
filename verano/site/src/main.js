@@ -362,7 +362,7 @@ async function visitaGuiada() {
     ['E a rua com os vizinhos', () => { vivo.rasante(); vivo.alternarVizinhas(); }, 8, 4],
     ['A noite chega e a casa se acende', () => { vivo.trocarModo('chao'); vivo.solDoDia(); correrSol(vez, fimDoDia() - 1.25, fimDoDia(), 4); }, 7, 0],
   ], 'Parar a visita');
-  if (fim) { const { familia } = vivo.estado(); toast(familia ? `Bem-vindos, família ${familia}.` : 'Agora é com você.'); }
+  if (fim) { const { familia } = vivo.estado(); toast(familia ? `Bem-vindos, família ${familia}.` : 'Agora é com você.'); s.lote ? terminar('Enviar este lote', () => enviarLote(l.id)) : terminar('Escolher meu lote', voltarDoVivo); }
 }
 telaVivo.addEventListener('pointerdown', (e) => { if (filmando) { pararFilme(); e.stopPropagation(); } }, true); // o primeiro toque só para a visita
 addEventListener('keydown', (e) => { if (filmando && e.key !== 'Tab' && !e.target.closest?.('button')) { pararFilme(); e.stopPropagation(); e.preventDefault(); } }, true);
