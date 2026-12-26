@@ -44,7 +44,7 @@ export function criarMapa(C, { svg, pino, pinos = [], aoSelecionar }) {
     el('path', { d: d(l.poly) }, g);
     const [cx, cy] = centro(l.poly), tg = el('g', {}, g); retos.push([tg, cx, cy]);
     el('text', { class: 'num', x: cx, y: cy - 4 }, tg).textContent = l.lote;
-    el('text', { class: 'area', x: cx, y: cy + 26 }, tg).textContent = `${fmt(l.area)} m²`;
+    el('text', { class: 'area', x: cx, y: cy + 28 }, tg).textContent = `${fmt(l.area)} m²`; el('text', { class: 'area inteira', x: cx, y: cy + 48 }, tg).textContent = `${fmt(Math.round(l.area))} m²`; // celular de longe: sem os centavos
     selecionavel(g, { ...l, tipo: 'lote' }, `Quadra ${l.quadra}, lote ${l.lote}, ${fmt(l.area)} metros quadrados`);
   }
   const selos = el('g', { 'aria-hidden': 'true' }, camada);

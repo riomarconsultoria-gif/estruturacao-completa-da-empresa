@@ -32,7 +32,7 @@
     <div class="mapa" id="mapa">
       <svg id="svg" role="group" aria-label="Implantação interativa. Use Tab para percorrer os lotes; + e − para zoom; setas para mover." tabindex="0"></svg>
       <button class="pino" id="pino-portaria" type="button" aria-label="Visitar a portaria: visita 360° da chegada">
-        <span class="pino-ponto" aria-hidden="true"></span><span class="pino-txt">Visitar a portaria</span>
+        <span class="pino-ponto" aria-hidden="true"></span><span class="pino-txt"><span class="longo">Visitar a portaria</span><span class="curto">Portaria</span></span>
       </button>
       <button class="pino" id="pino-lazer" type="button" aria-label="Social Club: explorar o lazer na planta">
         <span class="pino-ponto" aria-hidden="true"></span><span class="pino-txt"><span class="longo">Explorar o lazer</span><span class="curto">Lazer</span></span>
@@ -97,7 +97,7 @@
         <div class="vivo-grupo" id="vivo-modelos">
           <button type="button" data-modelo="sobrado">Sobrado</button><button type="button" data-modelo="terrea">Térrea</button><button type="button" data-modelo="chale">Chalé</button><button type="button" data-modelo="concreto">Concreto</button>
         </div>
-        <button type="button" class="vivo-solto" id="vivo-tirar">Tirar a casa</button>
+        <button type="button" class="vivo-solto" id="vivo-tirar" aria-label="Tirar a casa"><span class="longo">Tirar a casa</span><span class="curto" aria-hidden="true">×</span></button>
       </div>
       <div class="vivo-painel" id="painel-sol" role="group" aria-label="Sol do dia" hidden>
         <label class="sol-regua"><output id="sol-hora" for="sol-barra"></output><input type="range" id="sol-barra" step="0.25" aria-label="Hora do dia"></label>
@@ -117,6 +117,7 @@
         <div class="vivo-grupo" id="vivo-modos" role="group" aria-label="Ponto de vista">
           <button type="button" data-modo="chao">Na frente</button><button type="button" data-modo="sala" hidden>Sala</button><button type="button" data-modo="jantar" hidden>Jantar</button><button type="button" data-modo="suite" hidden>Suíte</button><button type="button" data-modo="quintal" hidden>Quintal</button><button type="button" data-modo="aereo">Do alto</button><button type="button" data-modo="geral"><span class="longo">Condomínio</span><span class="curto">Geral</span></button>
         </div>
+        <button type="button" class="vivo-solto claro" id="vivo-360" hidden>Ver em 360°</button>
         <button type="button" class="cta" id="vivo-casa" aria-controls="painel-casa">Subir uma casa (4 modelos)</button>
         <button type="button" class="vivo-solto" id="vivo-hora" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v4M4.9 9.4l2.4 2M19.1 9.4l-2.4 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Entardecer</span></button>
         <button type="button" class="vivo-solto" id="vivo-mais" aria-expanded="false" aria-controls="painel-mais">Mais</button>

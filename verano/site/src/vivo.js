@@ -46,7 +46,7 @@ const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a c
 const giro = new THREE.Euler();
 let voo = null; // { de, para, t, dur }
 let lugar = null, viagem = null; // lugar: área comum visitada a pé; viagem: chegada de carro pela portaria até o lote
-const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1648], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [113.5, 1108], rumo: 351, emPe: 9, inclina: -4, piso: .12 },
+const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1648], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [133, 1112.5], rumo: 324, emPe: 330, inclina: -3, piso: .12 },
   { id: 'fogo', nome: 'Lounge fire pit', de: [250, 866], rumo: 26, inclina: -3 }, { id: 'playground', nome: 'Playground', de: [146, 852], rumo: 329, inclina: -4 }, { id: 'poliesportiva', nome: 'Quadra poliesportiva', de: [180, 715], rumo: 342, inclina: 2 }, { id: 'areia', nome: 'Quadra de areia', de: [338, 500], rumo: 344, inclina: 1 }];
 const PASSAGENS = [{ em: 'clube', para: 'salao', nome: 'Entrar no salão', px: [179, 1040] }];
 
@@ -425,7 +425,7 @@ export function alternarHora() { pararDia(); noiteAlvo = noiteAlvo ? 0 : 1; if (
 export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, suite: !!casa?.olhares.suite, cabe: cabe?.sobra ?? null, habitada, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
 /** Foto do que está na tela, em até 2.000 px. */
 export function fotografar() { const r = R.getPixelRatio(), c = document.createElement('canvas'); R.setPixelRatio(clamp(2000 / Math.max(host.clientWidth, host.clientHeight), r, 3)); R.render(cena, cam); c.width = R.domElement.width; c.height = R.domElement.height; c.getContext('2d').drawImage(R.domElement, 0, 0); R.setPixelRatio(r); R.render(cena, cam); return c; }
-export function vista() { const [x, y] = paraMapa(cam.position.x, cam.position.z); cam.getWorldDirection(v); return { x, y, rumo: Math.atan2(v.x, -v.z) * 180 / Math.PI }; }
+export function vista() { const [x, y] = paraMapa(cam.position.x, cam.position.z); cam.getWorldDirection(v); return { x, y, rumo: Math.atan2(v.x, -v.z) * 180 / Math.PI, escuro: noite * .3 + azul * .7 }; }
 
 function quadroNovo(t) {
   if (!rodando) return; const dt = Math.min(.5, (t - tAnt) / 1000 || .016); medir(t - tAnt); tAnt = t;

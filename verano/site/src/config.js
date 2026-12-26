@@ -132,7 +132,7 @@ export const CONFIG = {
   lazer: {
     area: 'social-club',
     pino: [200, 470], // pino “Explorar o lazer” no mapa principal, sobre as quadras (o lado da portaria tem os pontos 360°)
-    pinoCelular: [370, 990], // celular (mapa girado): borda do clube; o pino fica acima da faixa, longe do pino da portaria
+    pinoCelular: [205, 690], // celular (mapa girado): sobre o próprio clube, entre o zoom e o pino da portaria, sem tapar rua nem lote
     planta: { arquivo: 'lazer/planta.jpg', largura: 3200, altura: 1008, // mobile p.33 a 288 dpi, x 240–1040 pt, y 253–505 pt
       fonte: 'Implantação dos terrenos: book desktop p.38 (mobile p.33).' },
     aviso: 'Perspectiva ilustrativa do projeto',

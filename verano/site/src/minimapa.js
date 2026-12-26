@@ -19,7 +19,9 @@ export function criarMinimapa(C, caixa, aoEscolher) {
   const eu = el('g', { class: 'mini-eu', 'aria-hidden': 'true' }, svg); el('path', { d: 'M0 0L-150 -260A300 300 0 0 1 150 -260Z' }, eu); el('circle', { r: 34 }, eu);
   function ampliar(on) { caixa.classList.toggle('grande', on); btn.textContent = on ? 'Reduzir' : 'Ampliar'; btn.setAttribute('aria-expanded', on); }
   btn.addEventListener('click', () => ampliar(!caixa.classList.contains('grande')));
+  const foto = svg.querySelector('image'); let escuro = 0;
   return { ampliar,
+    luz(k) { if (Math.abs(k - escuro) < .03) return; escuro = k; foto.style.filter = k > .03 ? `brightness(${1 - k * .55}) saturate(${1 - k * .35})` : ''; }, // anoitece junto com a cena
     aqui(x, y, rumo) { eu.setAttribute('transform', `translate(${Math.min(W - 40, Math.max(40, x))} ${Math.min(H - 40, Math.max(40, y))}) rotate(${rumo})`); },
     lote(id) { for (const [k, g] of nos) g.classList.toggle('ativo', k === id); } };
 }

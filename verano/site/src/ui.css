@@ -56,7 +56,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .tem-ativo .lote:not(.ativo) path { fill: rgba(30, 22, 16, .12); }
 .lote text { pointer-events: none; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: 3px; }
 .lote .num { font-size: 40px; font-weight: 400; }
-.lote .area { font-size: 19px; font-weight: 300; }
+.lote .area { font-size: 23px; font-weight: 400; } .lote .inteira { display: none; }
 .area-ctx path { fill: rgba(255, 255, 255, 0); stroke: rgba(255, 255, 255, 0); stroke-width: 3; vector-effect: non-scaling-stroke; cursor: pointer; }
 .area-ctx:hover path, .area-ctx.ativo path { stroke: rgba(255, 255, 255, .9); stroke-dasharray: 8 6; fill: rgba(255, 255, 255, .08); }
 .area-ctx:focus { outline: none; }
@@ -77,11 +77,10 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .pino360 { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: grid; place-items: center; width: var(--toque); height: var(--toque); padding: 0; border: 0; background: none; }
 .p360-ponto { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--areia); color: var(--marrom-2); font-size: 10px; font-weight: 600; letter-spacing: -.02em; box-shadow: 0 0 0 3px var(--marrom), 0 0 0 8px rgba(182, 167, 130, .45), 0 4px 12px rgba(0, 0, 0, .35); animation: pulsa 2.4s ease-in-out infinite; }
 .p360-txt { position: absolute; left: 50%; top: calc(50% + 24px); transform: translateX(-50%); padding: 3px 9px; border-radius: 999px; background: var(--marrom); color: var(--creme); font-size: 12px; font-weight: 500; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); pointer-events: none; }
-.pino360.lz .p360-ponto { width: 28px; height: 28px; background: var(--marrom); color: var(--creme); font-size: 13px; letter-spacing: 0; box-shadow: 0 0 0 2px var(--areia), 0 3px 8px rgba(0, 0, 0, .35); animation: none; } /* escuro: não confundir com os selos das quadras */
-.pino360.lz:hover .p360-ponto, .pino360.lz:focus-visible .p360-ponto { background: var(--marrom-2); }
-.pino360.lz .p360-txt { display: none; top: calc(50% + 19px); }
+.pino360.lz .p360-ponto { width: 14px; height: 14px; box-shadow: 0 0 0 3px var(--marrom), 0 3px 8px rgba(0, 0, 0, .35); animation: none; }
+.pino360.lz .p360-txt { left: auto; right: calc(50% + 12px); top: 50%; transform: translateY(-50%); font-size: 11px; } /* os nomes caem na borda do clube, longe dos lotes */
+.pino360.lz.dir .p360-txt, .pino360[data-ponto=lz-firepit] .p360-txt { left: calc(50% + 12px); right: auto; }
 .pino360.lz:hover, .pino360.lz:focus-visible { z-index: 3; }
-.pino360.lz:hover .p360-txt, .pino360.lz:focus-visible .p360-txt, .mapa.perto .pino360.lz .p360-txt { display: block; }
 .pino360.lt .p360-ponto { width: 28px; height: 28px; font-size: 9px; box-shadow: 0 0 0 2px var(--marrom), 0 3px 8px rgba(0, 0, 0, .35); animation: none; }
 .pino360.lt .p360-txt { display: none; }
 .pino360.lt:hover, .pino360.lt:focus-visible { z-index: 3; }
@@ -235,7 +234,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
   .hs-txt { overflow: hidden; text-overflow: ellipsis; }
   /* zoom sobre as quadras, no pé da tela, sem tapar lote; a pinça continua valendo */
   .zoom { bottom: 12px; } .zoom button.txt { padding: 0 10px; font-size: 12px; } .mapa:not(.longe) ~ .zoom #mapa-comparar { display: none; }
-  .lote .num { font-size: 70px; } .mapa:not(.perto) .lote .area { display: none; } .mapa.perto .lote .num { font-size: 44px; } .mapa.perto .lote .area { font-size: 24px; } .selo circle { r: 36px; }
+  .lote .num { font-size: 70px; } .mapa:not(.perto) .lote .area:not(.inteira) { display: none; } .mapa:not(.perto) .lote .inteira { display: block; font-size: 42px; } .mapa.perto .lote .num { font-size: 44px; } .mapa.perto .lote .area { font-size: 24px; } .selo circle { r: 36px; }
   .mapa:not(.perto) .p360-txt { display: none; } /* de longe, os rótulos cobriam os lotes */
   .pino .longo { display: none; }
   #pino-lazer, #pino-lazer.esq { flex-direction: row; padding: 0 14px 0 8px; transform: translate(-50%, calc(-100% - 6px)); }
@@ -277,7 +276,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .vivo-barra { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .vivo-grupo { display: flex; border-radius: var(--raio); overflow: hidden; background: rgba(44, 29, 19, .84); }
 .vivo-grupo button { min-width: var(--toque); min-height: var(--toque); padding: 0 14px; border: 0; background: none; color: var(--creme); font-size: 14px; }
-#vivo-modos .curto { display: none; }
+#vivo-modos .curto, #vivo-tirar .curto { display: none; }
 .vivo-grupo button:hover { background: rgba(255, 255, 255, .1); }
 .vivo-grupo button[aria-pressed="true"] { background: var(--creme); color: var(--marrom-2); font-weight: 500; }
 .vivo-grupo button[aria-pressed="true"] + button[aria-pressed="true"] { box-shadow: inset 1px 0 rgba(44, 29, 19, .4); }
@@ -332,6 +331,8 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
   #vivo-hora span, .quadra span { display: none; } #vivo-hora { padding: 0; } #vivo-modelos button { padding: 0 8px; }
   #vivo-casa { flex: 1 0 auto; } .vivo-barra { width: 100%; max-width: 420px; } #vivo-modos { flex: 1 1 auto; } #vivo-modos button, #vivo-lugares button, #vivo-cantos button { flex: 1 1 auto; min-width: 0; padding: 0 4px; } #vivo-cantos { flex: 1 1 100%; }
   .com-casa #vivo-modos .longo, .vivo-barra:not(.com-casa) #vivo-modos .curto { display: none; } .com-casa #vivo-modos .curto { display: inline; } .com-casa #vivo-modos, #vivo-lugares { order: -1; flex-basis: 100%; } .vivo-barra:not(.com-casa) #vivo-casa { order: -2; } .vivo-barra:not(.com-casa) #vivo-casa:not([hidden]) ~ #vivo-hora { order: -2; } .com-casa #vivo-casa { padding: 0 10px; font-size: 14px; }
+  #vivo-tirar .longo { display: none; } #vivo-tirar .curto { display: inline; font-size: 20px; }
+  .so-mais .vivo-dica, .so-mais .vivo-barra > :not(#vivo-mais) { display: none; } .so-mais #painel-mais { gap: 1px; width: 100%; max-width: 420px; border-radius: var(--raio); overflow: hidden; background: rgba(182, 167, 130, .3); } .so-mais #painel-mais > :not([hidden]) { flex: 1 1 calc(50% - 1px); border-radius: 0; background: rgba(44, 29, 19, .95); } .so-mais #painel-mais > .claro, .so-mais #painel-mais > [aria-pressed="true"] { background: var(--creme); } .so-mais #painel-mais > #vivo-cantos:not([hidden]) { flex-basis: 100%; } .so-mais #vivo-mais { min-width: 140px; }
   .sol-regua { flex-basis: 100%; justify-content: center; } .sol-regua input { width: 52vw; }
   #comparar table { font-size: 12.5px; } #comparar th button { padding: 0 6px; font-size: 12px; } #comparar td { padding: 0 6px; }
   .v-rot.num { font-size: 13px; } .v-rot.lugar { padding: 0 10px; font-size: 12px; }
@@ -340,6 +341,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
 @media (max-height: 500px) {
   .vivo-base { gap: 5px; padding-top: 24px; } .vivo-dica { display: none; } .vivo-aviso { font-size: 10px; } .vivo-barra { gap: 6px; }
   .vivo-grupo button, .vivo-solto { padding: 0 10px; font-size: 13px; } .vivo-solto#vivo-hora { padding: 0; } #vivo-hora span { display: none; } .vivo-barra .cta { padding: 0 12px; font-size: 13px; }
+  .com-casa { gap: 5px; } .com-casa .vivo-grupo button { padding: 0 8px; } .com-casa .cta { padding: 0 10px; } /* cabe tudo em uma linha */
   .quadra span { display: none; } dialog { padding: 12px 18px; } dialog h2 { margin-bottom: 8px; } #enviar { width: min(92vw, 640px); } #enviar textarea { max-height: 34dvh; overflow: auto; }
   .mini:not(.grande) { width: 140px; top: 10px; right: 10px; } .mini:not(.grande) .mini-lote { pointer-events: none; } .mini:not(.grande) .mini-lote text, .mini:not(.grande) .mini-quadra { display: none; }
   .mini.grande { width: min(calc((100dvh - 24px) * 1.55), calc(100vw - 32px)); }
