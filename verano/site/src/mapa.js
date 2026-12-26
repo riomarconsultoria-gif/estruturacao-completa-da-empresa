@@ -51,7 +51,7 @@ export function criarMapa(C, { svg, pino, pinos = [], aoSelecionar }) {
   for (const q of M.quadras) {
     const g = el('g', { class: 'selo' }, selos); retos.push([g, ...q.pos]);
     el('circle', { cx: q.pos[0], cy: q.pos[1], r: 42 }, g);
-    el('text', { x: q.pos[0], y: q.pos[1] + 2 }, g).textContent = q.n;
+    el('text', { x: q.pos[0], y: q.pos[1] + 2 }, g).textContent = `Q${q.n}`; // como no minimapa: o número sozinho parecia lote
   }
 
   // ---------- estado de vista ----------

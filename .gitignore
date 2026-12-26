@@ -11,3 +11,8 @@ verano/testes/*.png
 verano/testes/*.json
 verano/testes/three.js
 painel-interno/*.png
+
+# fotos de teste
+verano/testes/x/
+verano/testes/x-*.png
+verano/testes/int.png

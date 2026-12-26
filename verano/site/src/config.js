@@ -91,10 +91,10 @@ export const CONFIG = {
     largura: 2578, altura: 1659,
     zoomMax: 6,
     quadras: [ // selos de quadra, como no book
-      { n: 1, pos: [1245, 115] }, { n: 2, pos: [2497, 555] }, { n: 3, pos: [1265, 905] },
+      { n: 1, pos: [898, 362] }, { n: 2, pos: [2196, 655] }, { n: 3, pos: [1265, 905] },
     ],
     vias: [ // nomes conforme implantação V2 do site oficial
-      { nome: CERRADO, pos: [1200, 452], rot: 0 },
+      { nome: CERRADO, pos: [760, 452], rot: 0 },
       { nome: VERANEIO, pos: [1200, 1335], rot: 0 },
       { nome: TERRAS, pos: [452, 900], rot: -90 },
       { nome: PARQUE, pos: [2078, 900], rot: -90 },
