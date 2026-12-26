@@ -264,8 +264,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .vivo-grupo button[aria-pressed="true"] { background: var(--creme); color: var(--marrom-2); font-weight: 500; }
 .vivo-grupo button[aria-pressed="true"] + button[aria-pressed="true"] { box-shadow: inset 1px 0 rgba(44, 29, 19, .4); }
 .vivo-grupo button:focus-visible { outline-offset: -3px; }
-.vivo-fontes { max-width: 72ch; margin-top: -8px; color: #fff; font-size: 11px; font-weight: 300; text-align: center; pointer-events: auto; }
-.vivo-fontes summary { display: inline-block; padding: 5px 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+.vivo-links { display: flex; flex-wrap: wrap; justify-content: center; margin: -8px 0 -6px; font-size: 12px; } .vivo-links[hidden] { display: none; }
+.vivo-links > button, .vivo-fontes summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.vivo-fontes { max-width: 72ch; color: #fff; text-align: center; pointer-events: auto; } .vivo-fontes[open] { flex-basis: 100%; }
+#foto { max-width: min(92vw, 720px); max-height: 92dvh; overflow: auto; padding: 18px; border: 0; border-radius: 6px; background: var(--creme); color: var(--tinta); text-align: center; } #foto::backdrop { background: rgba(30, 18, 10, .7); }
+#foto h2 { margin: 0 0 12px; font-size: 20px; } #foto img { display: block; max-width: 100%; max-height: 62dvh; margin: 0 auto; -webkit-touch-callout: default; } #foto p { margin: 12px 0; font-size: 14px; line-height: 1.5; }
 .vivo-fontes p { margin: 0; padding: 10px 14px; border-radius: 3px; background: rgba(44, 29, 19, .92); font-size: 12px; line-height: 1.5; } .vivo-fontes a { color: var(--areia-clara); }
 #vivo-ant, #vivo-prox { font-size: 24px; padding: 0; }
 
@@ -301,7 +304,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
   #vivo-casa, #vivo-modelos { order: -1; flex-basis: 100%; } #vivo-modelos button { flex: 1; padding: 0 4px; }
   .com-casa #vivo-casa { order: 0; flex-basis: auto; min-height: var(--toque); padding: 0 8px; font-size: 12px; } .com-casa .vivo-opcoes button { min-width: 0; padding: 0 8px; font-size: 12px; } /* tirar a casa e opções numa linha só */
   .com-casa #vivo-lotes { display: none; } .com-casa #vivo-modos { flex-basis: 100%; } .com-casa #vivo-modos button { flex: 1 1 auto; min-width: 0; padding: 0 3px; font-size: 12.5px; } /* com a casa de pé, outro lote se escolhe no minimapa */
-  .vivo-aviso { font-size: 10px; }
+  .vivo-aviso { font-size: 10px; } .vivo-links { font-size: 11.5px; } .vivo-links > button, .vivo-fontes summary { padding: 0 7px; }
   .v-rot.num { font-size: 13px; } .v-rot.lugar { padding: 0 10px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .mini { transition: none; } }

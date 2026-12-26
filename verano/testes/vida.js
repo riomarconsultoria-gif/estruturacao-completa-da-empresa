@@ -1,0 +1,14 @@
+// link direto (hash), foto guardada e passeio do sol: node vida.js pc|cel
+const {chromium,devices}=require('playwright'),A=require('assert'),n=process.argv[2],fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({...(n=='pc'?{viewport:{width:900,height:560}}:{...devices['iPhone 13'],deviceScaleFactor:1}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(45000);const er=[];
+p.on('pageerror',e=>er.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
+await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());const st=()=>p.evaluate(()=>verano.vivo()),ok=(k,x)=>{A(x,k);console.log(n,'ok',k)};
+await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/#q3-l09-chale-quintal');await p.waitForFunction(()=>verano.vivo()?.recinto=='quintal');let s=await st();ok('link abre lote, casa e quintal',s.lote=='Q3-L09'&&s.casa&&s.modelo=='chale');
+await p.waitForFunction(()=>document.querySelector('#carregando').hidden);await p.screenshot({path:`x-${n}v-0.png`});
+await p.click('[data-modo=chao]');ok('endereco acompanha',await p.evaluate(()=>location.hash)=='#q3-l09-chale');
+await p.click('#vivo-foto');await p.waitForFunction(()=>document.querySelector('#foto').open&&document.querySelector('#foto-img').naturalWidth);const d=await p.$eval('#foto-img',async i=>{const r=new Uint8Array(await (await fetch(i.src)).arrayBuffer());let t='';for(const x of r)t+=String.fromCharCode(x);return [i.naturalWidth,i.naturalHeight,btoa(t)]});fs.writeFileSync(`x-${n}v-foto.png`,Buffer.from(d[2],'base64'));ok('foto '+d[0]+'x'+d[1],Math.max(d[0],d[1])>=1900);await p.screenshot({path:`x-${n}v-1.png`});
+await p.keyboard.press('Escape');ok('esc fecha so a foto',await p.evaluate(()=>!document.querySelector('#foto').open&&!document.querySelector('#tela-vivo').hidden));
+await p.click('#vivo-dia');const horas=new Set();for(let i=0;i<4;i++){await p.waitForTimeout(1500);horas.add((await st()).sol)}ok('sol anda '+[...horas].join(' | '),horas.size>1&&(await st()).dia);await p.screenshot({path:`x-${n}v-2.png`});await p.click('#vivo-dia');s=await st();ok('para e volta a hora de antes '+s.sol,!s.dia&&s.sol.includes('8h'));
+await p.click('#vivo-voltar');await p.waitForFunction(()=>document.querySelector('#tela-vivo').hidden);ok('mapa limpa o endereco',await p.evaluate(()=>location.hash)=='#mapa');ok('sem rolagem lateral',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ok('sem erros '+er.join('|'),!er.length);await b.close()})().catch(e=>{console.error(n,String(e).slice(0,600));process.exit(1)})
