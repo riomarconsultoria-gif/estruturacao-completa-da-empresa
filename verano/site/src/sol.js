@@ -12,9 +12,9 @@ export function sol([mes, dia, h]) {
 // Por rumo do olhar para o lote (0 = lote acima da rua). [dia, entardecer]: datas reais em que o sol bate na fachada.
 
 export const FACE = {
-  0: { frente: 'sul', fundo: 'norte', dica: 'sol no fundo no inverno e na frente no verão', horas: [[12, 21, 8], [12, 21, 17.25]] },
-  180: { frente: 'norte', fundo: 'sul', dica: 'sol na frente no inverno e no fundo no verão', horas: [[6, 21, 10], [6, 21, 16.25]] },
-  90: { frente: 'oeste', fundo: 'leste', dica: 'sol da tarde na frente e da manhã no fundo', horas: [[12, 21, 16], [12, 21, 17.25]] },
+  0: { frente: 'sul', fundo: 'norte', dica: 'sol no fundo no inverno e na frente no verão', horas: [[12, 21, 8], [12, 21, 17.5]] },
+  180: { frente: 'norte', fundo: 'sul', dica: 'sol na frente no inverno e no fundo no verão', horas: [[6, 21, 10], [6, 21, 16.5]] },
+  90: { frente: 'oeste', fundo: 'leste', dica: 'sol da tarde na frente e da manhã no fundo', horas: [[12, 21, 16], [12, 21, 17.5]] },
 };
-export const GERAL = { horas: [[12, 21, 8], [12, 21, 17.25]] };
+export const GERAL = { horas: [[12, 21, 8], [12, 21, 17.5]] };
 export const hora = ([mes, dia, h]) => `${dia}/${String(mes).padStart(2, '0')}, ${Math.floor(h)}h${h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, '0') : ''}`;

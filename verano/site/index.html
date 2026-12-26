@@ -42,6 +42,7 @@
       <button type="button" id="z-mais" aria-label="Aproximar">+</button>
       <button type="button" id="z-menos" aria-label="Afastar">−</button>
       <button type="button" id="z-reset" class="txt">Restaurar vista</button>
+      <button type="button" id="mapa-comparar" class="txt">Comparar<span class="so-pc"> lotes</span></button>
     </div>
     <aside class="ficha" id="ficha" hidden aria-live="polite" aria-labelledby="ficha-titulo">
       <button type="button" class="fechar" id="ficha-fechar" aria-label="Fechar ficha">×</button>
@@ -51,6 +52,7 @@
       <ul id="ficha-itens" hidden></ul>
       <p class="fonte" id="ficha-fonte"></p>
       <button type="button" class="cta bloco" id="ficha-visitar" hidden>Ir para a frente do lote</button>
+      <button type="button" class="cta bloco secundario" id="ficha-enviar" hidden>Enviar este lote</button>
       <button type="button" class="cta bloco secundario" id="ficha-foto360" hidden>Ver foto 360° ilustrativa</button>
       <button type="button" class="cta bloco" id="ficha-lazer" hidden>Explorar o lazer</button>
       <button type="button" class="cta bloco secundario" id="ficha-fotos" hidden>Fotos e planta do lazer</button>
@@ -67,6 +69,7 @@
       <div class="tour-nome"><strong id="tour-nome"></strong><span id="tour-aviso"></span></div>
     </div>
     <div class="tour-acoes">
+      <button type="button" id="tour-3d" hidden>Andar em 3D</button>
       <button type="button" id="tour-fotos" hidden>Fotos e planta</button>
       <button type="button" id="tour-reset">Direção inicial</button>
     </div>
@@ -80,29 +83,42 @@
     </div>
     <div class="vivo-base">
       <p class="vivo-dica" id="vivo-dica"></p>
+      <div class="vivo-painel" id="painel-casa" role="group" aria-label="Modelo de casa" hidden>
+        <div class="vivo-grupo" id="vivo-modelos">
+          <button type="button" data-modelo="sobrado">Sobrado</button><button type="button" data-modelo="terrea">Térrea</button><button type="button" data-modelo="chale">Chalé</button><button type="button" data-modelo="concreto">Concreto</button>
+        </div>
+        <button type="button" class="vivo-solto" id="vivo-tirar">Tirar a casa</button>
+      </div>
+      <div class="vivo-painel" id="painel-sol" role="group" aria-label="Sol do dia" hidden>
+        <label class="sol-regua"><output id="sol-hora" for="sol-barra"></output><input type="range" id="sol-barra" step="0.25" aria-label="Hora do dia"></label>
+        <div class="vivo-grupo" id="sol-epoca" role="group" aria-label="Época do ano"><button type="button" data-mes="12">Verão</button><button type="button" data-mes="6">Inverno</button></div>
+        <button type="button" class="vivo-solto" id="sol-fim">Fechar</button>
+      </div>
+      <div class="vivo-painel" id="painel-mais" role="group" aria-label="Mais opções" hidden>
+        <button type="button" class="vivo-solto claro" id="vivo-enviar">Enviar este lote</button><button type="button" class="vivo-solto" id="vivo-foto">Guardar imagem</button><button type="button" class="vivo-solto" id="vivo-comparar">Comparar lotes</button><button type="button" class="vivo-solto" id="vivo-chegar">Chegar pela portaria</button><button type="button" class="vivo-solto" id="vivo-dia">Sol do dia</button><button type="button" class="vivo-solto" id="vivo-medidas" aria-pressed="true">Medidas</button><button type="button" class="vivo-solto" id="vivo-fontes">O que é ilustrativo</button>
+      </div>
       <div class="vivo-barra">
         <div class="vivo-grupo" id="vivo-lotes" role="group" aria-label="Trocar de lote">
           <button type="button" id="vivo-ant" aria-label="Lote anterior">‹</button><button type="button" id="vivo-prox" aria-label="Próximo lote">›</button>
         </div>
-        <button type="button" class="cta" id="vivo-passagem" hidden></button>
+        <div class="vivo-grupo" id="vivo-lugares" role="group" aria-label="Áreas comuns" hidden>
+          <button type="button" data-lugar="portaria">Portaria</button><button type="button" data-lugar="clube">Clube</button><button type="button" data-lugar="salao">Salão</button><button type="button" data-lugar="quadras">Quadras</button><button type="button" data-lugar="">Condomínio</button>
+        </div>
         <div class="vivo-grupo" id="vivo-modos" role="group" aria-label="Ponto de vista">
           <button type="button" data-modo="chao">Na frente</button><button type="button" data-modo="sala" hidden>Sala</button><button type="button" data-modo="quintal" hidden>Quintal</button><button type="button" data-modo="aereo">Do alto</button><button type="button" data-modo="geral">Condomínio</button>
         </div>
-        <div class="vivo-grupo" id="vivo-modelos" role="group" aria-label="Modelo de casa" hidden>
-          <button type="button" data-modelo="sobrado">Sobrado</button><button type="button" data-modelo="terrea">Térrea</button><button type="button" data-modelo="chale">Chalé</button><button type="button" data-modelo="concreto">Concreto</button>
-        </div>
-        <button type="button" class="cta" id="vivo-casa">Subir uma casa (4 modelos)</button>
-        <div class="vivo-grupo vivo-opcoes" role="group" aria-label="Opções da cena">
-          <button type="button" id="vivo-chegar">Chegar pela portaria</button><button type="button" id="vivo-medidas" aria-pressed="true">Medidas</button><button type="button" id="vivo-hora" aria-pressed="false">Entardecer</button>
-        </div>
+        <button type="button" class="cta" id="vivo-casa" aria-controls="painel-casa">Subir uma casa (4 modelos)</button>
+        <button type="button" class="vivo-solto" id="vivo-hora" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v4M4.9 9.4l2.4 2M19.1 9.4l-2.4 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Entardecer</span></button>
+        <button type="button" class="vivo-solto" id="vivo-mais" aria-expanded="false" aria-controls="painel-mais">Mais</button>
       </div>
       <p class="vivo-aviso">Simulação ilustrativa em escala. <span id="vivo-sol"></span></p>
-      <div class="vivo-links"><button type="button" id="vivo-dia" aria-pressed="false">Sol do dia</button><button type="button" id="vivo-foto">Guardar imagem</button>
-      <details class="vivo-fontes"><summary>O que é ilustrativo e fontes</summary>
-        <p>A confirmar: topografia e asfalto da Rua Rio Doce. Ilustrativos: casas, muro, recuos, postes, canteiros e plantas; alturas, móveis, jardins e luzes da portaria e do lazer, montados pela planta e pelas perspectivas. Vizinhança: posições e alturas aproximadas. Ruas e casas: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Chão, mata e parte das casas: imagem <a href="https://data.inpe.br/">CBERS-4A/INPE</a> de 13/09/2025, modificada, <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Contains modified Copernicus Sentinel data 2026. Ruas, calçadas e muro no traçado da planta; muro com 2,5 m e postes com 5 m de altura ilustrativa.</p></details></div>
-    <dialog id="foto" aria-labelledby="foto-titulo"><h2 id="foto-titulo">Sua imagem está pronta</h2><img id="foto-img" alt=""><p>Para guardar ou enviar: no celular, segure o dedo na imagem; no computador, clique nela com o botão direito.</p><button type="button" class="cta" id="foto-fechar">Fechar</button></dialog>
     </div>
   </section>
+
+  <dialog id="foto" aria-labelledby="foto-titulo"><h2 id="foto-titulo">Sua imagem está pronta</h2><img id="foto-img" alt=""><p>Para guardar ou enviar: no celular, segure o dedo na imagem; no computador, clique nela com o botão direito.</p><button type="button" class="cta" data-fechar>Fechar</button></dialog>
+  <dialog id="fontes" aria-labelledby="fontes-titulo"><h2 id="fontes-titulo">O que é ilustrativo</h2><p>A confirmar: topografia e asfalto da Rua Rio Doce. Ilustrativos: casas, muro, recuos, postes, canteiros e plantas; alturas, móveis, jardins e luzes da portaria e do lazer, montados pela planta e pelas perspectivas. Vizinhança: posições e alturas aproximadas. Ruas e casas: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Chão, mata e parte das casas: imagem <a href="https://data.inpe.br/">CBERS-4A/INPE</a> de 13/09/2025, modificada, <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Contains modified Copernicus Sentinel data 2026. Ruas, calçadas e muro no traçado da planta; muro com 2,5 m e postes com 5 m de altura ilustrativa.</p><button type="button" class="cta" data-fechar>Fechar</button></dialog>
+  <dialog id="enviar" aria-labelledby="enviar-titulo"><h2 id="enviar-titulo">Enviar este lote</h2><textarea id="enviar-texto" readonly rows="7" aria-label="Mensagem pronta"></textarea><p id="enviar-nota"></p><div class="dlg-acoes"><a class="cta" id="enviar-zap" autofocus target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a><button type="button" class="cta secundario" id="enviar-copiar">Copiar mensagem</button><button type="button" class="cta secundario" data-fechar>Fechar</button></div></dialog>
+  <dialog id="comparar" aria-labelledby="comparar-titulo"><h2 id="comparar-titulo">Comparar lotes</h2><p id="comparar-dica">Toque no título de uma coluna para ordenar e em um lote para ir até ele.</p><div class="tabela"><table aria-describedby="comparar-dica"><thead><tr></tr></thead><tbody></tbody></table></div><button type="button" class="cta" data-fechar>Fechar</button></dialog>
 
   <div class="mini" id="mini" hidden>
     <svg role="group" aria-label="Minimapa dos lotes: escolha um lote para ir até a frente dele"></svg>

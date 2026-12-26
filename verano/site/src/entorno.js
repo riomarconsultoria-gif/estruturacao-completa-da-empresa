@@ -2,7 +2,7 @@
 // Fontes abertas: CBERS-4A/INPE (13/09/2025), Copernicus Sentinel-2 (02/04/2026) e OpenStreetMap. Alturas e tipo das árvores são aproximados.
 import * as THREE from 'three';
 
-const CASCA = new THREE.Color('#d8d0c2'), VAZIO = '#5b6640';
+const CASCA = new THREE.Color('#bdb5a8'), BARRO = new THREE.Color('#94583f'), VAZIO = '#5b6640';
 // Mata vista de longe: a árvore da cena é fotografada uma vez, de lado, a 45° e de cima, e cada árvore distante vira um cartão virado para a câmera.
 const QUADROS = [6, 28, 50, 82], LADO = 256, MEIO = 3.4, CENTRO = 3.1;
 function fotografar(R, perto) {
@@ -34,7 +34,7 @@ function casas(lista) { // paredes e telhado de quatro águas nas casas pequenas
   const pos = [], cor = [], c = new THREE.Color(), face = (k, ...ps) => { for (const p of ps) { pos.push(...p); cor.push(k.r, k.g, k.b); } };
   for (const [xy, h, hex] of lista) {
     let n = xy.length / 2, P = Array.from({ length: n }, (_, i) => [xy[i * 2], xy[i * 2 + 1]]), area = 0; P.forEach((a, i) => { const b = P[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }); if (area < 0) P.reverse();
-    c.set(`#${hex}`); const teto = c.clone().multiplyScalar(1.05), cx = P.reduce((s, p) => s + p[0], 0) / n, cz = P.reduce((s, p) => s + p[1], 0) / n;
+    c.set(`#${hex}`).multiplyScalar(.82); if (n === 4 && Math.abs(area) < 1400) c.lerp(BARRO, .5); const teto = c.clone(), cx = P.reduce((s, p) => s + p[0], 0) / n, cz = P.reduce((s, p) => s + p[1], 0) / n;
     P.forEach((a, i) => { const b = P[(i + 1) % n]; face(CASCA, [a[0], 0, a[1]], [a[0], h, a[1]], [b[0], h, b[1]], [a[0], 0, a[1]], [b[0], h, b[1]], [b[0], 0, b[1]]); });
     if (n === 4 && Math.abs(area) < 1400) { // cumeeira ao longo do lado maior
       const d = (i, j) => Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d(0, 1) < d(1, 2)) P.push(P.shift());
@@ -53,7 +53,7 @@ export async function montarEntorno(R, cena, perto, leve, RUIDO, base = 'assets/
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 });
   mat.onBeforeCompile = (s) => { s.uniforms.vazio = { value: new THREE.Color(VAZIO) }; // a borda da foto some no tom do horizonte
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 vazio; ${RUIDO}`).replace('#include <map_fragment>', '#include <map_fragment>\nvec2 bo=abs(vMapUv-.5)*2.; diffuseColor.rgb=mix(diffuseColor.rgb,vazio,smoothstep(.78,.99,max(bo.x,bo.y)));\nvec2 me=vMapUv*vec2(1440.,1200.); float gr=ru(me*2.6)*.5+ru(me*.8)*.3+ru(me*.23)*.2; diffuseColor.rgb*=mix(1.,.6+gr*.85,1.-smoothstep(60.,260.,length(vViewPosition)));'); };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 vazio; ${RUIDO}`).replace('#include <map_fragment>', '#include <map_fragment>\nvec2 bo=abs(vMapUv-.5)*2.; vec2 me=vMapUv*vec2(1440.,1200.); float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)), ve=smoothstep(-.012,.02,diffuseColor.g-diffuseColor.r);\ndiffuseColor.rgb=mix(mix(vec3(lu),diffuseColor.rgb,.55)*1.05+.02,vec3(.2,.232,.096)*(.72+lu*2.6),ve*.8); float mo=smoothstep(.42,.7,ru(me*.5)*.5+ru(me*1.3)*.5), ma=ru(me*.03)*.6+ru(me*.11)*.4; diffuseColor.rgb*=(.86+ma*.28)*mix(1.06,.8,mo*(.35+ve*.65));\ndiffuseColor.rgb=mix(diffuseColor.rgb,vazio,smoothstep(.5,.97,max(bo.x,bo.y))); float gr=ru(me*2.6)*.5+ru(me*.8)*.3+ru(me*.23)*.2; diffuseColor.rgb*=mix(1.,.6+gr*.85,1.-smoothstep(60.,260.,length(vViewPosition)));'); };
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(mx * 2, mz * 2, 24, 20).rotateX(-Math.PI / 2), mat); chao.position.y = -.1; chao.receiveShadow = true; grupo.add(chao);
 
   let sem = 11; const al = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
@@ -69,5 +69,5 @@ export async function montarEntorno(R, cena, perto, leve, RUIDO, base = 'assets/
   const moitas = new THREE.InstancedMesh(perto.copa, perto.folha, juntas.length); // mato baixo entre os troncos
   juntas.forEach(([x, z], i) => { const e = .34 + al() * .22, a = al() * 6.3, d = 2 + al() * 2; pe(x + Math.cos(a) * d, z + Math.sin(a) * d); if (Math.abs(p.x) < 119 && Math.abs(p.z) < 78) p.set(x, 0, z); p.y = -1.6 * e; m.compose(p, q, s.set(e * 1.3, e, e * 1.3)); moitas.setMatrixAt(i, m); }); grupo.add(moitas);
   const pred = new THREE.Mesh(casas(d.casas), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })); pred.castShadow = pred.receiveShadow = true; grupo.add(pred);
-  for (const o of grupo.children) o.frustumCulled = false; grupo.position.y = -.15; cena.add(grupo); return { vazio: VAZIO, hora: (noite) => mata.uniforms.hora.value.setRGB(1 + noite * .12, 1 - noite * .12, 1 - noite * .34) };
+  for (const o of grupo.children) o.frustumCulled = false; grupo.position.y = -.15; cena.add(grupo); return { vazio: VAZIO, hora: (noite) => mata.uniforms.hora.value.setRGB(1 - noite * .1, 1 - noite * .34, 1 - noite * .5) };
 }

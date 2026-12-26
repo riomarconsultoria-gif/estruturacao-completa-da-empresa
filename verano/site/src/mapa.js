@@ -81,7 +81,7 @@ export function criarMapa(C, { svg, pino, pinos = [], aoSelecionar }) {
     limitar(); emGeral = zoomAtual() <= 1.001;
     svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
     svg.parentElement.classList.toggle('perto', zoomAtual() >= 1.8); // aproximado: cabem os nomes dos pontos do lazer
-    posicionarPino();
+    svg.parentElement.classList.toggle('longe', emGeral); posicionarPino();
   }
   function paraSvg(cx, cy) {
     const p = svg.createSVGPoint(); p.x = cx; p.y = cy;
