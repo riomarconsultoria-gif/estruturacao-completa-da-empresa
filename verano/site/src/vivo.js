@@ -64,14 +64,14 @@ const vento = { value: 0 }; // segundos; parado para quem pede menos movimento
 function fazerCeu() {
   const nada = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), vec = () => ({ value: new THREE.Vector3() }); nada.needsUpdate = true;
   const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { zen: vec(), med: vec(), hor: vec(), sol: vec(), nuvem: vec(), base: vec(), d: { value: new THREE.Vector3(0, 1, 0) }, linear: { value: 0 }, mata: { value: 0 }, foto: { value: nada }, t: vento },
+    uniforms: { zen: vec(), med: vec(), hor: vec(), sol: vec(), nuvem: vec(), base: vec(), d: { value: new THREE.Vector3(0, 1, 0) }, linear: { value: 0 }, mata: { value: 0 }, abre: { value: 1 }, desce: { value: 0 }, foto: { value: nada }, t: vento },
     vertexShader: 'varying vec3 v; void main(){v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     // nuvens: em cima da imagem, quanto há de nuvem; embaixo, o claro-escuro dela. A cor vem da hora. linear = luz do ambiente; mata = o que os vidros refletem
-    fragmentShader: `varying vec3 v; uniform vec3 zen,med,hor,sol,nuvem,base,d; uniform float linear,mata,t; uniform sampler2D foto; ${RUIDO}
-      void main(){ vec3 n=normalize(v); float y=max(n.y,0.), h=pow(y,.55), s=max(dot(n,normalize(d)),0.), az=atan(n.z,n.x)/6.28318; vec3 c=h<.5?mix(hor,med,h*2.):mix(med,zen,h*2.-1.);
+    fragmentShader: `varying vec3 v; uniform vec3 zen,med,hor,sol,nuvem,base,d; uniform float linear,mata,abre,desce,t; uniform sampler2D foto; ${RUIDO}
+      void main(){ vec3 n=normalize(v); float ny=linear>.5?n.y:n.y+desce, y=min(max(ny,0.)*(linear>.5?1.:abre),1.), h=pow(y,linear>.5?.55:.55+(abre-1.)*.15), s=max(dot(n,normalize(d)),0.), az=atan(n.z,n.x)/6.28318; vec3 c=h<.5?mix(hor,med,h*2.):mix(med,zen,h*2.-1.);
       vec2 q=vec2(az+.18+t*.00012,clamp(asin(y)/1.5708,.004,.996)*.5); float a=texture2D(foto,q+vec2(0.,.5)).r, l=texture2D(foto,q).r;
       c+=sol*pow(s,24.)*.16; c=mix(c,mix(mix(base,hor,.35*(1.-h)),nuvem,smoothstep(.05,.85,l))+sol*pow(s,10.)*.12,a*.94); c+=sol*pow(s,900.)*.9*(1.-a*.8);
-      if(n.y<0.) c=hor; if(linear>.5){ c=pow(c,vec3(2.2)); c=mix(vec3(dot(c,vec3(.33))),c,.34)*1.35; c=mix(vec3(.3,.288,.262),c,smoothstep(-.16,.12,n.y)); c+=sol*pow(s,300.)*12.;
+      if(ny<0.) c=hor; if(linear>.5){ c=pow(c,vec3(2.2)); c=mix(vec3(dot(c,vec3(.33))),c,.34)*1.35; c=mix(vec3(.3,.288,.262),c,smoothstep(-.16,.12,n.y)); c+=sol*pow(s,300.)*12.;
         if(mata>.5){ float al=.035+.12*ru(vec2(az*60.,3.))+.05*ru(vec2(az*210.,7.)); vec3 ar=mix(vec3(.045,.07,.028),hor*hor*.55,.16); c=mix(c,ar*(.7+.9*ru(n.xz*40.+n.y*60.)),smoothstep(al+.012,al-.012,n.y)); c=mix(c,vec3(.17,.17,.13),smoothstep(-.03,-.09,n.y)); } } gl_FragColor=vec4(c,1.);}` });
   new THREE.TextureLoader().load('assets/ceu/nuvens.webp', (f) => { f.format = THREE.RedFormat; f.wrapS = THREE.RepeatWrapping; f.generateMipmaps = false; f.minFilter = THREE.LinearFilter; mat.uniforms.foto.value = f; refletir(); }, undefined, () => console.warn('Nuvens não carregaram; fica o céu limpo.'));
   return new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), mat);
@@ -470,7 +470,7 @@ function quadroNovo(t) {
   const dentro = DENTRO.has(recinto) || lugar?.id === 'salao' ? 1 : 0; if (olho !== dentro) { olho = parado ? dentro : clamp(olho + Math.sign(dentro - olho) * dt * .8, 0, 1); } expor();
   if (dia) passarDia(dt); else if (noite !== noiteAlvo) { noite = clamp(noite + Math.sign(noiteAlvo - noite) * dt / 1.6, 0, 1); sombra(); pintarCeu(); if (noite === noiteAlvo) refletir(); }
   cena.fog.near = 110 + cam.position.y * 1.1; cena.fog.far = cena.fog.near + 720; // do alto, a névoa recua com a câmera
-  ceu.position.copy(cam.position); R.render(cena, cam); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
+  ceu.position.copy(cam.position); ceu.material.uniforms.abre.value = 1 + 2.4 * clamp((cam.position.y - 30) / 50, 0, 1); ceu.material.uniforms.desce.value = cam.position.y / 900; /* do alto só se vê a beirada do céu: ela desce até onde o chão acaba, e traz o azul e as nuvens */ R.render(cena, cam); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
 }
 let tufosMax = Infinity, lentos = 0; // aparelho não acompanha: baixa a resolução em vez de travar
 function medir(ms) { lentos = ms > 38 && ms < 500 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 25 && R.getPixelRatio() <= 1.2 && grama?.count > 16000) { tufosMax = grama.count = 16000; lentos = 0; } if (lentos > 25 && R.getPixelRatio() > .75) { R.setPixelRatio(R.getPixelRatio() * .8); tamanho(); lentos = 0; } }

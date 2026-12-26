@@ -258,8 +258,10 @@ $('#familia-por').addEventListener('click', porNome); $('#familia-nome').addEven
 $('#mapa-comparar').addEventListener('click', comparar); $('#ficha-enviar').addEventListener('click', () => enviarLote(mapa.estado().ativo));
 
 let imagens = [];
+/** Em pé, corta para 4:5: sem o excesso de céu e de asfalto. */
+function recortar(c) { const h = Math.round(c.width * 1.25); if (c.height <= h) return c; const k = document.createElement('canvas'); k.width = c.width; k.height = h; k.getContext('2d').drawImage(c, 0, (h - c.height) * .34); return k; }
 async function guardarImagem() { // duas versões: o cartão-postal, para mandar, e a foto inteira da vista
-  const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && !s.lugar && s.modo !== 'geral', c = vivo.fotografar(), letra = getComputedStyle(document.body).fontFamily, AVISO = 'Imagem ilustrativa. Casa, móveis e jardim são sugestões e não fazem parte do lote.';
+  const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && !s.lugar && s.modo !== 'geral', c = recortar(vivo.fotografar()), letra = getComputedStyle(document.body).fontFamily, AVISO = 'Imagem ilustrativa. Casa, móveis e jardim são sugestões e não fazem parte do lote.';
   const k = document.createElement('canvas'), W = k.width = 1080, H = k.height = 1350, m = 54, fh = 880, g = k.getContext('2d'), e = Math.max((W - 2 * m) / c.width, fh / c.height), sw = (W - 2 * m) / e, sh = fh / e;
   g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, W, H); g.drawImage(c, (c.width - sw) / 2, (c.height - sh) * .34, sw, sh, m, m, W - 2 * m, fh);
   const nota = [noLote ? `Lote ${l.lote} · Quadra ${l.quadra}` : 'Condomínio Verano', noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente` : 'Campo Grande · MS'], titulo = noLote ? (s.familia ? `Casa da família ${s.familia}` : s.casa ? 'Assim ficaria a sua casa' : 'O seu lugar no Verano') : s.lugar ?? 'Visto do alto';
