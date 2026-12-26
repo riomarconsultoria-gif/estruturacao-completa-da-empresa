@@ -344,6 +344,8 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
   .mini:not(.grande) { width: 140px; top: 10px; right: 10px; } .mini:not(.grande) .mini-lote { pointer-events: none; } .mini:not(.grande) .mini-lote text, .mini:not(.grande) .mini-quadra { display: none; }
   .mini.grande { width: min(calc((100dvh - 24px) * 1.55), calc(100vw - 32px)); }
 }
+@media (max-width: 374px) { .vivo-barra { gap: 4px; } .com-casa #vivo-casa { padding: 0 4px; font-size: 13px; letter-spacing: 0; } .vivo-barra .vivo-solto { padding: 0 8px; } .vivo-barra #vivo-hora { padding: 0; } } /* celulares de 360 px */
+@media (min-width: 701px) and (max-width: 1090px) { /* tablet: a barra inteira em uma linha */ .com-casa #vivo-modos .longo { display: none; } .com-casa #vivo-modos .curto { display: inline; } .vivo-barra { gap: 6px; } .vivo-barra button { padding: 0 9px; } }
 @media (max-width: 700px), (max-height: 500px) { /* tela pequena: arrastar esconde os botões e o minimapa */
   .vivo-base, .mini { transition: opacity .25s, width .25s; } .mexendo .vivo-base, .mexendo ~ .mini { opacity: 0; pointer-events: none; }
 }
