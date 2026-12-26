@@ -463,6 +463,13 @@ export function diaENoite() {
   const era = dia, base = claridade(...horario()[0]), fotos = [horario()[0][2], Math.min(18.75, base.b)].map((h) => { dia = { ...base, h, t: 0, anda: false }; tom = -1; clarear(); return fotografar(); });
   if (era) { dia = era; tom = -1; clarear(); } else { pararDia(); sombra(); pintarCeu(); refletir(); } R.render(cena, cam); return fotos;
 }
+/** Os dois modelos no mesmo lote, vistos da rua; depois a cena volta a como estava. */
+export function duasCasas(outra) {
+  const era = [casa, modelo, modo, recinto, lugar, olho], pose = [pe.pos.clone(), pe.yaw, pe.pitch], ver = () => { cancelAnimationFrame(quadro); sombra(); quadroNovo(tAnt); return fotografar(); };
+  voo = recinto = lugar = null; modo = 'chao'; olho = 0; enquadrar(); const fotos = [ver()];
+  cena.remove(casa.grupo); modelo = outra; erguer(1); casa.avancar(60); enquadrar(); fotos.push(ver()); tirarCasa(true);
+  [casa, modelo, modo, recinto, lugar, olho] = era; cena.add(casa.grupo); espelhar(); podar(); semear(); pe.pos.copy(pose[0]); [, pe.yaw, pe.pitch] = pose; ver(); return fotos;
+}
 export function vista() { const [x, y] = paraMapa(cam.position.x, cam.position.z); cam.getWorldDirection(v); return { x, y, rumo: Math.atan2(v.x, -v.z) * 180 / Math.PI, escuro: noite * .3 + azul * .7, alto: cam.position.y }; }
 
 function quadroNovo(t) {

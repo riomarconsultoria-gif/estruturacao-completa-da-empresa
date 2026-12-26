@@ -245,7 +245,7 @@ function enviarLote(id, outra) { // outra: segundo modelo, para a família escol
   const l = C.lotes.find((x) => x.id === id), dentro = window !== top, link = `${location.href.split('#')[0]}#${telaVivo.hidden ? id.toLowerCase() : nomeDaCena(vivo.estado())}`;
   const { familia, casa, modelo } = telaVivo.hidden ? {} : vivo.estado(), nome = (m) => $(`#vivo-modelos [data-modelo=${m}]`).textContent, t = [`${C.projeto.nome}, ${C.projeto.local.replace(' · ', ', ')}`, `Lote ${l.lote} da Quadra ${l.quadra}: ${mapa.fmt(l.area)} m²${l.testada != null ? `, ${mapa.fmt(l.testada)} m de frente` : ''}, ${l.via}.`, `Frente para o ${FACE[camera(l).norte].frente}, a cerca de ${metros(aPe(l).clube)} m a pé do Social Club.`, outra ? `Qual das duas casas combina mais com ${familia ? `a família ${familia}` : 'a gente'}?` : familia ? `Assim ficaria a casa da família ${familia}.` : '', outra ? [modelo, outra].map((m, i) => `${i + 1}. ${nome(m)}${dentro ? '' : `: ${link.replace(`-${modelo}`, `-${m}`)}`}`).join('\n') : dentro ? '' : `${familia && /-familia-/.test(link) && !/-(sala|jantar|suite|quintal|alto|tarde|noite)-/.test(link) ? 'Abra e acenda as luzes' : 'Veja em 3D'}: ${link}`, 'Imagens ilustrativas. Confirme a disponibilidade com o corretor.'].filter(Boolean).join('\n');
   mostrarEnvio(`Enviar o lote ${l.lote} da Quadra ${l.quadra}`, t, 'a este lote');
-  const g = $('#enviar-duas div'); $('#enviar-duas').hidden = !casa; if (casa) g.replaceChildren(...[...document.querySelectorAll('#vivo-modelos button')].filter((b) => b.dataset.modelo !== modelo).map((b) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = b.textContent; x.setAttribute('aria-pressed', b.dataset.modelo === outra); x.addEventListener('click', () => { enviarLote(id, b.dataset.modelo === outra ? undefined : b.dataset.modelo); g.querySelector(`[data-modelo=${b.dataset.modelo}]`).focus(); }); x.dataset.modelo = b.dataset.modelo; return x; }));
+  const g = $('#enviar-duas div'); $('#enviar-duas').hidden = !casa; $('#enviar-juntas').hidden = !outra; if (casa) g.replaceChildren(...[...document.querySelectorAll('#vivo-modelos button')].filter((b) => b.dataset.modelo !== modelo).map((b) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = b.textContent; x.setAttribute('aria-pressed', b.dataset.modelo === outra); x.addEventListener('click', () => { enviarLote(id, b.dataset.modelo === outra ? undefined : b.dataset.modelo); g.querySelector(`[data-modelo=${b.dataset.modelo}]`).focus(); }); x.dataset.modelo = b.dataset.modelo; return x; }));
 }
 function mostrarEnvio(titulo, t, destino) {
   $('#enviar-duas').hidden = true;
@@ -281,32 +281,38 @@ $('#mapa-comparar').addEventListener('click', comparar); $('#ficha-enviar').addE
 let imagens = [];
 /** Em pé, corta para 4:5: sem o excesso de céu e de asfalto. */
 function recortar(c) { const h = Math.round(c.width * 1.25); if (c.height <= h) return c; const k = document.createElement('canvas'); k.width = c.width; k.height = h; k.getContext('2d').drawImage(c, 0, (h - c.height) * .34); return k; }
-async function guardarImagem() { // duas versões: o cartão-postal, para mandar, e a foto inteira da vista
-  const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && !s.lugar && s.modo !== 'geral', c = recortar(vivo.fotografar()), letra = getComputedStyle(document.body).fontFamily, AVISO = 'Imagem ilustrativa. Casa, móveis e jardim são sugestões e não fazem parte do lote.';
-  const cartao = (fotos, foco) => { // uma foto grande, ou duas empilhadas
-  const k = document.createElement('canvas'), W = k.width = 1080, H = k.height = 1350, m = 54, n = fotos.length, fh = (880 - (n - 1) * 10) / n, g = k.getContext('2d'); g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, W, H);
-  fotos.forEach((q, i) => { const e = Math.max((W - 2 * m) / q.width, fh / q.height), sw = (W - 2 * m) / e, sh = fh / e; g.drawImage(q, (q.width - sw) / 2, (q.height - sh) * foco, sw, sh, m, m + i * (fh + 10), W - 2 * m, fh); });
+const AVISO = 'Imagem ilustrativa. Casa, móveis e jardim são sugestões e não fazem parte do lote.', jpg = (x) => new Promise((r) => x.toBlob(r, 'image/jpeg', .9)), notaDoLote = (l) => [`Lote ${l.lote} · Quadra ${l.quadra}`, `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente`];
+function cartao(fotos, foco, titulo, nota, nomes) { // uma foto grande, ou duas empilhadas
+  const letra = getComputedStyle(document.body).fontFamily, k = document.createElement('canvas'), W = k.width = 1080, H = k.height = 1350, m = 54, n = fotos.length, fh = (880 - (n - 1) * 10) / n, g = k.getContext('2d'); g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, W, H);
+  fotos.forEach((q, i) => { const e = Math.max((W - 2 * m) / q.width, fh / q.height), sw = (W - 2 * m) / e, sh = fh / e; g.drawImage(q, (q.width - sw) / 2, (q.height - sh) * foco, sw, sh, m, m + i * (fh + 10), W - 2 * m, fh); if (nomes) { g.font = `500 30px ${letra}`; g.fillStyle = 'rgba(61,40,27,.88)'; g.fillRect(m, m + i * (fh + 10), g.measureText(nomes[i]).width + 44, 58); g.fillStyle = '#fff'; g.fillText(nomes[i], m + 22, m + i * (fh + 10) + 40); } });
   g.fillStyle = '#3d281b'; let t = 58; do g.font = `500 ${t}px ${letra}`; while (g.measureText(titulo).width > W - 2 * m && --t > 30); g.fillText(titulo, m, 1032); g.fillStyle = '#6b5842'; g.font = `400 36px ${letra}`; nota.forEach((x, i) => g.fillText(x, m, 1096 + i * 52));
   g.fillStyle = '#b6a782'; g.fillRect(m, 1196, W - 2 * m, 2); g.fillStyle = '#7d6d58'; g.font = `400 21px ${letra}`; g.fillText(AVISO, m, 1306, W - 2 * m); { const q = document.createElement('canvas'), z = q.getContext('2d'); q.width = 400; q.height = 60; z.drawImage($('.logo'), 0, 0, 400, 60); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#3d281b'; z.fillRect(0, 0, 400, 60); g.drawImage(q, m, 1224, 200, 30); }
-  return k; };
-  const nota = [noLote ? `Lote ${l.lote} · Quadra ${l.quadra}` : 'Condomínio Verano', noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente` : 'Campo Grande · MS'], titulo = noLote ? (s.familia ? `Casa da família ${s.familia}` : s.casa ? 'Assim ficaria a sua casa' : 'O seu lugar no Verano') : s.lugar ?? 'Visto do alto';
-  const k = cartao([c], .34);
+  return k;
+}
+async function guardarImagem() { // duas versões: o cartão-postal, para mandar, e a foto inteira da vista
+  const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && !s.lugar && s.modo !== 'geral', c = recortar(vivo.fotografar()), letra = getComputedStyle(document.body).fontFamily;
+  const nota = noLote ? notaDoLote(l) : ['Condomínio Verano', 'Campo Grande · MS'], titulo = noLote ? (s.familia ? `Casa da família ${s.familia}` : s.casa ? 'Assim ficaria a sua casa' : 'O seu lugar no Verano') : s.lugar ?? 'Visto do alto';
+  const k = cartao([c], .34, titulo, nota);
   const f = c.getContext('2d'), u = Math.min(c.width * (c.width < c.height ? 1.25 : 1), c.height * 1.5) / 100, v = f.createLinearGradient(0, c.height - u * 14, 0, c.height);
   v.addColorStop(0, 'rgba(30,18,10,0)'); v.addColorStop(1, 'rgba(30,18,10,.8)'); f.fillStyle = v; f.fillRect(0, c.height - u * 14, c.width, u * 14); f.fillStyle = '#fff';
   const legenda = (t, peso, px, y) => { do f.font = `${peso} ${px}px ${letra}`; while (f.measureText(t).width > c.width - u * 6 && (px *= .96) > 8); f.fillText(t, u * 3, c.height - y); };
   legenda(noLote ? `Verano · ${s.familia ? `Casa da família ${s.familia} · ` : ''}${nota[0].replace(' ·', ',')} · ${mapa.fmt(l.area)} m²` : `Verano · ${s.lugar ?? 'Condomínio'}`, 500, u * 2.6, u * 5.6); legenda(AVISO, 400, u * 1.7, u * 2.8);
-  const jpg = (x) => new Promise((r) => x.toBlob(r, 'image/jpeg', .9)), b = await Promise.all([k, c].map(jpg)); if (!b.every(Boolean)) return toast('A imagem não pôde ser gerada neste aparelho.');
-  imagens.forEach((x) => URL.revokeObjectURL(x)); imagens = b.map((x) => URL.createObjectURL(x)); $('#foto-img').alt = `Vista de ${$('#vivo-nome').textContent}`;
-  diaNoite = noLote && s.casa ? async () => { const x = await jpg(cartao(vivo.diaENoite().map(recortar), s.recinto && c.height > c.width ? .3 : .6)); return x && URL.createObjectURL(x); } : null; verImagem(0); $('#foto').showModal();
+  const b = await Promise.all([k, c].map(jpg)); if (!b.every(Boolean)) return toast('A imagem não pôde ser gerada neste aparelho.');
+  diaNoite = noLote && s.casa ? async () => { const x = await jpg(cartao(vivo.diaENoite().map(recortar), s.recinto && c.height > c.width ? .3 : .6, titulo, nota)); return x && URL.createObjectURL(x); } : null; mostrarImagens(b, `Vista de ${$('#vivo-nome').textContent}`);
 }
 // Dentro do quadro do Claude o navegador bloqueia baixar e compartilhar: lá fica só o toque longo na imagem.
 const solto = window.top === window, podeMandar = solto && !!navigator.canShare?.({ files: [new File([''], 'verano.jpg', { type: 'image/jpeg' })] });
 $('#foto-baixar').hidden = !solto; $('#foto-mandar').hidden = !podeMandar; $('#foto-dica').hidden = solto;
 $('#foto-mandar').addEventListener('click', async () => { const b = await (await fetch($('#foto-img').src)).blob(); navigator.share({ files: [new File([b], 'verano.jpg', { type: 'image/jpeg' })] }).catch((e) => { if (e.name !== 'AbortError') toast('Não foi possível compartilhar. Use Baixar.'); }); });
+const mostrarImagens = (b, alt) => { imagens.forEach((x) => URL.revokeObjectURL(x)); imagens = b.map((x) => URL.createObjectURL(x)); $('#foto-img').alt = alt; $('#foto-outra').hidden = b.length < 2; verImagem(0); $('#foto').showModal(); };
 const verImagem = (i) => { $('#foto-baixar').href = imagens[i]; $('#foto-img').src = imagens[i]; $('#foto-img').dataset.qual = i; $('#foto-outra').textContent = i ? 'Ver o cartão' : 'Ver só a foto'; $('#foto-dia').hidden = i === 2 || !diaNoite; };
 let diaNoite = null; // com a casa de pé: gera, só quando pedem, o cartão com a mesma vista de dia e à noite
 $('#foto-outra').addEventListener('click', () => verImagem(+$('#foto-img').dataset.qual ? 0 : 1));
-$('#foto-dia').addEventListener('click', async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; b.textContent = 'Preparando…'; await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); let x; try { x = (imagens[2] ??= await diaNoite()); } finally { b.disabled = false; b.textContent = 'Dia e noite'; } if (x) verImagem(2); else toast('A imagem não pôde ser gerada neste aparelho.'); });
+/** Trava o botão enquanto a imagem é feita; se não sair, avisa. */
+async function preparar(b, fazer) { if (b.disabled) return; const t = b.textContent; let x; b.disabled = true; b.textContent = 'Preparando…'; await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); try { x = await fazer(); } finally { b.disabled = false; b.textContent = t; } if (!x) toast('A imagem não pôde ser gerada neste aparelho.'); return x; }
+$('#foto-dia').addEventListener('click', async (e) => { if (await preparar(e.currentTarget, async () => (imagens[2] ??= await diaNoite()))) verImagem(2); });
+$('#enviar-juntas').addEventListener('click', async (e) => { const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), casas = [s.modelo, $('#enviar-duas [aria-pressed=true]').dataset.modelo], nomes = casas.map((m, i) => `${i + 1}. ${$(`#vivo-modelos [data-modelo=${m}]`).textContent}`);
+  const b = await preparar(e.currentTarget, () => jpg(cartao(vivo.duasCasas(casas[1]).map(recortar), .57, 'Qual das duas casas?', notaDoLote(l), nomes))); if (b) { diaNoite = null; $('#enviar').close(); mostrarImagens([b], `Duas casas no mesmo lote: ${nomes.join(' e ')}`); } });
 async function abrirVivo(e, id = null, historico = true) {
   if (abrindo) return; abrindo = true; $('#toast').classList.remove('on'); if (historico) entrar(id?.toLowerCase() ?? 'condominio'); focoVivo = e?.currentTarget ?? null;
   if ($('#tela-tour').hidden) salvo = mapa.estado(); // vindo da foto 360°, o estado do mapa já está guardado
