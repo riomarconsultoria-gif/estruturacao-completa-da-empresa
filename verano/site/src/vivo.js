@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CONFIG as C } from './config.js';
 import { camera as cameraDoLote } from './percurso.js';
-import { criarCasa, esticar, luzesVizinhas, juntar } from './casa.js';
+import { carro, criarCasa, esticar, luzesVizinhas, juntar } from './casa.js';
 import { montarEntorno } from './entorno.js';
 import { ASFALTO, mobiliario, montarRua, pintar, terreno } from './rua.js';
 import { montarPredios } from './predios.js';
@@ -40,20 +40,20 @@ export const loteDe = (id) => lotes.find((l) => l.id === id);
 let R, cena, cam, host, luz, hemi, ceu, chao, fora, perto, entorno, grama, selo, escala, casa = null, rotulos, medidas = [], numeros = [], nomes = [], quadras = [];
 let rodando = false, quadro = 0, tAnt = 0, pixels, avisar = () => {}, cv = null, dirCeu;
 let deriva = 0, derivaV = 0; /** Giro lento da câmera parada, em graus por segundo. */ export const derivar = (g) => { deriva = parado ? 0 : g; };
-let lote = null, modelo = 'sobrado', rua, predios, modo = 'geral', medidasSim = null, noite = 0, noiteAlvo = 0, girar = false;
+let lote = null, modelo = 'sobrado', rua, predios, modo = 'geral', medidasSim = null, noite = 0, azul = 0, noiteAlvo = 0, girar = false;
 const orb = { alvo: new THREE.Vector3(), dist: 150, az: 0, el: 1 }, pe = { pos: new THREE.Vector3(), yaw: 0, pitch: 0 };
 const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a casa de pé, só se a pessoa pedir
 let voo = null; // { de, para, t, dur }
 let lugar = null, viagem = null; // lugar: área comum visitada a pé; viagem: chegada de carro pela portaria até o lote
-const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1648], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [140, 1096], rumo: 341, inclina: -4, piso: .12 }];
+const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1648], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [136, 1108], rumo: 325, inclina: -5, piso: .12 }];
 const PASSAGENS = [{ em: 'clube', para: 'salao', nome: 'Entrar no salão', px: [179, 1040] }];
 
 // ---------- materiais e geometria ----------
 const RUIDO = `float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
-const CORES = { // [de dia, no entardecer]
-  zen: ['#3f7fc0', '#3a62a0'], med: ['#8fb4d7', '#d3aa92'], hor: ['#dfe9ee', '#ffb263'], sol: ['#fff3d8', '#ff9a50'], nuvem: ['#ffffff', '#ffc48a'], base: ['#aebccb', '#8f7488'] }; // base: o lado de sombra das nuvens
-const cor = (k) => new THREE.Color(CORES[k][0]).lerp(new THREE.Color(CORES[k][1]), noite);
+const CORES = { // [de dia, no entardecer, depois do pôr do sol]
+  zen: ['#3f7fc0', '#3a62a0', '#0c1838'], med: ['#8fb4d7', '#d3aa92', '#2b3f78'], hor: ['#dfe9ee', '#ffb263', '#a5768a'], sol: ['#fff3d8', '#ff9a50', '#5a3c4c'], nuvem: ['#ffffff', '#ffc48a', '#6d6a92'], base: ['#aebccb', '#8f7488', '#232a50'] }; // base: o lado de sombra das nuvens
+const cor = (k) => new THREE.Color(CORES[k][0]).lerp(new THREE.Color(CORES[k][1]), noite).lerp(new THREE.Color(CORES[k][2]), azul);
 const srgb = (c) => { const v = {}; c.getRGB(v, THREE.SRGBColorSpace); return new THREE.Vector3(v.r, v.g, v.b); };
 
 const vento = { value: 0 }; // segundos; parado para quem pede menos movimento
@@ -78,12 +78,12 @@ function pintarCeu() { // céu, névoa, luzes e reflexos seguem a mesma hora do 
   const u = ceu.material.uniforms;
   for (const k in CORES) u[k].value.copy(srgb(cor(k))); u.d.value.copy(dirCeu);
   cena.fog.color.copy(cor('hor'));
-  luz.color.copy(cor('sol')); luz.intensity = 3.3 - noite * .5;
-  hemi.intensity = .55 + noite * .25; cena.environmentIntensity = .75 - noite * .15; expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
-  casa?.luzes(noite); luzesVizinhas(noite); entorno?.hora(noite); rua?.hora(noite); predios?.hora(noite);
+  luz.color.copy(cor('sol')).lerp(new THREE.Color('#8ea6e0'), azul); luz.intensity = (3.3 - noite * .5) * (1 - azul * .93);
+  hemi.intensity = (.55 + noite * .25) * (1 - azul * .8); cena.environmentIntensity = (.75 - noite * .15) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
+  casa?.luzes(noite); luzesVizinhas(noite); entorno?.hora(noite, azul); for (const [m, k] of flores) m.emissiveIntensity = k * (1 - azul * .95); rua?.hora(noite); predios?.hora(noite);
 }
 let olho = 0; // 1 dentro da sala: a vista se acostuma às luzes acesas, senão a parede estoura no entardecer
-function expor() { R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24); }
+const expor = () => { R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24) * (1 + noite * .3 * clamp((cam.position.y - 45) / 70, 0, 1)); }; // do alto, no fim da tarde, abre um pouco: os lotes não podem escurecer
 function refletir() { // reflexos do ambiente: refeitos só quando a hora ou o lote mudam
   const s = new THREE.Scene(), u = ceu.material.uniforms, c = new THREE.Mesh(ceu.geometry, ceu.material), tirar = (mata) => { u.mata.value = mata; return pm.fromScene(s, 0, 1, 1000); }; s.add(c); u.linear.value = 1;
   const novo = tirar(0), rua = tirar(1); u.linear.value = u.mata.value = 0; cena.environment = novo.texture; amb?.dispose(); amb = novo; reflexo?.dispose(); reflexo = rua; espelhar();
@@ -156,6 +156,7 @@ function plantar(deRua) {
   const tipos = { ipe: [I[0], macio(new THREE.MeshStandardMaterial({ map: flor(74, .62), emissive: '#3a2a4a', emissiveIntensity: .3, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#c4a2d6' }))],
     amarelo: [florida(F[0]), macio(new THREE.MeshStandardMaterial({ map: flor(52, .74), emissive: '#5a3c00', emissiveIntensity: .35, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true }))],
     palma: [palma(), macio(new THREE.MeshStandardMaterial({ map: pluma(), alphaTest: .4, side: THREE.DoubleSide, roughness: .7, color: '#7d9a4c' }))], leque: [leque(), macio(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .75, color: '#75857b' }))], a: [A[0], verde], b: [B[0], verde] };
+  flores = [[tipos.ipe[1], .3], [tipos.amarelo[1], .35]];
   const longe = arvore(leve ? 150 : 260, { tufos: 15 }), trPalma = new THREE.CylinderGeometry(.11, .17, 5.4, 7).translate(0, 2.7, 0), trLeque = new THREE.CylinderGeometry(.12, .17, 1.8, 9).translate(0, .9, 0), grupos = { ipe: [], amarelo: [], palma: [], leque: [], a: [], b: [] };
   perto = { copa: longe[0], folha: verde, tronco: longe[1], casca };
   ARV.forEach(([x, y, t], i) => { const s = t === 'palma' || t === 'leque' ? 1 : t === 'ipe' ? .85 : .95 + al() * .35;
@@ -164,15 +165,34 @@ function plantar(deRua) {
   for (const k in grupos) { const itens = grupos[k], malhas = [new THREE.InstancedMesh(tipos[k][0], tipos[k][1], itens.length), new THREE.InstancedMesh({ palma: trPalma, leque: trLeque, ...paus }[k], casca, itens.length)];
     for (const m of malhas) { itens.forEach((o, i) => m.setMatrixAt(i, o.m)); m.castShadow = true; m.frustumCulled = false; cena.add(m); } plantas.push({ malhas, itens }); }
 }
+// O que cabe aqui: casa, vagas, piscina e mesa riscadas no chão do lote vazio, em tamanho real.
+let cabe = null; // { grupo, rot, area, sobra }
+function riscar(sim) {
+  if (cabe) { cena.remove(cabe.grupo); cabe.grupo.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); cabe.rot.forEach((o) => o.e.remove()); cabe = null; } if (!sim) return;
+  const grupo = new THREE.Group(), rot = [], meia = 7.5 * esticar(lote.larg);
+  const forma = (T, u0, u1, d0, d1, r) => { const s = new T(); r = Math.min(r, (u1 - u0) / 2, (d1 - d0) / 2); s.absarc(u1 - r, d0 + r, r, -Math.PI / 2, 0); s.absarc(u1 - r, d1 - r, r, 0, Math.PI / 2); s.absarc(u0 + r, d1 - r, r, Math.PI / 2, Math.PI); s.absarc(u0 + r, d0 + r, r, Math.PI, Math.PI * 1.5); s.closePath(); return s; };
+  const chapa = (s, color, opacity, y) => { const o = new THREE.Mesh(new THREE.ShapeGeometry(s, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false })); o.position.y = y; o.renderOrder = 2; grupo.add(o); };
+  const risco = (u0, u1, d0, d1, r, cheio, cor = '#fff4dc', t = .2) => { chapa(forma(THREE.Shape, u0, u1, d0, d1, r), cor, cheio, .07); const s = forma(THREE.Shape, u0, u1, d0, d1, r); s.holes.push(forma(THREE.Path, u0 + t, u1 - t, d0 + t, d1 - t, Math.max(.01, r - t))); chapa(s, '#fff4dc', .95, .09); };
+  const nome = (texto, u, d, y = .4) => rot.push(rotulo('med', texto, noLoteEm(u, d, y)));
+  const maquete = new THREE.MeshStandardMaterial({ color: '#efe8da', roughness: .8 }), peca = (g, x, d, giro = 0) => { const o = new THREE.Mesh(g, maquete); o.position.set(x, 0, -d); o.rotation.y = giro; o.castShadow = true; grupo.add(o); }; // em tom claro, como a pessoa em escala
+  risco(-meia, meia, 6, 20, .1, .3); nome(`Casa: ${Math.round(meia * 28 / 10) * 10} m² no térreo`, 0, 11, 1.6);
+  const volume = paredeDeLuz([[-meia, 6], [meia, 6], [meia, 20], [-meia, 20]].map(([u, d]) => new THREE.Vector3(u, 0, -d)), 3.2, 1.8); grupo.add(volume);
+  for (const u of [-meia + .3, -meia + 3]) { risco(u, u + 2.5, .4, 5.6, .1, .2, '#fff4dc', .12); for (const [g] of carro()) peca(g, u + 1.25, 3, Math.PI / 2); } nome('2 carros', -meia + 2.9, 3, 2.1);
+  risco(-4.6, 3.4, 22.6, 26.6, .12, .6, '#5cc3cf'); nome('Piscina: 8 × 4 m', -.6, 24.6, .3);
+  const mu = Math.max(meia - 1.9, 5.1), cil = (r, y0, y1, x = 0, z = 0) => new THREE.CylinderGeometry(r, r, y1 - y0, 24).translate(x, (y0 + y1) / 2, z); peca(cil(.7, .7, .75), mu, 24.6); peca(cil(.06, 0, .7), mu, 24.6);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; peca(cil(.22, .4, .46), mu + Math.sin(a) * 1.05, 24.6 + Math.cos(a) * 1.05); peca(cil(.03, 0, .4), mu + Math.sin(a) * 1.05, 24.6 + Math.cos(a) * 1.05); } nome('Mesa para 6', mu, 24.6, 1.5);
+  grupo.position.copy(lote.frente); grupo.rotation.y = lote.rot; cena.add(grupo); cabe = { grupo, rot, area: { meia, v0: .6, v1: 26.6 }, sobra: Math.round((lote.area - meia * 28 - 25 - 32) / 10) * 10 };
+}
+export function alternarCabe() { if (!lote || casa) return; riscar(!cabe); podar(); luz.shadow.needsUpdate = true; if (cabe) { ir(lote.id, 'aereo', 1.9); orb.el = rad(56); orb.az = -rad(lote.norte) + rad(14); orb.alvo.copy(noLoteEm(0, 14.5, 0)); voar(1.9); } avisar(); }
 const NADA = new THREE.Matrix4().makeScale(0, 0, 0);
 function podar() { // com a casa de pé, somem só as árvores que ficariam dentro da construção
-  for (const g of plantas) { g.itens.forEach((o, i) => { const fora = (casa && lote && (dentroDaCasa(o.x, o.z, 2, 6) || tapa(o.x, o.z))) || (habitada && naVizinha(o.x, o.z, 1.5, 3)); g.malhas.forEach((m) => m.setMatrixAt(i, fora ? NADA : o.m)); }); g.malhas.forEach((m) => (m.instanceMatrix.needsUpdate = true)); }
+  for (const g of plantas) { g.itens.forEach((o, i) => { const fora = (casa && lote && (dentroDaCasa(o.x, o.z, 2, 6) || tapa(o.x, o.z))) || (cabe && dentroDaCasa(o.x, o.z, 1.5)) || (habitada && naVizinha(o.x, o.z, 1.5, 3)); g.malhas.forEach((m) => m.setMatrixAt(i, fora ? NADA : o.m)); }); g.malhas.forEach((m) => (m.instanceMatrix.needsUpdate = true)); }
   rua?.podar((x, z) => casa && lote && tapa(x, z));
 }
 function tapa(x, z) { if (!retrato()) return false; const [u, d] = noLote(x, z); return d < -7 && d > -20 && Math.abs(u) < 7; } // celular em pé: a casa é vista de longe, e o que está na calçada de cá some
 function noLote(x, z, l = lote) { const a = x - l.frente.x, b = z - l.frente.z; return [a * -l.dir.z + b * l.dir.x, a * l.dir.x + b * l.dir.z]; } // [lateral, profundidade]
 function dentroDaCasa(x, z, folga = 0, frente = folga) { // frente: afasta também as árvores que tapariam a fachada
-  const [u, v] = noLote(x, z), a = casa.area; return Math.abs(u) < a.meia + folga && v > a.v0 - frente && v < a.v1 + folga; }
+  const [u, v] = noLote(x, z), a = (casa ?? cabe).area; return Math.abs(u) < a.meia + folga && v > a.v0 - frente && v < a.v1 + folga; }
 
 // Rua habitada: casas ilustrativas nos outros lotes, para imaginar o condomínio pronto. Quatro casas-molde copiadas para os 24 lotes; sobem em onda, da mais perto para a mais longe.
 let habitada = false, vila = null, onda = 9; const ESTILOS = ['sobrado', 'terrea', 'concreto', 'chale'], DURA = 1.1, ATRASO = .06, moradas = []; // moradas: { l, a (área ocupada), base (matriz), casa (molde), ordem }
@@ -245,13 +265,13 @@ function fazerChao(tex) {
   fora = new THREE.Mesh(new THREE.CircleGeometry(880, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8f9468', roughness: 1 })); fora.position.y = -1.5; cena.add(fora);
 }
 function fazerEscala() { // pessoa em tom claro, como em maquete: referência de tamanho, sem parecer projeto
-  const g = new THREE.Group(), [blusa, calca, pele, cabelo] = ['#efe8da', '#a99c86', '#d9bfa4', '#6d5b4a'].map((color) => new THREE.MeshStandardMaterial({ color, roughness: .85 })), add = (geo, x = 0, y = 0, z = 0, cor = blusa) => { const m = new THREE.Mesh(geo, cor); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const tudo = new THREE.Group(), g = new THREE.Group(), [blusa, calca, pele, cabelo] = ['#efe8da', '#a99c86', '#d9bfa4', '#6d5b4a'].map((color) => new THREE.MeshStandardMaterial({ color, roughness: .85 })), add = (geo, x = 0, y = 0, z = 0, cor = blusa) => { const m = new THREE.Mesh(geo, cor); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
   const torno = (pts, k = 18) => new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(pts.length * 4), k);
   const tronco = add(torno([[.001, .875], [.155, .875], [.162, .93], [.142, 1.08], [.172, 1.27], [.185, 1.37], [.135, 1.44], [.062, 1.475], [.058, 1.48]])); tronco.scale.set(1.12, 1, .64); add(torno([[.001, .74], [.1, .76], [.145, .84], [.15, .92]]), 0, 0, 0, calca).scale.set(1.12, 1, .66);
   add(new THREE.CylinderGeometry(.05, .056, .14, 14), 0, 1.52, 0, pele); add(new THREE.SphereGeometry(.1, 20, 16), 0, 1.645, .012, pele).scale.set(.84, 1.13, 1); add(new THREE.SphereGeometry(.104, 20, 12, 0, 6.3, 0, 1.75), 0, 1.658, -.006, cabelo).scale.set(.88, 1.1, 1.02); // rosto e cabelo
   for (const l of [-1, 1]) { const perna = add(torno([[.001, -.8], [.04, -.79], [.045, -.68], [.058, -.45], [.052, -.36], [.078, -.12], [.088, 0], [.1, .06]]), l * .085, .87, 0, calca); perna.rotation.x = l * .13; add(new THREE.CapsuleGeometry(.042, .15, 4, 10).rotateX(Math.PI / 2).scale(1, .8, 1), l * .085, .045, -l * .1 + .05, cabelo);
     const braco = add(torno([[.001, -.64], [.026, -.62], [.034, -.52], [.028, -.46], [.036, -.36], [.034, -.28], [.045, -.1], [.056, -.02], [.001, .04]], 12), l * .182, 1.385, 0); braco.rotation.set(-l * .16, 0, l * .07); add(new THREE.SphereGeometry(.036, 12, 10), l * .182 + l * .046, .76, l * .1, pele); }
-  g.userData.topo = new THREE.Vector3(0, 1.95, 0); return g;
+  tudo.add(g, g.clone()); return tudo; // a segunda fica no fundo do lote: dá a medida da distância
 }
 
 // ---------- rótulos (HTML preso a pontos 3D) ----------
@@ -263,26 +283,30 @@ function rotulo(classe, texto, pos, acao) {
 }
 function posicionar() {
   const w = host.clientWidth, h = host.clientHeight, aereo = modo !== 'chao' && !voo, livre = !voo && !viagem && !lugar, preso = (o, x, y) => { const m = (o.larg ??= o.e.offsetWidth) / 2 + 6; return [clamp(x, m, w - m), Math.min(y, h - barra - 18)]; };
-  const por = (o, ver) => { v.copy(o.pos).project(cam); const ok = ver && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; o.e.style.visibility = ok ? '' : 'hidden'; if (!ok) return; let p = [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; if (!o.id) p = preso(o, ...p); o.e.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; };
+  const por = (o, ver) => { v.copy(o.pos).project(cam); const ok = ver && v.z < 1 && Math.abs(v.x) < 1 && v.y > -1 && (1 - v.y) / 2 * h > 74; o.e.style.visibility = ok ? '' : 'hidden'; if (!ok) return; let p = [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; if (!o.id) p = preso(o, ...p); o.xy = p; o.e.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; };
   for (const o of numeros) por(o, aereo && !(modo === 'aereo' && o.id === lote?.id));
   for (const o of quadras) por(o, modo === 'geral' && !voo);
   for (const o of nomes) por(o, !voo && !viagem && (o.em ? lugar?.id === o.em : modo === 'geral'));
-  for (const o of medidas) por(o, comMedidas() && livre && !recinto && modo !== 'geral' && !(o.chao && modo !== 'chao') && !(o.pessoa && casa) && !(o.lado && casa && modo === 'chao'));
+  const postos = []; for (const o of cabe?.rot ?? []) { por(o, livre && modo !== 'geral'); if (o.e.style.visibility) continue; const m = o.larg / 2 + 3; let [x, y] = o.xy; while (postos.some(([a, b, c]) => Math.abs(a - x) < c + m && Math.abs(b - y) < 30)) y -= 4; postos.push([x, y, m]); o.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
+  for (const o of medidas) por(o, comMedidas() && livre && !recinto && modo !== 'geral' && !(o.chao && modo !== 'chao') && !(o.pessoa && casa) && !cabe && !(o.lado && casa && modo === 'chao'));
 }
 const nf = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
-function marcar() { // contorno luminoso, medidas e pessoa em escala no lote escolhido
-  if (selo) { cena.remove(selo); selo.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); } medidas.forEach((o) => o.e.remove()); medidas = [];
-  selo = new THREE.Group(); const pts = lote.poly.map(([x, y]) => new THREE.Vector3(X(x), 0, Z(y))), pos = [], uv = [];
-  pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; for (const [p, y] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) { pos.push(p.x, y * 1.1 + .03, p.z); uv.push(0, y); } });
+function paredeDeLuz(pts, alto, forca = 1) {
+  const pos = [], uv = [];
+  pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; for (const [p, y] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) { pos.push(p.x, y * alto + .03, p.z); uv.push(0, y); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  selo.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float y; void main(){y=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y; void main(){ gl_FragColor=vec4(1.,.93,.74, pow(1.-y,3.)*.26 + step(y,.05)*.5);}' })));
+  return new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float y; void main(){y=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying float y; void main(){ gl_FragColor=vec4(1.,.93,.74, pow(1.-y,3.)*${(.26 * forca).toFixed(3)} + step(y,${(.055 / alto).toFixed(4)})*.5${forca > 1 ? ' + step(.985,y)*.55 + .1' : ''});}` }));
+}
+function marcar() { // contorno luminoso, medidas e pessoa em escala no lote escolhido
+  if (selo) { cena.remove(selo); selo.geometry.dispose(); selo.material.dispose(); } medidas.forEach((o) => o.e.remove()); medidas = [];
+  selo = paredeDeLuz(lote.poly.map(([x, y]) => new THREE.Vector3(X(x), 0, Z(y))), 1.1);
   cena.add(selo);
   const U = new THREE.Vector3(-lote.dir.z, 0, lote.dir.x), em = (u, d, y) => lote.frente.clone().addScaledVector(U, u).addScaledVector(lote.dir, d).setY(y);
   medidas.push(rotulo('med', `${nf(lote.testada)} m de frente`, em(0, -1, .35)));
   const fundo = lote.lateral != null ? nf(lote.lateral) : `≈ ${Math.round(lote.area / lote.testada)}`; // sem lateral informada: área dividida pela testada
   medidas.push(rotulo('med', `${fundo} m de lateral`, em(lote.larg / 2, lote.fundo / 2, 1.3))); medidas.at(-1).lado = true; // de frente, cobriria a fachada
-  escala.position.copy(em(lote.larg * .24, 1.6, 0)); escala.rotation.y = lote.rot; escala.visible = comMedidas() && !casa;
+  escala.position.copy(em(retrato() ? -2.3 : lote.larg * .24, 1.6, 0)); escala.children[1].position.set(0, 0, 0).copy(new THREE.Vector3(retrato() ? 3.6 : -lote.larg * .3, 0, 4.6 - lote.fundo)); escala.rotation.y = lote.rot; escala.visible = comMedidas() && !casa;
   const p = rotulo('med pes', 'Pessoa de 1,75 m', escala.position.clone().setY(2.1)); p.pessoa = p.chao = true; medidas.push(p);
 }
 
@@ -305,10 +329,12 @@ const noLoteEm = (u, d, y) => lote.frente.clone().addScaledVector(new THREE.Vect
 let sombraEm = null; // a sombra nítida cobre 38 m em volta do lote; longe dele, acompanha a pessoa
 function centroSombra() { if (modo === 'geral') return new THREE.Vector3(); const p = modo === 'chao' ? (viagem ? cam.position : pe.pos) : null; if (p && (!lote || Math.hypot(p.x - lote.cx, p.z - lote.cz) > 34)) return new THREE.Vector3(p.x, 0, p.z); return new THREE.Vector3(lote.cx, 0, lote.cz); }
 let dia = null; // passeio do sol: do nascer ao pôr, na data real em que ele ilumina a fachada
-const claridade = (m, d) => { let a = 12, b = 12; while (sol([m, d, a]).el > 4) a -= .1; while (sol([m, d, b]).el > 4) b += .1; return { m, d, a, b }; };
+const claridade = (m, d) => { let a = 12, b = 12; while (sol([m, d, a]).el > 4) a -= .1; while (sol([m, d, b]).el > -8) b += .1; return { m, d, a, b }; };
 export function solDoDia() { if (dia) { pararDia(); sombra(); pintarCeu(); refletir(); return avisar(); } const c = claridade(...horario()[0]); dia = { ...c, h: c.a, t: 0, anda: true }; girar = false; clarear(); avisar(); }
-function pararDia() { if (dia) { dia = null; noite = noiteAlvo; } }
-const clarear = () => { noite = clamp(1 - (sol([dia.m, dia.d, dia.h]).el - 6) / 18, 0, 1); sombra(); pintarCeu(); };
+function pararDia() { if (dia) { dia = null; noite = noiteAlvo; azul = 0; } }
+let flores = []; // ipês: o brilho das flores some à noite
+let tom = 0; // o ambiente refletido acompanha a hora em degraus
+const clarear = () => { const { el } = sol([dia.m, dia.d, dia.h]), t = Math.round((clamp(1 - (el - 6) / 18, 0, 1) + clamp((2 - el) / 9, 0, 1)) * 5); noite = clamp(1 - (el - 6) / 18, 0, 1); azul = clamp((2 - el) / 9, 0, 1); sombra(); pintarCeu(); if (t !== tom) { tom = t; refletir(); } };
 function passarDia(dt) { if (!dia.anda) return; dia.t = Math.min(1, dia.t + dt / 18); const antes = dia.h; dia.h = dia.a + (dia.b - dia.a) * (parado ? Math.floor(dia.t * 6) / 6 : dia.t); if (dia.t >= 1) { dia.anda = false; refletir(); } if (dia.h === antes) return;
   clarear(); if (Math.round(antes * 4) !== Math.round(dia.h * 4) || !dia.anda) avisar(); }
 /** Régua do sol: hora (e, se vier, a estação) escolhidas pela pessoa. */
@@ -316,7 +342,7 @@ export function porSol(h, mes = dia?.m) { if (!dia) return; if (mes !== dia.m) d
 function sombra() { // sol real do lugar, em data e hora nas quais ele bate na fachada do lote
   const [cedo, tarde] = horario(); if (dia) dirCeu.copy(paraSol([dia.m, dia.d, dia.h])); else dirCeu.copy(paraSol(cedo)).lerp(paraSol(tarde), noite).normalize();
   const c = centroSombra(), r = modo === 'geral' ? 140 : modo === 'aereo' ? 72 : 38; sombraEm = c;
-  luz.target.position.copy(c); luz.position.copy(c).addScaledVector(dirCeu, 160); Object.assign(luz.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); luz.shadow.camera.updateProjectionMatrix(); luz.shadow.normalBias = r > 100 ? .25 : .05; luz.shadow.needsUpdate = true;
+  luz.target.position.copy(c); luz.position.copy(c).addScaledVector(v.copy(dirCeu).setY(Math.max(.07, dirCeu.y)), 160); Object.assign(luz.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); luz.shadow.camera.updateProjectionMatrix(); luz.shadow.normalBias = r > 100 ? .25 : .05; luz.shadow.needsUpdate = true;
 }
 let longe = 360;
 function caber() { // afasta e centraliza até os quatro cantos ficarem entre o título e os botões
@@ -339,7 +365,7 @@ const recuar = () => pe.pos.copy(lote.frente).addScaledVector(lote.dir, -(retrat
 export function ir(id, novoModo = 'chao', dur = 2.4) {
   lugar = viagem = null;
   const mudou = id && id !== lote?.id, comCasa = mudou && casa; // a casa escolhida vai junto para o outro lote
-  if (mudou) { pararDia(); tirarCasa(true); lote = loteDe(id); if (habitada) povoar(); if (comCasa) erguer(1.7); marcar(); if (!comCasa) { semear(); podar(); } }
+  if (mudou) { const riscado = !!cabe; pararDia(); tirarCasa(true); lote = loteDe(id); if (riscado) riscar(true); if (habitada) povoar(); if (comCasa) erguer(1.7); marcar(); if (!comCasa) { semear(); podar(); } }
   const antes = recinto; recinto = casa && novoModo in casa.olhares ? novoModo : null; modo = recinto ? 'chao' : lote ? novoModo : 'geral'; girar = false; avisar(); enquadrar(); sombra(); pintarCeu(); if (mudou) refletir(); voar(dur); if (voo && (DENTRO.has(recinto) || DENTRO.has(antes))) voo.arco = 0; // entra e sai pela porta, não pelo telhado
 }
 export function irLugar(id) { const vidro = !parado && (id === 'salao' || lugar?.id === 'salao'); // entra e sai do salão pelo vidro da frente, sem atravessar parede
@@ -367,7 +393,7 @@ export const trocarModo = (m) => ir(lote?.id, m, 1.9);
 /** Voo baixo em frente ao lote, com a rua e o céu na vista. */
 export function rasante() { ir(lote.id, 'aereo'); orb.az = -rad(lote.norte) - rad(32); orb.el = rad(17); orb.dist *= 1.08; voar(3.4); }
 export function vizinho(d) { const i = lotes.indexOf(lote); ir(lotes[(i + d + lotes.length) % lotes.length].id, modo === 'geral' ? 'chao' : recinto ?? modo); }
-const erguer = (ritmo) => { casa = criarCasa(modelo, lote.larg, lote.calcada, folha, parado); casa.ritmo = ritmo; casa.grupo.position.copy(lote.frente); casa.grupo.rotation.y = lote.rot; cena.add(casa.grupo); espelhar(); casa.luzes(noite); escala.visible = false; podar(); semear(); };
+const erguer = (ritmo) => { riscar(false); casa = criarCasa(modelo, lote.larg, lote.calcada, folha, parado); casa.ritmo = ritmo; casa.grupo.position.copy(lote.frente); casa.grupo.rotation.y = lote.rot; cena.add(casa.grupo); espelhar(); casa.luzes(noite); escala.visible = false; podar(); semear(); };
 export function subirCasa() {
   if (!lote) return; tirarCasa(true); recinto = null; medidasSim = null; erguer(1);
   if (modo === 'chao') { enquadrar(); voar(1.6); } else { if (modo === 'geral') { modo = 'aereo'; enquadrar(); voar(1.8); } girar = !parado; } sombra(); avisar();
@@ -379,7 +405,7 @@ export function trocarModelo(id) {
 export function tirarCasa(quieto) { if (!casa) return; cena.remove(casa.grupo); casa.descartar(); casa = null; girar = false; if (!quieto) { if (recinto) { recinto = null; enquadrar(); voar(1.6); } medidasSim = null; escala.visible = true; podar(); semear(); luz.shadow.needsUpdate = true; avisar(); } }
 export function alternarMedidas() { medidasSim = !comMedidas(); escala.visible = comMedidas() && !casa && !!lote; luz.shadow.needsUpdate = true; avisar(); }
 export function alternarHora() { pararDia(); noiteAlvo = noiteAlvo ? 0 : 1; if (parado) { noite = noiteAlvo; sombra(); pintarCeu(); refletir(); } avisar(); }
-export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, habitada, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
+export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, cabe: cabe?.sobra ?? null, habitada, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
 /** Foto do que está na tela, em até 2.000 px. */
 export function fotografar() { const r = R.getPixelRatio(), c = document.createElement('canvas'); R.setPixelRatio(clamp(2000 / Math.max(host.clientWidth, host.clientHeight), r, 3)); R.render(cena, cam); c.width = R.domElement.width; c.height = R.domElement.height; c.getContext('2d').drawImage(R.domElement, 0, 0); R.setPixelRatio(r); R.render(cena, cam); return c; }
 export function vista() { const [x, y] = paraMapa(cam.position.x, cam.position.z); cam.getWorldDirection(v); return { x, y, rumo: Math.atan2(v.x, -v.z) * 180 / Math.PI }; }
@@ -395,7 +421,7 @@ function quadroNovo(t) {
   muroSul.visible = !(casa && modo === 'chao' && cam.position.z > Z(1398)); // no celular, a casa inteira só cabe vista de trás do muro: ele some
   if (casa && !casa.pronta()) { casa.avancar(dt * (casa.ritmo ?? 1)); luz.shadow.needsUpdate = true; if (casa.pronta()) avisar(); }
   if (habitada && onda < DURA + ATRASO * lotes.length) { onda += dt; assentar(); } if (predios.quadro(dt, cam.position, modo === 'chao', viagem ? 26 : 11)) luz.shadow.needsUpdate = true;
-  const dentro = DENTRO.has(recinto) || lugar?.id === 'salao' ? 1 : 0; if (olho !== dentro) { olho = parado ? dentro : clamp(olho + Math.sign(dentro - olho) * dt * .8, 0, 1); expor(); }
+  const dentro = DENTRO.has(recinto) || lugar?.id === 'salao' ? 1 : 0; if (olho !== dentro) { olho = parado ? dentro : clamp(olho + Math.sign(dentro - olho) * dt * .8, 0, 1); } expor();
   if (dia) passarDia(dt); else if (noite !== noiteAlvo) { noite = clamp(noite + Math.sign(noiteAlvo - noite) * dt / 1.6, 0, 1); sombra(); pintarCeu(); if (noite === noiteAlvo) refletir(); }
   cena.fog.near = 110 + cam.position.y * 1.1; cena.fog.far = cena.fog.near + 720; // do alto, a névoa recua com a câmera
   ceu.position.copy(cam.position); R.render(cena, cam); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);

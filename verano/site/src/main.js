@@ -173,7 +173,7 @@ function rotularVivo() {
   const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && s.modo !== 'geral' && !s.lugar;
   $('#vivo-nome').textContent = noLote ? `Lote ${l.lote} · Quadra ${l.quadra}` : s.lugar ?? 'Condomínio Verano';
   $('#vivo-dados').textContent = s.lugar ? 'Área comum do condomínio' : noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente · ${l.status.toLowerCase()}` : `${C.lotes.filter((x) => x.status === 'Disponível').length} lotes disponíveis. Toque em um.`;
-  $('#vivo-dica').textContent = s.viagem ? 'Toque para ir direto ao lote.' : tocou || s.voando || s.modo === 'geral' ? '' : s.modo !== 'chao' ? 'Arraste para girar em volta do lote.' : s.casa && !s.recinto && !s.lugar ? 'Toque na casa para entrar.' : celularMapa.matches ? 'Arraste para olhar. Toque no chão para andar.' : 'Arraste para olhar em volta. Toque no chão para caminhar.';
+  $('#vivo-dica').textContent = s.viagem ? 'Toque para ir direto ao lote.' : s.cabe && noLote ? `Em tamanho real, só para dar a medida. Ainda sobram uns ${s.cabe} m².` : tocou || s.voando || s.modo === 'geral' ? '' : s.modo !== 'chao' ? 'Arraste para girar em volta do lote.' : s.casa && !s.recinto && !s.lugar ? 'Toque na casa para entrar.' : celularMapa.matches ? 'Arraste para olhar. Toque no chão para andar.' : 'Arraste para olhar em volta. Toque no chão para caminhar.';
   const comCasa = !!(noLote && s.casa), nome = $(`#vivo-modelos [data-modelo=${s.modelo}]`).textContent;
   $('#vivo-casa').hidden = $('#vivo-lotes').hidden = !noLote; $('#vivo-casa').textContent = s.casa ? `Casa: ${nome}` : 'Subir uma casa (4 modelos)'; $('#vivo-casa').classList.toggle('de-pe', comCasa); $('.vivo-barra').classList.toggle('com-casa', comCasa); if (!comCasa) painel(null, 'casa');
   for (const b of document.querySelectorAll('#vivo-modelos button')) b.setAttribute('aria-pressed', b.dataset.modelo === s.modelo);
@@ -181,11 +181,11 @@ function rotularVivo() {
   for (const b of document.querySelectorAll('#vivo-lugares button')) b.setAttribute('aria-pressed', b.dataset.lugar === s.lugarId); $('#vivo-lugares').hidden = !s.lugar;
   telaVivo.classList.toggle('em-viagem', s.viagem); $('#mini').hidden = s.modo === 'geral'; // na vista geral os números já estão nos próprios lotes
   $('#vivo-chegar').hidden = $('#vivo-enviar').hidden = !noLote; $('#vivo-chegar').textContent = s.casa ? 'Chegar em casa' : 'Chegar pela portaria';
-  $('#vivo-medidas').hidden = !noLote || !!s.recinto; $('#vivo-medidas').setAttribute('aria-pressed', s.medidas); $('#vivo-hora').setAttribute('aria-pressed', s.tarde); $('#vivo-hora').hidden = !!s.dia;
+  $('#vivo-cabe').hidden = !noLote || s.casa; $('#vivo-cabe').setAttribute('aria-pressed', !!s.cabe); $('#vivo-medidas').hidden = !noLote || !!s.recinto; $('#vivo-medidas').setAttribute('aria-pressed', s.medidas); $('#vivo-hora').setAttribute('aria-pressed', s.tarde); $('#vivo-hora').hidden = !!s.dia;
   if (s.dia) { const r = $('#sol-barra'); painel('sol'); r.min = Math.ceil(s.dia.a * 4) / 4; r.max = Math.floor(s.dia.b * 4) / 4; r.value = s.dia.h; $('#sol-hora').textContent = s.sol; for (const b of document.querySelectorAll('#sol-epoca button')) b.setAttribute('aria-pressed', +b.dataset.mes === s.dia.mes); } else painel(null, 'sol');
   marcarEndereco(nomeDaCena(s));
   $('#vivo-sol').textContent = s.dia ? '' : noLote && !s.recinto ? `Sol de ${s.sol}, quando ilumina a fachada.` : `Sol de ${s.sol}.`;
-  const rua = $('#vivo-rua'), [onde, antes] = s.modo === 'geral' ? ['.vivo-barra', '#vivo-hora'] : ['#painel-mais', '#vivo-chegar']; if (rua.parentElement !== $(onde)) $(onde).insertBefore(rua, $(antes)); // na vista geral fica à mão, na barra
+  const rua = $('#vivo-rua'), [onde, antes] = s.modo === 'geral' ? ['.vivo-barra', '#vivo-hora'] : comCasa ? ['#painel-casa', '#vivo-tirar'] : ['#painel-mais', '#vivo-chegar']; if (rua.parentElement !== $(onde)) $(onde).insertBefore(rua, $(antes)); // à mão na vista geral e junto dos modelos de casa
   rua.setAttribute('aria-pressed', s.habitada); $('#vivo-casas').textContent = s.habitada ? 'As casas vizinhas são só para imaginar a rua pronta. ' : '';
   mini.lote(noLote ? s.lote : null);
 }
@@ -317,7 +317,7 @@ $('#vivo-lugares').addEventListener('click', (e) => { const l = e.target.closest
 $('#vivo-modelos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modelo; if (m && m !== vivo.estado().modelo) vivo.trocarModelo(m); });
 $('#vivo-casa').addEventListener('click', () => { if (vivo.estado().casa) return painel($('#painel-casa').hidden ? 'casa' : null); vivo.subirCasa(); painel('casa'); }); $('#vivo-tirar').addEventListener('click', () => { vivo.tirarCasa(); $('#vivo-casa').focus({ preventScroll: true }); });
 $('#vivo-hora').addEventListener('click', () => vivo.alternarHora()); $('#vivo-mais').addEventListener('click', () => { if (vivo.estado().dia) vivo.solDoDia(); painel($('#painel-mais').hidden ? 'mais' : null); });
-$('#vivo-medidas').addEventListener('click', () => vivo.alternarMedidas()); $('#vivo-dia').addEventListener('click', () => vivo.solDoDia()); $('#sol-fim').addEventListener('click', () => vivo.solDoDia());
+$('#vivo-cabe').addEventListener('click', () => vivo.alternarCabe()); $('#vivo-medidas').addEventListener('click', () => vivo.alternarMedidas()); $('#vivo-dia').addEventListener('click', () => vivo.solDoDia()); $('#sol-fim').addEventListener('click', () => vivo.solDoDia());
 $('#sol-barra').addEventListener('input', (e) => vivo.porSol(+e.target.value)); $('#sol-epoca').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) vivo.porSol(vivo.estado().dia.h, +b.dataset.mes); });
 $('#vivo-foto').addEventListener('click', guardarImagem); $('#vivo-comparar').addEventListener('click', comparar); $('#vivo-rua').addEventListener('click', () => vivo.alternarVizinhas()); $('#vivo-enviar').addEventListener('click', () => enviarLote(vivo.estado().lote)); $('#vivo-fontes').addEventListener('click', () => $('#fontes').showModal());
 $('.vivo-base').addEventListener('click', () => mini.ampliar(false)); $('#painel-mais').addEventListener('click', (e) => { if (!e.target.closest('#vivo-medidas')) painel(null, 'mais'); });
