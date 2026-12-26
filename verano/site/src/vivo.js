@@ -427,7 +427,7 @@ export function alternarHora() { pararDia(); noiteAlvo = noiteAlvo ? 0 : 1; if (
 export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, familia: casa ? familia : '', suite: !!casa?.olhares.suite, cabe: cabe?.sobra ?? null, habitada, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
 /** Foto do que está na tela, em até 2.000 px. */
 export function fotografar() { const r = R.getPixelRatio(), c = document.createElement('canvas'); R.setPixelRatio(clamp(2000 / Math.max(host.clientWidth, host.clientHeight), r, 3)); R.render(cena, cam); c.width = R.domElement.width; c.height = R.domElement.height; c.getContext('2d').drawImage(R.domElement, 0, 0); R.setPixelRatio(r); R.render(cena, cam); return c; }
-export function vista() { const [x, y] = paraMapa(cam.position.x, cam.position.z); cam.getWorldDirection(v); return { x, y, rumo: Math.atan2(v.x, -v.z) * 180 / Math.PI, escuro: noite * .3 + azul * .7 }; }
+export function vista() { const [x, y] = paraMapa(cam.position.x, cam.position.z); cam.getWorldDirection(v); return { x, y, rumo: Math.atan2(v.x, -v.z) * 180 / Math.PI, escuro: noite * .3 + azul * .7, alto: cam.position.y }; }
 
 function quadroNovo(t) {
   if (!rodando) return; const dt = Math.min(.5, (t - tAnt) / 1000 || .016); medir(t - tAnt); tAnt = t;

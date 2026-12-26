@@ -1,3 +1,4 @@
+import { montarSom } from './som.js';
 import { CONFIG as C } from './config.js';
 import { criarMapa } from './mapa.js';
 import { criarMinimapa } from './minimapa.js';
@@ -267,7 +268,7 @@ async function abrirVivo(e, id = null, historico = true) {
   try {
     vivo ??= await import('./vivo.js');
     telaVivo.style.visibility = 'hidden'; telaVivo.hidden = false;
-    const partir = await vivo.abrir($('#vivo-canvas'), id, { aoMudar: rotularVivo, aCadaQuadro: () => { const v = vivo.vista(); mini.aqui(v.x, v.y, v.rumo); mini.luz(v.escuro); } });
+    const partir = await vivo.abrir($('#vivo-canvas'), id, { aoMudar: rotularVivo, aCadaQuadro: () => { const v = vivo.vista(); mini.aqui(v.x, v.y, v.rumo); mini.luz(v.escuro); ouvir(v); } });
     await veu(true);
     if (!$('#tela-tour').hidden) { pano?.fechar(); atual = null; $('#tela-tour').hidden = true; document.body.classList.remove('em-tour'); }
     telaVivo.style.visibility = ''; $('#tela-mapa').inert = true; $('.topo').inert = true;
@@ -309,11 +310,11 @@ $('#filme-parar').addEventListener('click', () => { pararFilme(); $('#vivo-canva
 async function ver360() {
   const { lugarId } = vivo.estado(); if (!naTela) marcarEndereco('mapa'); // aberto por link: o “voltar” leva ao mapa, não de novo ao 3D
   await abrirVisita(null, Object.keys(NO_3D).find((k) => NO_3D[k] === lugarId)); if ($('#tela-tour').hidden) return;
-  vivo.fechar(); telaVivo.hidden = true; painel(null); mini.ampliar(false); $('.topo').inert = false;
+  vivo.fechar(); calar(); telaVivo.hidden = true; painel(null); mini.ampliar(false); $('.topo').inert = false;
 }
 async function voltarDoVivo() {
   if (abrindo) return; pararFilme(); await veu(true);
-  const { lote } = vivo.estado(); vivo.fechar(); telaVivo.hidden = true; painel(null); sair(); $('#mini').hidden = true; mini.ampliar(false); $('#tela-mapa').inert = false; $('.topo').inert = false;
+  const { lote } = vivo.estado(); vivo.fechar(); calar(); telaVivo.hidden = true; painel(null); sair(); $('#mini').hidden = true; mini.ampliar(false); $('#tela-mapa').inert = false; $('.topo').inert = false;
   mapa.restaurarEstado({ vb: (salvo ?? mapa.estado()).vb, ativo: lote ?? salvo?.ativo ?? null }); // a ficha do último lote visitado fica aberta
   if (lote) requestAnimationFrame(() => requestAnimationFrame(() => mapa.mostrarAtivo())); // o lote visitado fica à vista, mesmo com a ficha aberta
   (focoVivo && document.contains(focoVivo) && !focoVivo.hidden ? focoVivo : $('#svg')).focus();
@@ -335,6 +336,20 @@ for (const g of ['#vivo-lugares', '#vivo-cantos']) $(g).addEventListener('click'
 $('#vivo-modelos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modelo; if (m && m !== vivo.estado().modelo) vivo.trocarModelo(m); });
 $('#vivo-casa').addEventListener('click', () => { if (vivo.estado().casa) return painel($('#painel-casa').hidden ? 'casa' : null); vivo.subirCasa(); painel('casa'); }); $('#vivo-tirar').addEventListener('click', () => { vivo.tirarCasa(); $('#vivo-casa').focus({ preventScroll: true }); });
 $('#vivo-hora').addEventListener('click', () => vivo.alternarHora()); $('#vivo-mais').addEventListener('click', () => { if (vivo.estado().dia) vivo.solDoDia(); painel($('#painel-mais').hidden ? 'mais' : null); });
+// Som ambiente: só toca depois do toque da pessoa, e para quando ela sai do 3D ou troca de aba.
+let audio = null, som = null, comSom = false, somT = 0;
+const calar = () => { if (audio?.state === 'running') audio.suspend(); };
+function ouvir(v) {
+  if (!comSom || document.hidden) return; if (audio.state === 'suspended') audio.resume(); const agora = performance.now(); if (agora - somT < 250) return; somT = agora;
+  const s = vivo.estado(); som.cena({ alto: s.suite && s.recinto === 'suite' ? 1.6 : v.alto, escuro: v.escuro, dentro: ['sala', 'suite'].includes(s.recinto) || s.lugarId === 'salao', agua: s.recinto === 'quintal' ? 1 : s.recinto === 'jantar' ? .5 : 0, fogo: s.lugarId === 'fogo' ? 1 : 0 }); som.quadro();
+}
+function trocarSom() {
+  try { if (!som) { audio = new AudioContext(); som = montarSom(audio); } } catch (err) { console.warn('Som não abriu:', err); toast('Este navegador não deixou tocar o som.'); return; }
+  comSom = !comSom; if (comSom) audio.resume(); som.volume(comSom ? .8 : 0, .5); if (!comSom) setTimeout(() => { if (!comSom) calar(); }, 2500);
+  const b = $('#vivo-som'); b.textContent = comSom ? 'Desligar o som' : 'Ligar o som'; b.setAttribute('aria-pressed', comSom); toast(comSom ? 'Som ligado.' : 'Som desligado.');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) calar(); });
+$('#vivo-som').addEventListener('click', trocarSom);
 $('#vivo-cabe').addEventListener('click', () => vivo.alternarCabe()); $('#vivo-medidas').addEventListener('click', () => vivo.alternarMedidas()); $('#vivo-dia').addEventListener('click', () => vivo.solDoDia()); $('#sol-fim').addEventListener('click', () => vivo.solDoDia());
 $('#sol-barra').addEventListener('input', (e) => vivo.porSol(+e.target.value)); $('#sol-epoca').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) vivo.porSol(vivo.estado().dia.h, +b.dataset.mes); });
 $('#vivo-foto').addEventListener('click', guardarImagem); $('#vivo-comparar').addEventListener('click', comparar); $('#vivo-rua').addEventListener('click', () => vivo.alternarVizinhas()); $('#vivo-enviar').addEventListener('click', () => enviarLote(vivo.estado().lote)); $('#vivo-fontes').addEventListener('click', () => $('#fontes').showModal());
