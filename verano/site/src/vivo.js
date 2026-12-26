@@ -394,7 +394,7 @@ export function ir(id, novoModo = 'chao', dur = 2.4) {
 export function irLugar(id) { const vidro = !parado && (id === 'salao' || lugar?.id === 'salao'); // entra e sai do salão pelo vidro da frente, sem atravessar parede
   if (vidro) { cam.position.set(X(200), OLHO, Z(1040)); cam.lookAt(X(id === 'salao' ? 120 : 222), OLHO, Z(id === 'salao' ? 1090 : 800)); }
   pararDia(); viagem = recinto = null; lugar = LUGARES.find((l) => l.id === id); modo = 'chao'; girar = false; avisar(); enquadrar(); sombra(); pintarCeu(); voar(2.6); if (vidro && voo) voo.arco = 0; }
-/** Chegada: da rua, pela portaria (o portão abre), pela mão direita das ruas internas, até a frente do lote. */
+/** Chegada: da rua, pela portaria (o portão abre), pela mão direita das ruas internas, até a frente do lote. Com a casa de pé, o dia termina no caminho e ela espera acesa. */
 export function chegar() {
   if (viagem) return pular(); if (!lote) return; pararDia(); lugar = recinto = null; modo = 'chao'; girar = false; enquadrar(); if (parado) { voar(0); sombra(); return; }
   const [ex, ey] = paraMapa(pe.pos.x, pe.pos.z), porCima = lote.quadra === 1 || (lote.quadra === 3 && lote.norte === 180) || (lote.quadra === 2 && ey < 900), pts = [[214, 1652], [250, 1592], [258, 1500], [257, 1376], [262, 1300], [300, 1266], [360, 1262]];
@@ -403,14 +403,15 @@ export function chegar() {
   const falta = (p) => Math.hypot(p[0] - ex, p[1] - ey); let fim = rota.length; rota.forEach((p, i) => { if (falta(p) < falta(rota[Math.min(fim, rota.length - 1)]) || i === 0) fim = i; }); while (fim > 0 && falta(rota[fim]) < (retorno ? 40 : 90)) fim--;
   const antes = rota.slice(0, fim + 1); if (!retorno && fim + 1 < rota.length) { const [a, b] = [rota[fim], rota[fim + 1]], t = clamp(((ex - a[0]) * (b[0] - a[0]) + (ey - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), 0, 1), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (t > .3 && falta(q) < 80) { const d = Math.hypot(q[0] - a[0], q[1] - a[1]), k = Math.max(0, d - 80) / d; if (k > .2) antes.push([a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k]); } }
   const curva = new THREE.CatmullRomCurve3([...pts, ...antes, [ex, ey]].map(([x, y]) => new THREE.Vector3(X(x), 1.45, Z(y))), false, 'centripetal'); curva.arcLengthDivisions = 400; const L = curva.getLength();
-  voo = null; viagem = { curva, L, t: 0, dur: clamp(L / 10.5, 13, 30), para: poseAtual() }; cam.position.copy(curva.getPointAt(0)); cam.fov = viagem.para.fov; sombra(); avisar();
+  voo = null; viagem = { curva, L, t: 0, dur: clamp(L / 10.5, 13, 30), para: poseAtual() }; if (casa) { dia = { ...claridade(...horario()[0]), t: 0, h: 0 }; escurecer(0); } cam.position.copy(curva.getPointAt(0)); cam.fov = viagem.para.fov; sombra(); avisar();
 }
-function pular() { viagem = null; enquadrar(); sombra(); voar(1.6); }
+const escurecer = (k) => { const h = dia.b - .1 - 1.3 * (1 - k); if (Math.abs(h - dia.h) > .012) porSol(h); };
+function pular() { if (dia) escurecer(1); viagem = null; enquadrar(); sombra(); voar(1.6); }
 const marcha = (t) => { const a = .1, b = .2, v = 1 / (1 - a / 2 - b / 2); return t < a ? v * t * t / (2 * a) : t < 1 - b ? v * (t - a / 2) : 1 - v * (1 - t) ** 2 / (2 * b); }; // arranca, anda firme e encosta
 function rodar(dt) {
   const j = viagem; j.t = Math.min(1, j.t + dt / j.dur); const e = marcha(j.t), a = j.curva.getPointAt(e), b = j.curva.getPointAt(Math.min(1, e + 11 / j.L)), c = j.curva.getPointAt(Math.min(1, e + 5 / j.L)), k = clamp((e * j.L - (j.L - 15)) / 15, 0, 1), s = k * k * (3 - 2 * k);
   cam.position.copy(a); if (b.distanceToSquared(a) > .5) { b.add(c).multiplyScalar(.5); b.y = a.y + (1 - clamp(j.t * 5, 0, 1)) * .25; j.q = olhar(a, b); } virar(j.q, j.para.q, s); cam.position.y += (j.para.pos.y - 1.45) * s; cam.fov = j.para.fov;
-  if (sombraEm.distanceTo(cam.position) > 13) sombra(); if (j.t >= 1) { viagem = null; sombra(); avisar(); }
+  if (dia) escurecer(clamp(j.t / .85, 0, 1)); if (sombraEm.distanceTo(cam.position) > 13) sombra(); if (j.t >= 1) { viagem = null; sombra(); avisar(); }
 }
 export const trocarModo = (m) => ir(lote?.id, m, 1.9);
 /** Voo baixo em frente ao lote, com a rua e o céu na vista. */
