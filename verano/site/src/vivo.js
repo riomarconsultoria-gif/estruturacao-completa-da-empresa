@@ -495,7 +495,7 @@ function quadroNovo(t) {
   else { if (girar) orb.az += dt * .16; derivaV += (deriva - derivaV) * Math.min(1, dt * 1.5); if (Math.abs(derivaV) > .01) { if (modo === 'chao') pe.yaw -= rad(derivaV) * dt; else orb.az += rad(derivaV) * dt; } if (pivo && casa) contornar(dt); const p = poseAtual(); cam.position.copy(p.pos); cam.quaternion.copy(p.q); cam.fov = p.fov; }
   if (selo) { selo.visible = comMedidas() && !recinto; alto.visible = (selo.visible || (!!casa && !(habitada && modo === 'aereo'))) && modo !== 'chao'; alto.children[0].visible = !casa; } if (!parado) { casa?.quadro(dt, cam.position); vento.value += dt; }
   cam.near = clamp(cam.position.y * .06, .1, 6); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (grama) grama.visible = modo === 'chao'; // do alto, a imagem do chão basta
-  muroSul.position.z = casa && modo === 'chao' ? Math.max(0, cam.position.z + 4 - Z(1407)) : 0; // no celular, a casa inteira só cabe vista de trás do gradil: ele recua com a pessoa
+  muroSul.position.z = casa && modo === 'chao' && !viagem && !lugar ? Math.max(0, cam.position.z + 4 - Z(1407)) : 0; // no celular, a casa inteira só cabe vista de trás do gradil: ele recua com a pessoa
   if (acendendo) { acesa = Math.min(1, acesa + dt / 3.6); casa?.luzes(noite, azul, acesa); if (acesa === 1) { acendendo = false; avisar(); } }
   if (casa && !casa.pronta()) { casa.avancar(dt * (casa.ritmo ?? 1)); luz.shadow.needsUpdate = true; if (casa.pronta()) avisar(); }
   if (habitada && onda < DURA + ATRASO * lotes.length) { onda += dt; assentar(); } if (predios.quadro(dt, cam.position, modo === 'chao', viagem ? 26 : 11)) luz.shadow.needsUpdate = true;
