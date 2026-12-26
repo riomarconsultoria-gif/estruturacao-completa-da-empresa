@@ -73,7 +73,7 @@ const cubo = (x0, x1, y0, y1, z0, z1, r = 0) => { const w = x1 - x0, h = y1 - y0
 const METRO = new Set(['piso', 'mad', 'deck', 'agua', 'forro', 'assoalho', 'pedra', 'conc', 'telha', 'cobogo', 'ripado', 'madE', 'corten']); // texturas em escala real; as outras esticam na peça
 
 // ---------- os modelos ----------
-const sobrado = { suite: [-1.9, 14.4, 226, -7, 216, 3.56], jantar: [1.3, 14.3, 49, -10, 60], fundo: [22, 29], sala: [1.2, 8.8, 27, -5, 46], area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8, 7.8, .3, 3.5, 5.4, 19.5], [-7.8, 4.5, 3.5, 6.9, 5, 15.2]], quente: [[3, 2.5, 10.5], [-3, 5.8, 9.5], [-4.4, 2.6, 8]], montar({ caixa, moita, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
+const sobrado = { suite: [-2.08, 14.4, 226, -7, 216, 3.56], jantar: [1.3, 14.3, 49, -10, 60], fundo: [22, 29], sala: [1.2, 8.8, 27, -5, 46], area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8, 7.8, .3, 3.5, 5.4, 19.5], [-7.8, 4.5, 3.5, 6.9, 5, 15.2]], quente: [[3, 2.5, 10.5], [-3, 5.8, 9.5], [-4.4, 2.6, 8]], montar({ caixa, moita, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
   caixa(-7.5, 7.5, 0, .3, 5, 22, 'piso', .5);
   // térreo
   caixa(-7.5, -7.2, .3, 3.2, 6, 14, 'pedra', 1.1); caixa(-7.2, -1.6, .3, 3.2, 12.2, 12.4, 'mad', 1.4);
@@ -164,7 +164,7 @@ const chale = { suite: [.2, 13.6, 130, -8, 122, 3.2], jantar: [1.3, 14.2, 50, -1
   tv(12.2, 16.4, 2.94); varanda(-3.9, 16.75); fundos(20, 29.4, [], 0);
 } };
 
-const concreto = { suite: [-1.4, 13.2, 226, -7, 218, 3.6], jantar: [1.3, 14.2, 50, -10, 60], fundo: [21, 29.2], sala: [.7, 9.6, 27, -5, 46], area: [7.9, 4.2, 29.2], traco: [[-7.5, 7.5, .02, .3, 6, 21], [-7.9, 7.9, 3.2, 6.9, 4.2, 17.5]], quente: [[4, 2.5, 10.5], [-3, 5.6, 8.5], [-4.4, 2.6, 8], [4.5, 5.6, 8.5]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
+const concreto = { suite: [-1.58, 13.2, 226, -7, 218, 3.6], jantar: [1.3, 14.2, 50, -10, 60], fundo: [21, 29.2], sala: [.7, 9.6, 27, -5, 46], area: [7.9, 4.2, 29.2], traco: [[-7.5, 7.5, .02, .3, 6, 21], [-7.9, 7.9, 3.2, 6.9, 4.2, 17.5]], quente: [[4, 2.5, 10.5], [-3, 5.6, 8.5], [-4.4, 2.6, 8], [4.5, 5.6, 8.5]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
   caixa(-7.5, 7.5, 0, .3, 5.6, 21, 'piso', .5);
   // térreo recuado
   caixa(-7.5, -7.2, .3, 3.2, 6, 17, 'pedra', 1.1); painel(-7.2, -1.6, .3, 3.2, 12, 'ripado', 1.5); caixa(-7.2, -1.6, .3, 3.2, 12.3, 12.4, 'preto', 1.4); caixa(-1.6, -1.36, .02, 3.2, 3.4, 17, 'corten', 1.2);

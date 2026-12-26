@@ -150,7 +150,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3); border-top-color: var(--areia); animation: gira .8s linear infinite; }
 @keyframes gira { to { transform: rotate(360deg); } }
 .toast { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 30; padding: 10px 16px; border-radius: 4px; background: rgba(34, 31, 32, .92); color: #fff; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-.toast { width: max-content; max-width: calc(100vw - 32px); } .tela-vivo:not([hidden]) ~ .toast { bottom: 185px; } .toast.on { opacity: 1; }
+.toast { width: max-content; max-width: calc(100vw - 32px); } .tela-vivo:not([hidden]) ~ .toast { bottom: 185px; } @media (max-width: 700px) { .tela-vivo:not([hidden]) ~ .toast { bottom: 44%; } } /* acima da régua do sol e dos botões */ .toast.on { opacity: 1; }
 .veu { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 25; transition: opacity .22s; }
 .veu.on { opacity: 1; }
 
