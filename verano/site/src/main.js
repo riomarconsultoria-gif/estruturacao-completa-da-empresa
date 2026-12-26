@@ -176,7 +176,7 @@ function rotularVivo() {
   $('#vivo-modelos').hidden = !(l && s.casa); $('.vivo-barra').classList.toggle('com-casa', !!(l && s.casa)); for (const b of document.querySelectorAll('#vivo-modelos button')) b.setAttribute('aria-pressed', b.dataset.modelo === s.modelo);
   for (const b of document.querySelectorAll('#vivo-modos button')) { b.setAttribute('aria-pressed', b.dataset.modo === (s.recinto ?? s.modo)); } for (const m of ['sala', 'quintal']) $(`#vivo-modos [data-modo=${m}]`).hidden = !(l && s.casa); $('#vivo-modos').hidden = !l && !s.lugar; for (const m of ['chao', 'aereo']) $(`#vivo-modos [data-modo=${m}]`).hidden = !l; if (s.lugar) $('#vivo-modos [data-modo=chao]').setAttribute('aria-pressed', false); telaVivo.classList.toggle('em-viagem', s.viagem); $('#vivo-chegar').hidden = !l; $('#vivo-chegar').textContent = s.casa ? 'Chegar em casa' : 'Chegar pela portaria'; $('#mini').hidden = s.modo === 'geral'; // na vista geral os números já estão nos próprios lotes
   $('#vivo-medidas').hidden = !noLote || !!s.recinto; $('#vivo-medidas').setAttribute('aria-pressed', s.medidas); $('#vivo-hora').setAttribute('aria-pressed', s.tarde);
-  marcarEndereco(nomeDaCena(s)); $('#vivo-dia').setAttribute('aria-pressed', s.dia); $('#vivo-dia').textContent = s.dia ? 'Parar o sol' : 'Sol do dia'; $('.vivo-links').hidden = s.viagem;
+  marcarEndereco(nomeDaCena(s)); $('#vivo-dia').setAttribute('aria-pressed', s.dia); $('#vivo-dia').textContent = s.dia ? 'Parar o sol' : 'Sol do dia'; $('.vivo-links').hidden = s.viagem; const g = vivo.passagem(); $('#vivo-passagem').hidden = !g; if (g) $('#vivo-passagem').textContent = g.nome;
   $('#vivo-sol').textContent = noLote && !s.dia ? `Sol de ${s.sol}, quando ilumina a fachada.` : `Sol de ${s.sol}.`;
   mini.lote(noLote ? s.lote : null);
 }
@@ -238,7 +238,7 @@ $('#vivo-modos').addEventListener('click', (e) => { const m = e.target.closest('
 $('#vivo-modelos').addEventListener('click', (e) => { const m = e.target.closest('button')?.dataset.modelo; if (m && m !== vivo.estado().modelo) vivo.trocarModelo(m); });
 $('#vivo-casa').addEventListener('click', () => (vivo.estado().casa ? vivo.tirarCasa() : vivo.subirCasa()));
 $('#vivo-medidas').addEventListener('click', () => vivo.alternarMedidas()); $('#vivo-hora').addEventListener('click', () => vivo.alternarHora());
-$('#vivo-dia').addEventListener('click', () => vivo.solDoDia()); $('#vivo-foto').addEventListener('click', guardarImagem); $('#foto-fechar').addEventListener('click', () => $('#foto').close());
+$('#vivo-dia').addEventListener('click', () => vivo.solDoDia()); $('#vivo-foto').addEventListener('click', guardarImagem); $('#vivo-passagem').addEventListener('click', () => vivo.irLugar(vivo.passagem().para)); $('#foto-fechar').addEventListener('click', () => $('#foto').close());
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !telaVivo.hidden && !$('#foto').open) voltarDoVivo(); });
 
 // ---------- explorar o lazer: mapa → planta do Social Club → perspectiva ----------
