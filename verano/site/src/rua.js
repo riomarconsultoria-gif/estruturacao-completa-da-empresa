@@ -113,9 +113,9 @@ export function montarRua(cena, itens, { leve, juntar, macio }) {
   const repetir = (g, mat, lista, sombra) => { const o = new THREE.InstancedMesh(g, mat, lista.length); lista.forEach((x, i) => o.setMatrixAt(i, x)); o.receiveShadow = true; o.castShadow = sombra; o.frustumCulled = false; cena.add(o); return o; };
   const em = ([x, z, r], y = 0) => new THREE.Matrix4().compose(p.set(x, y, z), q.setFromAxisAngle(Y, r), s.set(1, 1, 1));
   // canteiro: terra escura rente à guia
-  const terra = new THREE.MeshStandardMaterial({ color: '#4b3626', roughness: 1, map: cor(tela(128, 128, (g, w, h) => { g.fillStyle = '#ccc'; g.fillRect(0, 0, w, h); grao(g, w, h, 2600, .5); })) }); terra.map.repeat.set(3, 1);
+  const terra = new THREE.MeshStandardMaterial({ roughness: 1, map: cor(tela(384, 128, (g, w, h) => { g.fillStyle = '#2f2118'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.save(); g.translate(al() * w, al() * h); g.rotate(al() * 6); g.fillStyle = ['#6d4a32', '#4a3122', '#85603f', '#3a261a', '#5c4030', '#9a7550', '#5f6b34'][Math.floor(al() ** 1.3 * 7)]; g.fillRect(-4, -1.5, 5 + al() * 6, 2 + al() * 2.6); g.restore(); } })) }); // cobertura de casca de pinus
   repetir(new THREE.BoxGeometry(3.3, .05, 1.1), terra, itens.canteiros.map((c) => em(c, .012)), false);
-  const tufos = []; for (const [x, z, r] of itens.canteiros) for (let i = 0; i < 9; i++) { const u = -1.4 + i * .35 + (al() - .5) * .16, v = (i % 2 ? .24 : -.24) + (al() - .5) * .2, e = .8 + al() * .5; if (Math.hypot(u, v) < .22) continue;
+  const tufos = []; for (const [x, z, r] of itens.canteiros) for (let i = 0; i < (leve ? 10 : 17); i++) { const u = (al() * 2 - 1) * 1.45, v = (al() * 2 - 1) * .36, e = .5 + al() ** 1.6 * .85; if (Math.hypot(u, v) < .3) continue;
     tufos.push(m.clone().compose(p.set(x + Math.cos(r) * u + Math.sin(r) * v, .03, z - Math.sin(r) * u + Math.cos(r) * v), q.setFromAxisAngle(Y, al() * 6), s.set(e, e, e))); }
   repetir(touceira(leve ? 26 : 48), macio(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9 })), tufos, !leve);
   // poste (referência 06): haste quadrada grafite, base aparafusada, braço curto e luminária LED; z local + = rua

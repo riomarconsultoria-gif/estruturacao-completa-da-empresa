@@ -23,7 +23,8 @@ const ARV = [[420, 72], [540, 26], [588, 68], [717, 53], [821, 94], [1048, 224],
   [538, 577], [1010, 682], [1035, 824], [1237, 670], [1522, 648], [1614, 577], [1638, 650], [1002, 942], [926, 1002], [1118, 1067], [1207, 1018], [1333, 979], [1194, 1236], [886, 1247], [682, 1205], [1449, 1150], [1845, 1052], [1873, 1233],
   [232, 730], [300, 735], [80, 805], [134, 1236], [230, 1020], [880, 1469], [1430, 1475], [2210, 1478], [2420, 1455],
   [22, 50, 'ipe'], [22, 303, 'ipe'], [22, 460, 'ipe'], [22, 568, 'ipe'], [22, 715, 'ipe'], [282, 888, 'ipe'], [232, 940, 'ipe'], [311, 955, 'ipe'],
-  [560, 1555, 'palma'], [612, 1555, 'palma'], [730, 1555, 'palma'], [800, 1553, 'palma'], [840, 1555, 'palma'], [1384, 1500, 'palma'], [1762, 1545, 'palma'], [2072, 1502, 'palma'], [2478, 1550, 'palma']];
+  [560, 1555, 'palma'], [612, 1555, 'palma'], [730, 1555, 'palma'], [800, 1553, 'palma'], [840, 1555, 'palma'], [1384, 1500, 'palma'], [1762, 1545, 'palma'], [2072, 1502, 'palma'], [2478, 1550, 'palma'],
+  [165, 1213, 'leque'], [221, 1173, 'leque'], [296, 1169, 'leque']]; // palmeiras azuladas da ilha em frente ao clube
 
 const lotes = C.lotes.map((l) => {
   const xs = l.poly.map((p) => p[0]), ys = l.poly.map((p) => p[1]);
@@ -60,7 +61,7 @@ function fazerCeu() {
       void main(){ vec3 n=normalize(v); float y=max(n.y,0.); float h=pow(y,.55); vec3 c=h<.5?mix(hor,med,h*2.):mix(med,zen,h*2.-1.);
       vec2 q=n.xz/(n.y+.18)*1.6; float nu=ru(q)*.5+ru(q*2.3+4.)*.3+ru(q*5.1)*.2; c=mix(c,mix(hor,vec3(1.),.7),smoothstep(.52,.85,nu)*smoothstep(.02,.3,n.y)*.55);
       float s=max(dot(n,normalize(d)),0.); c+=sol*(pow(s,900.)*.9+pow(s,24.)*.16);
-      if(n.y<0.) c=hor; if(linear>.5){ c=pow(c,vec3(2.2)); c=mix(vec3(dot(c,vec3(.33))),c,.45)*1.35; if(n.y<0.) c=vec3(.3,.29,.2); c+=sol*pow(s,300.)*12.; } gl_FragColor=vec4(c,1.);}` });
+      if(n.y<0.) c=hor; if(linear>.5){ c=pow(c,vec3(2.2)); c=mix(vec3(dot(c,vec3(.33))),c,.45)*1.35; c=mix(vec3(.3,.29,.2),c,smoothstep(-.16,.12,n.y)); c+=sol*pow(s,300.)*12.; } gl_FragColor=vec4(c,1.);}` });
   return new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), mat);
 }
 let pm, amb, barra = 0;
@@ -126,6 +127,18 @@ function palma() {
     g.computeVertexNormals(); l.push(g.rotateY(i * 2.4).translate(0, 5.4, 0)); }
   return juntar(l);
 }
+const pluma = () => { // folha de palmeira: talo e folíolos dos dois lados, apontando para a ponta
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512; const g = c.getContext('2d'); g.lineCap = 'round';
+  for (let i = 0; i < 34; i++) for (const f of [-1, 1]) { const y = 34 + i * 13.4 + (f > 0 ? 6 : 0), t = 170 + (i * 53) % 70; g.fillStyle = `rgb(${t},${t},${t * .92})`; g.beginPath(); g.moveTo(64, y - 4); g.quadraticCurveTo(64 + f * 34, y + 2, 64 + f * 63, y + 30); g.quadraticCurveTo(64 + f * 30, y + 14, 64, y + 5); g.fill(); }
+  g.strokeStyle = '#c9c48f'; g.lineWidth = 5; g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 505); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+function leque() { // palmeira azulada da planta: folhas em leque, pregueadas, com cabo
+  const pos = [], N = 20, tri = (...p) => p.forEach((q) => pos.push(q.x, q.y, q.z)), base = new THREE.Vector3(0, 1.75, 0), m = new THREE.Matrix4(), v = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(m);
+  for (let i = 0; i < 15; i++) { const giro = i * 2.4, sobe = 1.15 - i * .085, cabo = .75 + (i % 3) * .14, R = .92 + (i % 4) * .07; m.makeRotationFromEuler(new THREE.Euler(-sobe, giro, 0, 'YXZ')).setPosition(base);
+    tri(v(-.028, 0, 0), v(.028, 0, 0), v(0, 0, cabo + .12)); // cabo; a folha abre na ponta dele e cai um pouco
+    for (let k = 0; k < N; k++) { const a0 = (k / N - .5) * 5, a1 = ((k + 1) / N - .5) * 5, am = (a0 + a1) / 2, r = R * (.86 + .14 * Math.cos(am)), em = (a, d, y) => v(Math.sin(a) * d, y - d * d * .3, cabo + Math.cos(a) * d), o = em(0, 0, 0), e = em(a0, r * .62, 0), d = em(a1, r * .62, 0), c = em(am, r * .62, .055), p = em(am + .02, r, -.05); tri(o, e, c); tri(o, c, d); tri(e, p, c); tri(c, p, d); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setY(i, Math.abs(n.getY(i)) + .15); return g;
+}
 function florida(g) { // ipê-amarelo: flores com um pouco de folha, tufo a tufo
   const c = new THREE.Color(), l = []; for (let i = 0; i < g.attributes.position.count / 4; i++) { c.set(al() < .86 ? '#ffd21f' : '#8fa03c').multiplyScalar(.88 + al() * .24); for (let k = 0; k < 4; k++) l.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(l, 3)); return g;
@@ -136,13 +149,13 @@ function plantar(deRua) {
   const verde = macio(new THREE.MeshStandardMaterial({ map: f, alphaTest: .45, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#8fae50' }));
   const tipos = { ipe: [copa(leve ? 330 : 520), macio(new THREE.MeshStandardMaterial({ map: flor(74, .62), emissive: '#3a2a4a', emissiveIntensity: .3, alphaTest: .45, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#c4a2d6' }))],
     amarelo: [florida(copa(leve ? 330 : 520)), macio(new THREE.MeshStandardMaterial({ map: flor(), emissive: '#5a3c00', emissiveIntensity: .35, alphaTest: .45, side: THREE.DoubleSide, roughness: .85, vertexColors: true }))],
-    palma: [palma(), macio(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7, color: '#5d7f3a' }))], a: [copa(leve ? 420 : 760), verde], b: [copa(leve ? 420 : 760), verde] };
-  const tr = tronco(), trPalma = new THREE.CylinderGeometry(.11, .17, 5.4, 7).translate(0, 2.7, 0), grupos = { ipe: [], amarelo: [], palma: [], a: [], b: [] };
+    palma: [palma(), macio(new THREE.MeshStandardMaterial({ map: pluma(), alphaTest: .4, side: THREE.DoubleSide, roughness: .7, color: '#7d9a4c' }))], leque: [leque(), macio(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .75, color: '#75857b' }))], a: [copa(leve ? 420 : 760), verde], b: [copa(leve ? 420 : 760), verde] };
+  const tr = tronco(), trPalma = new THREE.CylinderGeometry(.11, .17, 5.4, 7).translate(0, 2.7, 0), trLeque = new THREE.CylinderGeometry(.12, .17, 1.8, 9).translate(0, .9, 0), grupos = { ipe: [], amarelo: [], palma: [], leque: [], a: [], b: [] };
   perto = { copa: copa(leve ? 150 : 260), folha: verde, tronco: tr, casca };
-  ARV.forEach(([x, y, t], i) => { const s = t === 'palma' ? 1 : t === 'ipe' ? .85 : .95 + al() * .35;
+  ARV.forEach(([x, y, t], i) => { const s = t === 'palma' || t === 'leque' ? 1 : t === 'ipe' ? .85 : .95 + al() * .35;
     grupos[t ?? (i % 2 ? 'a' : 'b')].push({ x: X(x), z: Z(y), m: new THREE.Matrix4().compose(new THREE.Vector3(X(x), 0, Z(y)), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, al() * 6), new THREE.Vector3(s, s * (.9 + al() * .25), s)) }); });
   deRua.forEach(([x, z, t], i) => { const s = .8 + al() * .16; grupos[t === 'amarelo' ? t : i % 4 ? 'a' : 'b'].push({ x, z, m: new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, al() * 6), new THREE.Vector3(s * 1.14, s * 1.08, s * 1.14)) }); }); // copa mais aberta, como nas referências
-  for (const k in grupos) { const itens = grupos[k], malhas = [new THREE.InstancedMesh(tipos[k][0], tipos[k][1], itens.length), new THREE.InstancedMesh(k === 'palma' ? trPalma : tr, casca, itens.length)];
+  for (const k in grupos) { const itens = grupos[k], malhas = [new THREE.InstancedMesh(tipos[k][0], tipos[k][1], itens.length), new THREE.InstancedMesh({ palma: trPalma, leque: trLeque }[k] ?? tr, casca, itens.length)];
     for (const m of malhas) { itens.forEach((o, i) => m.setMatrixAt(i, o.m)); m.castShadow = true; m.frustumCulled = false; cena.add(m); } plantas.push({ malhas, itens }); }
 }
 const NADA = new THREE.Matrix4().makeScale(0, 0, 0);
