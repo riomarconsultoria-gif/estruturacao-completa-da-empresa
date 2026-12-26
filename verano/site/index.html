@@ -60,6 +60,16 @@
       <p class="nota" id="ficha-nota">“Visitar a portaria” mostra a chegada ao condomínio, não a vista deste lote.</p>
     </aside>
     <p class="aviso" id="aviso"></p>
+    <section class="capa" id="capa" aria-label="Abertura" hidden>
+      <picture><source media="(max-aspect-ratio: 1/1)" srcset="assets/capa/capa-pe.webp"><img src="assets/capa/capa.webp" loading="lazy" alt="Casa ilustrativa em um lote do Verano ao entardecer, vista da rua"></picture>
+      <div class="capa-txt">
+        <h1>Veja a casa no lote antes de construir</h1>
+        <p id="capa-dados"></p>
+        <div class="capa-acoes"><button type="button" class="cta" id="capa-lotes">Escolher meu lote</button><button type="button" class="cta contorno" id="capa-casa">Entrar nesta casa</button></div>
+        <small>Imagem ilustrativa, tirada do 3D deste site.</small>
+      </div>
+    </section>
+    <script>if (location.hash.length < 2) document.getElementById('capa').hidden = false;</script>
   </main>
 
   <section id="tela-tour" class="tela-tour" hidden aria-label="Visita 360°">

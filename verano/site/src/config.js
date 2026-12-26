@@ -206,7 +206,7 @@ export const CONFIG = {
         alta: 'panoramas/portaria-8k.jpg',   // 8192 × 4096 da mesma imagem, só desktop elegível
       },
       pos: [217, 1700], norte: 0, // calçada externa, do outro lado da avenida; centro = a portaria
-      vizinhos: ['portaria-dentro'],
+      vizinhos: ['portaria-dentro'], ajuste: { 'portaria-dentro': [0, 5] }, // no vão do portão, sem cobrir o letreiro
       yawInicial: 0, pitchInicial: 2, hfovInicial: 80, // a portaria está longe: 80° mostra a fachada sem fechar demais
       aviso: 'Visualização do projeto. Materiais e vegetação são aproximados; o lado oposto da rua é ilustrativo.',
     },

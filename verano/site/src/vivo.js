@@ -176,7 +176,7 @@ function dentroDaCasa(x, z, folga = 0, frente = folga) { // frente: afasta tamb�
 // Rua habitada: casas ilustrativas nos outros lotes, para imaginar o condomínio pronto. Quatro casas-molde copiadas para os 24 lotes; sobem em onda, da mais perto para a mais longe.
 let habitada = false, vila = null, onda = 9; const ESTILOS = ['sobrado', 'terrea', 'concreto', 'chale'], DURA = 1.1, ATRASO = .06, moradas = []; // moradas: { l, a (área ocupada), base (matriz), casa (molde), ordem }
 const naVizinha = (x, z, folga, frente = folga) => moradas.some(({ l, a }) => { const [u, d] = noLote(x, z, l); return Math.abs(u) < a.meia + folga && d > a.v0 - frente && d < a.v1 + folga; });
-export function alternarVizinhas() { habitada = !habitada; onda = parado ? 9 : 0; povoar(); avisar(); }
+export function alternarVizinhas() { habitada = !habitada; rotulos.classList.toggle('habitada', habitada); onda = parado ? 9 : 0; povoar(); avisar(); }
 function povoar() { // o lote escolhido fica livre
   if (habitada && !vila) { vila = ESTILOS.map((id) => { const c = criarCasa(id, 19, 30 * K, folha, true, true); return { area: c.area, malhas: c.grupo.children.map((o) => { o.updateMatrix(); const m = new THREE.InstancedMesh(o.geometry, o.material, lotes.length); m.castShadow = o.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.userData.peca = o.matrix.clone(); cena.add(m); return m; }) }; }); espelhar(); luzesVizinhas(noite); }
   const a = lote ?? { cx: 0, cz: 0 }, longe = (l) => Math.hypot(l.cx - a.cx, l.cz - a.cz); moradas.length = 0;

@@ -1,0 +1,8 @@
+const {chromium,devices}=require('playwright'),A=require('assert');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+await Promise.all([['pc',{viewport:{width:1366,height:768}}],['cel',{...devices['iPhone 13'],deviceScaleFactor:1}],['deitado',{...devices['iPhone 13 landscape'],deviceScaleFactor:1}]].map(async([n,o])=>{const c=await b.newContext({...o,reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(45000);const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()=='error'&&!/ERR_FAILED/.test(m.text())&&er.push(m.text()));
+await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());const U='http://localhost:8124/';
+await p.goto(U);await p.waitForTimeout(700);await p.screenshot({path:`x-k${n}-0.png`});A(await p.isVisible('#capa'));
+await p.click('#capa-lotes');await p.waitForTimeout(200);A(!(await p.isVisible('#capa')));A(await p.evaluate(()=>!document.querySelector('#mapa').inert));await p.screenshot({path:`x-k${n}-1.png`});
+if(n!='deitado'){await p.goto('about:blank');await p.goto(U);await p.click('#capa-casa');await p.waitForFunction(()=>{const s=window.verano?.vivo?.();return s&&s.casa&&s.habitada&&s.tarde&&!s.voando&&s.pronto});await p.waitForTimeout(2500);A.equal(await p.evaluate(()=>location.hash),'#q3-l13-sobrado-rua-tarde');await p.screenshot({path:`x-k${n}-2.png`});
+await p.goBack();await p.waitForFunction(()=>document.querySelector('#tela-vivo').hidden);A(!(await p.isVisible('#capa')))}
+console.log(n,'ok',JSON.stringify(er));A.deepEqual(er,[])}));await b.close()})().catch(e=>{console.error(e.stack||e);process.exit(1)})

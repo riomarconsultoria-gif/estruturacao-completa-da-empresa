@@ -1,3 +1,4 @@
+// SO=1 fotografa só o último passo
 // node w.js saida lote passos  | passos: casa:<modelo> , pe:x,y,rumo,inclina[,altura] (px do mapa) , alto:<graus>,<dist> , ver:<botão do ponto de vista> , tarde , em:<m para a direita>,<m para dentro do lote>,<rumo>,<inclina>,<altura>
 const {chromium,devices}=require('playwright'),fs=require('fs');const [,,out,lote,...passos]=process.argv,cel=out.startsWith('cel');
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
@@ -18,5 +19,5 @@ let i=0;for(const s of passos){const [k,v='']=s.split(':');
  if(k=='ver')await p.evaluate(v=>document.querySelector(`[data-modo=${v}]`).click(),v);
  // em:u,d,rumo,inclina,altura = metros a partir do meio da testada (u para a direita de quem olha o lote), rumo relativo à entrada
  if(k=='em')await p.evaluate(async v=>{const t=(await import('./src/vivo.js'))._t,l=t.lote(),[u,d,r=0,i=0,h=1.65]=v.split(',').map(Number);if(verano.vivo().modo!='chao')document.querySelector('[data-modo=chao]').click();t.pe.pos.copy(l.frente).addScaledVector(l.dir,d);t.pe.pos.x-=l.dir.z*u;t.pe.pos.z+=l.dir.x*u;t.pe.pos.y=h;t.pe.yaw=-t.rad(l.norte+r);t.pe.pitch=t.rad(i);t.sombra()},v);
- await p.evaluate(()=>document.activeElement?.blur());await p.waitForTimeout(k=='tarde'?3500:1500);await p.waitForFunction(()=>!verano.vivo().voando&&verano.vivo().pronto);await p.screenshot({path:`x-${out}-${i++}.png`})}
+ await p.evaluate(()=>document.activeElement?.blur());await p.waitForTimeout(k=='tarde'?3500:1500);await p.waitForFunction(()=>!verano.vivo().voando&&verano.vivo().pronto);if(!process.env.SO||s===passos.at(-1))await p.screenshot({path:`x-${out}-${i}.png`});i++}
 console.log(out,JSON.stringify(er));await b.close()})().catch(e=>{console.error(out,String(e).slice(0,500));process.exit(1)})

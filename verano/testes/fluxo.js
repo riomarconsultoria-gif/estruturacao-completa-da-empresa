@@ -3,7 +3,7 @@ const {chromium,devices}=require('playwright');const [,,n,parte='tudo']=process.
 const c=await b.newContext({...(n=='pc'?{viewport:{width:900,height:560}}:{...devices['iPhone 13'],deviceScaleFactor:1}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(40000);const er=[];
 p.on('pageerror',e=>er.push('ERR '+e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
 await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
-await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.waitForTimeout(600);await p.screenshot({path:`f-${n}-mapa.png`});
+await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.click('#capa-lotes');await p.waitForTimeout(500);await p.waitForTimeout(600);await p.screenshot({path:`f-${n}-mapa.png`});
 const livre=()=>p.waitForFunction(()=>document.querySelector('#carregando').hidden);const st=()=>p.evaluate(()=>verano.vivo());
 const ok=(k,x)=>{A(x,k);console.log(n,'ok',k,((Date.now()-t0)/1000).toFixed(0)+'s')};
 const t0=Date.now();let s;const mini=async id=>{if(n=='cel')await p.click('.mini-ampliar');if(n=='cel'){await p.waitForTimeout(400);await p.screenshot({path:`f-${n}-mini.png`});const t=await p.$eval('#mini .mini-lote path',e=>{const r=e.getBoundingClientRect();return[r.width|0,r.height|0]});console.log('toque no minimapa',t)}await p.evaluate(id=>[...document.querySelectorAll('.mini-lote')].find(g=>g.getAttribute('aria-label').includes(id)).querySelector('path').dispatchEvent(new MouseEvent('click',{bubbles:true})),id)};

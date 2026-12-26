@@ -171,7 +171,7 @@ $('#vivo-canvas').addEventListener('pointerdown', () => { tocou = true; $('#vivo
 function rotularVivo() {
   const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && s.modo !== 'geral' && !s.lugar;
   $('#vivo-nome').textContent = noLote ? `Lote ${l.lote} · Quadra ${l.quadra}` : s.lugar ?? 'Condomínio Verano';
-  $('#vivo-dados').textContent = s.lugar ? 'Área comum do condomínio' : noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente · ${l.status.toLowerCase()}` : `${C.lotes.filter((x) => x.status === 'Disponível').length} lotes disponíveis. Toque em um para ir até ele`;
+  $('#vivo-dados').textContent = s.lugar ? 'Área comum do condomínio' : noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente · ${l.status.toLowerCase()}` : `${C.lotes.filter((x) => x.status === 'Disponível').length} lotes disponíveis. Toque em um.`;
   $('#vivo-dica').textContent = s.viagem ? 'Toque para ir direto ao lote.' : tocou || s.voando || s.modo === 'geral' ? '' : s.modo !== 'chao' ? 'Arraste para girar em volta do lote.' : s.casa && !s.recinto && !s.lugar ? 'Toque na casa para entrar.' : celularMapa.matches ? 'Arraste para olhar. Toque no chão para andar.' : 'Arraste para olhar em volta. Toque no chão para caminhar.';
   const comCasa = !!(noLote && s.casa), nome = $(`#vivo-modelos [data-modelo=${s.modelo}]`).textContent;
   $('#vivo-casa').hidden = $('#vivo-lotes').hidden = !noLote; $('#vivo-casa').textContent = s.casa ? `Casa: ${nome}` : 'Subir uma casa (4 modelos)'; $('#vivo-casa').classList.toggle('de-pe', comCasa); $('.vivo-barra').classList.toggle('com-casa', comCasa); if (!comCasa) painel(null, 'casa');
@@ -184,31 +184,38 @@ function rotularVivo() {
   if (s.dia) { const r = $('#sol-barra'); painel('sol'); r.min = Math.ceil(s.dia.a * 4) / 4; r.max = Math.floor(s.dia.b * 4) / 4; r.value = s.dia.h; $('#sol-hora').textContent = s.sol; for (const b of document.querySelectorAll('#sol-epoca button')) b.setAttribute('aria-pressed', +b.dataset.mes === s.dia.mes); } else painel(null, 'sol');
   marcarEndereco(nomeDaCena(s));
   $('#vivo-sol').textContent = s.dia ? '' : noLote && !s.recinto ? `Sol de ${s.sol}, quando ilumina a fachada.` : `Sol de ${s.sol}.`;
-  $('#vivo-rua').setAttribute('aria-pressed', s.habitada); $('#vivo-casas').textContent = s.habitada ? 'As casas vizinhas são só para imaginar a rua pronta. ' : '';
+  const rua = $('#vivo-rua'), [onde, antes] = s.modo === 'geral' ? ['.vivo-barra', '#vivo-hora'] : ['#painel-mais', '#vivo-chegar']; if (rua.parentElement !== $(onde)) $(onde).insertBefore(rua, $(antes)); // na vista geral fica à mão, na barra
+  rua.setAttribute('aria-pressed', s.habitada); $('#vivo-casas').textContent = s.habitada ? 'As casas vizinhas são só para imaginar a rua pronta. ' : '';
   mini.lote(noLote ? s.lote : null);
 }
 // Painéis da barra: um aberto por vez. painel(null, 'x') fecha só se for o x.
 const paineis = ['casa', 'mais', 'sol'];
 function painel(nome, so) { for (const p of paineis) if (!so || p === so) $(`#painel-${p}`).hidden = p !== nome; $('#vivo-mais').setAttribute('aria-expanded', !$('#painel-mais').hidden); if ($('#vivo-casa').classList.contains('de-pe')) $('#vivo-casa').setAttribute('aria-expanded', !$('#painel-casa').hidden); else $('#vivo-casa').removeAttribute('aria-expanded'); }
 // O endereço guarda a cena: #q3-l13-chale-quintal-tarde abre direto no lote, com a casa, o ponto de vista e a luz.
-const nomeDaCena = (s) => [...(s.lugar ? [s.lugarId] : s.modo === 'geral' ? ['condominio'] : [s.lote.toLowerCase(), s.casa && s.modelo, s.casa && (s.recinto ?? (s.modo === 'aereo' && 'alto'))]), s.tarde && 'tarde'].filter(Boolean).join('-');
+const nomeDaCena = (s) => [...(s.lugar ? [s.lugarId] : s.modo === 'geral' ? ['condominio'] : [s.lote.toLowerCase(), s.casa && s.modelo, s.casa && (s.recinto ?? (s.modo === 'aereo' && 'alto'))]), s.habitada && 'rua', s.tarde && 'tarde'].filter(Boolean).join('-');
 const marcarEndereco = (nome) => { if (location.hash.slice(1) !== nome) location.replace(`#${nome}`); };
 // O “voltar” do aparelho fecha a tela aberta em vez de sair do site: ao abrir a primeira tela, entra uma página no histórico.
 let naTela = false;
 const TELAS = [['#tela-tour', '#tour-voltar'], ['#tela-vivo', '#vivo-voltar'], ['#tela-amb', '#amb-planta'], ['#tela-lazer', '#lazer-mapa']], aberta = () => TELAS.find(([t]) => !$(t).hidden && $(t).style.visibility !== 'hidden');
-function entrar(nome) { if (!naTela) { naTela = true; location.hash = nome; } }
+function entrar(nome) { fecharCapa(); if (!naTela) { naTela = true; location.hash = nome; } }
 function sair() { if (aberta()) return entrar('visita'); if (naTela && window === top) { naTela = false; history.back(); } else { naTela = false; marcarEndereco('mapa'); } } // dentro de um quadro, o histórico é da página de fora: só marca
 async function abrirEndereco() {
   const h = location.hash.slice(1).toLowerCase();
   if (!h || h === 'mapa') { if (naTela && !abrindo) { naTela = false; document.querySelector('dialog[open]')?.close(); const t = aberta(); if (t) $(t[1]).click(); } return; }
-  const [, lugar, id, modelo, ver, tarde] = h.match(/^(?:(condominio|portaria|clube|salao|quadras)|(q\d-l\d+)(?:-(sobrado|terrea|chale|concreto)(?:-(sala|jantar|quintal|alto))?)?)(-tarde)?$/) ?? [], l = id && C.lotes.find((x) => x.id.toLowerCase() === id);
+  const [, lugar, id, modelo, ver, rua, tarde] = h.match(/^(?:(condominio|portaria|clube|salao|quadras)|(q\d-l\d+)(?:-(sobrado|terrea|chale|concreto)(?:-(sala|jantar|quintal|alto))?)?)(-rua)?(-tarde)?$/) ?? [], l = id && C.lotes.find((x) => x.id.toLowerCase() === id);
   if (!(l || lugar) || (!telaVivo.hidden && (abrindo || nomeDaCena(vivo.estado()) === h))) return;
   if (telaVivo.hidden) await abrirVivo(null, l?.id ?? null, false); else if (l) vivo.ir(l.id); if (telaVivo.hidden) return;
   if (lugar) { if (lugar === 'condominio') vivo.trocarModo('geral'); else vivo.irLugar(lugar); }
   if (modelo) { vivo.trocarModelo(modelo); vivo.subirCasa(); if (ver) vivo.trocarModo(ver === 'alto' ? 'aereo' : ver); }
-  if (!!tarde !== vivo.estado().tarde) vivo.alternarHora();
+  if (!!rua !== vivo.estado().habitada) vivo.alternarVizinhas(); if (!!tarde !== vivo.estado().tarde) vivo.alternarHora();
 }
 addEventListener('hashchange', abrirEndereco);
+
+// ---------- capa ----------
+const capa = $('#capa'), areas = C.lotes.map((l) => l.area), soCapa = (on) => { for (const o of telaMapa.children) if (o !== capa) o.inert = on; };
+$('#capa-dados').textContent = `${C.lotes.filter((l) => l.status === 'Disponível').length} lotes disponíveis, de ${mapa.fmt(Math.min(...areas), 0)} a ${mapa.fmt(Math.max(...areas), 0)} m². Toque em um, suba uma casa e entre nela.`; soCapa(!capa.hidden);
+function fecharCapa() { if (capa.hidden) return; soCapa(false); capa.classList.add('saindo'); setTimeout(() => (capa.hidden = true), movimentoReduzido ? 0 : 450); }
+$('#capa-lotes').addEventListener('click', () => { fecharCapa(); $('#svg').focus({ preventScroll: true }); }); $('#capa-casa').addEventListener('click', () => entrar('q3-l13-sobrado-rua-tarde')); // a mesma cena da foto, ao vivo
 
 // ---------- enviar e comparar lotes ----------
 const metros = (px) => Math.round(px * C.escalaMapa / 10) * 10;

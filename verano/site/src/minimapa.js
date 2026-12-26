@@ -15,6 +15,7 @@ export function criarMinimapa(C, caixa, aoEscolher) {
     g.addEventListener('click', vai); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); } });
     nos.set(l.id, g);
   }
+  for (const q of C.mapa.quadras) { const [x, y] = q.n === 1 ? [1985, 175] : q.pos, g = el('g', { class: 'mini-quadra', 'aria-hidden': 'true' }, svg); el('circle', { cx: x, cy: y, r: 76 }, g); el('text', { x, y }, g).textContent = `Q${q.n}`; } // os números se repetem entre as quadras
   const eu = el('g', { class: 'mini-eu', 'aria-hidden': 'true' }, svg); el('path', { d: 'M0 0L-150 -260A300 300 0 0 1 150 -260Z' }, eu); el('circle', { r: 34 }, eu);
   function ampliar(on) { caixa.classList.toggle('grande', on); btn.textContent = on ? 'Reduzir' : 'Ampliar'; btn.setAttribute('aria-expanded', on); }
   btn.addEventListener('click', () => ampliar(!caixa.classList.contains('grande')));
