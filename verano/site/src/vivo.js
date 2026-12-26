@@ -83,8 +83,9 @@ function pintarCeu() { // céu, névoa, luzes e reflexos seguem a mesma hora do 
   cena.fog.color.copy(cor('hor'));
   luz.color.copy(cor('sol')).lerp(new THREE.Color('#8ea6e0'), azul); luz.intensity = (3.3 - noite * .5) * (1 - azul * .93);
   cena.environmentIntensity = (.75 - noite * .15) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
-  casa?.luzes(noite, azul); luzesVizinhas(noite); sebes?.children.forEach((o) => (o.material.emissiveIntensity = azul * .16)); entorno?.hora(noite, azul); for (const [m, k] of flores) m.emissiveIntensity = k * (1 - azul * .95); rua?.hora(noite, azul); predios?.hora(noite, azul);
+  if (pista) pista.emissiveIntensity = azul * .3; /* o asfalto devolve um pouco do céu, senão some no escuro */ casa?.luzes(noite, azul); luzesVizinhas(noite); sebes?.children.forEach((o) => (o.material.emissiveIntensity = azul * .16)); entorno?.hora(noite, azul); for (const [m, k] of flores) m.emissiveIntensity = k * (1 - azul * .95); rua?.hora(noite, azul); predios?.hora(noite, azul);
 }
+let pista = null;
 const LUAR = new THREE.Color('#8fa4e6'); // do alto, na hora azul, a luz geral é a do céu
 let olho = 0; // 1 dentro da sala: a vista se acostuma às luzes acesas, senão a parede estoura no entardecer
 const expor = () => { const sobe = clamp((cam.position.y - 6) / 24, 0, 1); hemi.intensity = (.55 + noite * .25) * (1 - azul * (.62 - sobe * 1.5)); hemi.color.set('#eae8e2').lerp(LUAR, azul * sobe * .8); R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24) * (1 + (lugar ? azul * .22 : 0)) * (1 + noite * .3 * clamp((cam.position.y - 45) / 70, 0, 1)) * (1 + azul * .4 * sobe); }; // do alto, no fim da tarde, abre um pouco: os lotes não podem escurecer
@@ -274,7 +275,7 @@ function fazerChao(tex) {
   }; return mat; };
   const relva = `{ vec3 c=diffuseColor.rgb; diffuseColor.rgb=mix(c, mix(vec3(dot(c,vec3(.3,.59,.11))), c, ${RELVA[0]})*vec3(${RELVA.slice(1)}), smoothstep(.03,.12,c.g-c.b)*smoothstep(-.03,.01,c.g-c.r)); }`; // verde das perspectivas aprovadas: mais fechado que o da planta
   const cinza = `float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(mix(vec3(.142,.139,.135),mix(vec3(lu),diffuseColor.rgb,.12),smoothstep(.2,.4,lu))*mix(.62,1.,smoothstep(.3,.6,lu))*(.97+.06*ru(vM.xz*.2))*mix(1.,.8+.24*ru(vM.xz*150.)+.16*ru(vM.xz*62.),pf),diffuseColor.rgb,smoothstep(0.,2.5,vM.z-${Z(1572).toFixed(1)}));`; // asfalto grafite das referências, faixas pintadas claras; a Rio Doce fica no tom da planta: asfalto dela a confirmar
-  const plano = new THREE.PlaneGeometry(M.largura * K, M.altura * K).rotateX(-Math.PI / 2), asfalto = new THREE.Mesh(plano, comGrao(new THREE.MeshStandardMaterial({ map: tex, roughness: .9, alphaTest: .5 }), cinza)); asfalto.position.y = ASFALTO;
+  const plano = new THREE.PlaneGeometry(M.largura * K, M.altura * K).rotateX(-Math.PI / 2), asfalto = new THREE.Mesh(plano, comGrao(new THREE.MeshStandardMaterial({ map: tex, roughness: .9, alphaTest: .5, emissive: '#3c3e46', emissiveIntensity: 0 }), cinza)); pista = asfalto.material; asfalto.position.y = ASFALTO;
   const placas = `{ float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)), sa=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
       float ma=smoothstep(.24,.36,lu)*(1.-smoothstep(.08,.16,sa))*step(vM.x,${X(383).toFixed(1)})*step(vM.z,${Z(1318).toFixed(1)}); vec2 pq=vM.xz/vec2(1.2,.6); pq.x+=.5*mod(floor(pq.y),2.); vec2 fr=.5-abs(fract(pq)-.5); float la=fwidth(vM.x)+fwidth(vM.z), ju=1.-smoothstep(.006,.016+la,min(fr.x*1.2,fr.y*.6));
       float se=step(vM.x,${X(383).toFixed(1)})*(1.-smoothstep(.16,.26,lu))*smoothstep(-.012,.004,diffuseColor.r-diffuseColor.g)*pf; vec3 sx=vec3(ru(vM.xz*27.),ru(vM.xz*27.+31.),ru(vM.xz*61.)); diffuseColor.rgb*=mix(1.,.5+sx.x*.75+sx.z*.45,se); diffuseColor.rgb+=se*step(.72,sx.y)*.05;

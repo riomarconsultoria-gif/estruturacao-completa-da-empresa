@@ -284,7 +284,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .vivo-grupo button:focus-visible { outline-offset: -3px; }
 dialog { max-width: min(92vw, 720px); max-height: 92dvh; overflow: auto; padding: 18px; border: 0; border-radius: 6px; background: var(--creme); color: var(--tinta); text-align: center; } dialog::backdrop { background: rgba(30, 18, 10, .7); }
 dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { margin: 12px 0; font-size: 14px; line-height: 1.5; } dialog a:not(.cta) { color: var(--marrom); }
-#foto img { display: block; max-width: 100%; max-height: 62dvh; margin: 0 auto; -webkit-touch-callout: default; }
+#foto img { display: block; max-width: 100%; max-height: 62dvh; margin: 0 auto; -webkit-touch-callout: default; box-shadow: 0 3px 18px rgba(44, 29, 19, .28); }
 #familia { width: min(92vw, 420px); } #familia label { display: block; margin: 14px 0 6px; font-size: 13px; text-align: left; } #familia input { width: 100%; min-height: 48px; margin-bottom: 14px; padding: 0 12px; border: 1px solid var(--areia); border-radius: var(--raio); background: #fff; color: inherit; font: inherit; font-size: 18px; }
 #enviar { width: min(92vw, 480px); } #enviar textarea { width: 100%; padding: 12px; border: 1px solid var(--areia); border-radius: var(--raio); background: #fff; color: inherit; font: inherit; font-size: 14px; line-height: 1.5; resize: none; } #enviar-nota:empty { display: none; }
 .dlg-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } a.cta { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -352,6 +352,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
   .zoom { left: 12px; bottom: 12px; flex-direction: column; align-items: flex-start; } .mapa:not(.longe) ~ .zoom #mapa-comparar { display: none; } .aviso { left: auto; right: 10px; bottom: 26px; transform: none; font-size: 10px; }
   .lote .num { font-size: 70px; } .mapa:not(.perto) .lote .area:not(.inteira) { display: none; } .mapa:not(.perto) .lote .inteira { display: block; font-size: 44px; } .selo circle { r: 36px; }
   .p360-ponto { width: 26px; height: 26px; font-size: 9px; box-shadow: 0 0 0 2px var(--marrom), 0 3px 8px rgba(0, 0, 0, .35); } #comparar p { display: none; } .tabela { max-height: calc(92dvh - 122px); margin-bottom: 8px; }
+  #foto[open] { display: grid; grid-template: 1fr auto auto 1fr / auto minmax(0, 300px); gap: 0 22px; max-width: 94vw; } #foto img { grid-row: 1 / 5; max-height: calc(92dvh - 24px); max-width: 52vw; } #foto h2 { align-self: end; } #foto p { margin: 0 0 12px; font-size: 13px; }
   .ficha { top: 8px; right: 8px; max-height: calc(100% - 16px); padding: 12px 16px; } .ficha h2 { margin: 2px 0 6px; } .ficha dl { gap: 3px 14px; font-size: 13px; } .ficha .cta.bloco { margin-top: 8px; }
 }
 @media (max-width: 374px) { .vivo-barra { gap: 4px; } .com-casa #vivo-casa { padding: 0 4px; font-size: 13px; letter-spacing: 0; } .vivo-barra .vivo-solto { padding: 0 8px; } .vivo-barra #vivo-hora { padding: 0; } } /* celulares de 360 px */

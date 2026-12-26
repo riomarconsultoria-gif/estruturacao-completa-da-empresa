@@ -255,14 +255,23 @@ const porNome = () => { vivo.nomear(limparNome($('#familia-nome').value)); paine
 $('#familia-por').addEventListener('click', porNome); $('#familia-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); porNome(); } });
 $('#mapa-comparar').addEventListener('click', comparar); $('#ficha-enviar').addEventListener('click', () => enviarLote(mapa.estado().ativo));
 
-async function guardarImagem() {
-  const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), c = vivo.fotografar(), g = c.getContext('2d'), u = Math.min(c.width * (c.width < c.height ? 1.25 : 1), c.height * 1.5) / 100, v = g.createLinearGradient(0, c.height - u * 14, 0, c.height);
-  v.addColorStop(0, 'rgba(30,18,10,0)'); v.addColorStop(1, 'rgba(30,18,10,.8)'); g.fillStyle = v; g.fillRect(0, c.height - u * 14, c.width, u * 14); g.fillStyle = '#fff'; const letra = getComputedStyle(document.body).fontFamily;
-  g.font = `500 ${u * 2.6}px ${letra}`; g.fillText(l && !s.lugar && s.modo !== 'geral' ? `Verano · ${s.familia ? `Casa da família ${s.familia} · ` : ''}Lote ${l.lote}, Quadra ${l.quadra} · ${mapa.fmt(l.area)} m²` : `Verano · ${s.lugar ?? 'Condomínio'}`, u * 3, c.height - u * 5.6);
-  g.font = `400 ${u * 1.7}px ${letra}`; g.fillText('Imagem ilustrativa. Casa, móveis e jardim são sugestões e não fazem parte do lote.', u * 3, c.height - u * 2.8);
-  const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', .9)); if (!b) return toast('A imagem não pôde ser gerada neste aparelho.'); URL.revokeObjectURL($('#foto-img').src);
-  $('#foto-img').src = URL.createObjectURL(b); $('#foto-img').alt = `Vista de ${$('#vivo-nome').textContent}`; $('#foto').showModal();
+let imagens = [];
+async function guardarImagem() { // duas versões: o cartão-postal, para mandar, e a foto inteira da vista
+  const s = vivo.estado(), l = C.lotes.find((x) => x.id === s.lote), noLote = l && !s.lugar && s.modo !== 'geral', c = vivo.fotografar(), letra = getComputedStyle(document.body).fontFamily, AVISO = 'Imagem ilustrativa. Casa, móveis e jardim são sugestões e não fazem parte do lote.';
+  const k = document.createElement('canvas'), W = k.width = 1080, H = k.height = 1350, m = 54, fh = 880, g = k.getContext('2d'), e = Math.max((W - 2 * m) / c.width, fh / c.height), sw = (W - 2 * m) / e, sh = fh / e;
+  g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, W, H); g.drawImage(c, (c.width - sw) / 2, (c.height - sh) * .5, sw, sh, m, m, W - 2 * m, fh);
+  const nota = [noLote ? `Lote ${l.lote} · Quadra ${l.quadra}` : 'Condomínio Verano', noLote ? `${mapa.fmt(l.area)} m² · ${mapa.fmt(l.testada)} m de frente` : 'Campo Grande · MS'], titulo = noLote ? (s.familia ? `Casa da família ${s.familia}` : s.casa ? 'Assim ficaria a sua casa' : 'O seu lugar no Verano') : s.lugar ?? 'Visto do alto';
+  g.fillStyle = '#3d281b'; let t = 58; do g.font = `500 ${t}px ${letra}`; while (g.measureText(titulo).width > W - 2 * m && --t > 30); g.fillText(titulo, m, 1032); g.fillStyle = '#6b5842'; g.font = `400 36px ${letra}`; nota.forEach((n, i) => g.fillText(n, m, 1096 + i * 52));
+  g.fillStyle = '#b6a782'; g.fillRect(m, 1196, W - 2 * m, 2); g.fillStyle = '#7d6d58'; g.font = `400 21px ${letra}`; g.fillText(AVISO, m, 1306, W - 2 * m); { const q = document.createElement('canvas'), z = q.getContext('2d'); q.width = 400; q.height = 60; z.drawImage($('.logo'), 0, 0, 400, 60); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#3d281b'; z.fillRect(0, 0, 400, 60); g.drawImage(q, m, 1224, 200, 30); }
+  const f = c.getContext('2d'), u = Math.min(c.width * (c.width < c.height ? 1.25 : 1), c.height * 1.5) / 100, v = f.createLinearGradient(0, c.height - u * 14, 0, c.height);
+  v.addColorStop(0, 'rgba(30,18,10,0)'); v.addColorStop(1, 'rgba(30,18,10,.8)'); f.fillStyle = v; f.fillRect(0, c.height - u * 14, c.width, u * 14); f.fillStyle = '#fff';
+  f.font = `500 ${u * 2.6}px ${letra}`; f.fillText(noLote ? `Verano · ${s.familia ? `Casa da família ${s.familia} · ` : ''}${nota[0].replace(' ·', ',')} · ${mapa.fmt(l.area)} m²` : `Verano · ${s.lugar ?? 'Condomínio'}`, u * 3, c.height - u * 5.6);
+  f.font = `400 ${u * 1.7}px ${letra}`; f.fillText(AVISO, u * 3, c.height - u * 2.8);
+  const b = await Promise.all([k, c].map((x) => new Promise((r) => x.toBlob(r, 'image/jpeg', .9)))); if (!b.every(Boolean)) return toast('A imagem não pôde ser gerada neste aparelho.');
+  imagens.forEach((x) => URL.revokeObjectURL(x)); imagens = b.map((x) => URL.createObjectURL(x)); $('#foto-img').alt = `Vista de ${$('#vivo-nome').textContent}`; verImagem(0); $('#foto').showModal();
 }
+const verImagem = (i) => { $('#foto-img').src = imagens[i]; $('#foto-img').dataset.qual = i; $('#foto-outra').textContent = i ? 'Ver o cartão' : 'Ver só a foto'; };
+$('#foto-outra').addEventListener('click', () => verImagem(1 - $('#foto-img').dataset.qual));
 async function abrirVivo(e, id = null, historico = true) {
   if (abrindo) return; abrindo = true; if (historico) entrar(id?.toLowerCase() ?? 'condominio'); focoVivo = e?.currentTarget ?? null;
   if ($('#tela-tour').hidden) salvo = mapa.estado(); // vindo da foto 360°, o estado do mapa já está guardado
