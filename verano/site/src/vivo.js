@@ -207,7 +207,7 @@ function semear() { // grama de verdade só em volta do lote visitado
     const h = .035 + al() * .055; m.compose(p, q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, al() * 6), s.set(h * 1.9, h, h * 1.9)); grama.setMatrixAt(n, m);
     const t = .9 + al() * .25; grama.setColorAt(n++, c.setRGB(k[0] / 255 * t * 1.02, k[1] / 255 * t, k[2] / 255 * t, THREE.SRGBColorSpace));
   }
-  grama.count = n; grama.instanceMatrix.needsUpdate = true; grama.instanceColor.needsUpdate = true;
+  grama.count = Math.min(n, tufosMax); grama.instanceMatrix.needsUpdate = true; grama.instanceColor.needsUpdate = true;
 }
 
 let muroSul;
@@ -400,8 +400,8 @@ function quadroNovo(t) {
   cena.fog.near = 110 + cam.position.y * 1.1; cena.fog.far = cena.fog.near + 720; // do alto, a névoa recua com a câmera
   ceu.position.copy(cam.position); R.render(cena, cam); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
 }
-let lentos = 0; // aparelho não acompanha: baixa a resolução em vez de travar
-function medir(ms) { lentos = ms > 38 && ms < 500 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 25 && R.getPixelRatio() > .75) { R.setPixelRatio(R.getPixelRatio() * .8); tamanho(); lentos = 0; } }
+let tufosMax = Infinity, lentos = 0; // aparelho não acompanha: baixa a resolução em vez de travar
+function medir(ms) { lentos = ms > 38 && ms < 500 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 25 && R.getPixelRatio() <= 1.2 && grama?.count > 16000) { tufosMax = grama.count = 16000; lentos = 0; } if (lentos > 25 && R.getPixelRatio() > .75) { R.setPixelRatio(R.getPixelRatio() * .8); tamanho(); lentos = 0; } }
 let dePe = null;
 function tamanho() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
   if (dePe !== null && dePe !== retrato() && modo === 'geral' && !voo) enquadrar(); dePe = retrato(); } // girou o aparelho
