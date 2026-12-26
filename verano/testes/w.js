@@ -13,6 +13,7 @@ let i=0;for(const s of passos){const [k,v='']=s.split(':');
  if(k=='tarde')await p.evaluate(()=>document.querySelector('#vivo-hora').click());
  if(k=='alto')await p.evaluate(async v=>{const t=(await import('./src/vivo.js'))._t,[a,d,e=30]=v.split(',').map(Number);document.querySelector('[data-modo=aereo]').click();t.orb.az+=t.rad(a);t.orb.dist=d;t.orb.el=t.rad(e)},v);
  if(k=='pe')await p.evaluate(async v=>{const t=(await import('./src/vivo.js'))._t,[x,y,r,i,h=1.65]=v.split(',').map(Number);if(verano.vivo().modo!='chao')document.querySelector('[data-modo=chao]').click();t.pe.pos.set(t.X(x),h,t.Z(y));t.pe.yaw=-t.rad(r);t.pe.pitch=t.rad(i);t.sombra()},v);
+ if(k=='rua'){await p.evaluate(()=>document.querySelector('#vivo-rua').click());await p.waitForTimeout(4000)}
  if(k=='lugar')await p.evaluate(async v=>{(await import('./src/vivo.js'))._t.irLugar(v)},v);
  if(k=='ver')await p.evaluate(v=>document.querySelector(`[data-modo=${v}]`).click(),v);
  // em:u,d,rumo,inclina,altura = metros a partir do meio da testada (u para a direita de quem olha o lote), rumo relativo à entrada

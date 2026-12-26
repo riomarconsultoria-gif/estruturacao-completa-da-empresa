@@ -1,0 +1,18 @@
+// node rua.js pc|cel  | rua habitada: 24 casas (o lote escolhido fica livre), ninguém atravessa casa vizinha, troca de lote, desliga; e o peso do quadro
+const {chromium,devices}=require('playwright'),A=require('assert'),n=process.argv[2]||'pc';
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({...(n=='pc'?{viewport:{width:640,height:400}}:{...devices['iPhone 13'],viewport:{width:240,height:480},deviceScaleFactor:1}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(40000);const er=[];
+p.on('pageerror',e=>er.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
+await p.addInitScript(()=>{const W=WebGL2RenderingContext.prototype;window.P={c:0,t:0,fr:[]};for(const [f,i] of [['drawElements',0],['drawArrays',0],['drawElementsInstanced',4],['drawArraysInstanced',3]]){const o=W[f];W[f]=function(...a){P.c++;P.t+=(a[0]===4?a[f.includes('Arrays')?2:1]/3:0)*(i?a[i]:1);return o.apply(this,a)}}
+const r=requestAnimationFrame;window.requestAnimationFrame=f=>r(t=>{const a=P.c,q=P.t;f(t);if(P.c>a)P.fr.push([P.c-a,Math.round(P.t-q)])})});
+await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/src/vivo.js',async r=>r.fulfill({contentType:'text/javascript',body:require('fs').readFileSync('../site/src/vivo.js','utf8')+'\nexport const _t={moradas,vila:()=>vila,pe,andar,noLote,V:THREE.Vector3,podada:(x,z)=>naVizinha(x,z,0)};'}));
+await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/#q3-l13');await p.waitForFunction(()=>window.verano?.vivo?.()&&!document.querySelector('#tela-vivo').hidden&&document.querySelector('#carregando').hidden&&!verano.vivo().voando);
+const peso=()=>p.evaluate(async()=>{await new Promise(r=>setTimeout(r,900));return P.fr.at(-1)}),alterna=()=>p.evaluate(()=>document.querySelector('#vivo-rua').click()),ver=()=>p.evaluate(async()=>{const t=(await import('./src/vivo.js'))._t;return{n:t.moradas.length,ids:t.moradas.map(m=>m.l.id),copias:(t.vila()??[]).map(v=>v.malhas[0].count).reduce((a,b)=>a+b,0),aviso:document.querySelector('#vivo-casas').textContent,on:document.querySelector('#vivo-rua').getAttribute('aria-pressed')}});
+const antes=await peso();await alterna();let s=await ver();A.equal(s.n,24);A.equal(s.copias,24);A(!s.ids.includes('Q3-L13'));A.match(s.aviso,/imaginar/);A.equal(s.on,'true');const depois=await peso();
+// andar para dentro da casa vizinha: não pode
+const anda=await p.evaluate(async()=>{const t=(await import('./src/vivo.js'))._t,m=t.moradas[0],alvo=m.l.frente.clone().addScaledVector(m.l.dir,(m.a.v0+m.a.v1)/2),a=t.pe.pos.clone();t.andar(alvo,.1);return [t.podada(alvo.x,alvo.z),t.pe.pos.distanceTo(a)]});A.deepEqual(anda,[true,0]);
+await p.waitForFunction(()=>!verano.vivo().voando);await p.evaluate(()=>document.querySelector('#vivo-prox').click());await p.waitForFunction(()=>!verano.vivo().voando);const l=await p.evaluate(()=>verano.vivo().lote);s=await ver();A.equal(s.n,24);A(!s.ids.includes(l)&&s.ids.includes('Q3-L13'));
+await p.evaluate(()=>document.querySelector('[data-modo=geral]').click());await p.waitForFunction(()=>!verano.vivo().voando);const geral=await peso();
+await alterna();s=await ver();A.equal(s.n,0);A.equal(s.copias,0);A.equal(s.aviso,'');const fim=await peso();
+console.log(n,'ok',JSON.stringify({antes,depois,geral,geralSem:fim}));A.deepEqual(er,[]);await b.close()})().catch(e=>{console.error(n,e.stack||e);process.exit(1)})

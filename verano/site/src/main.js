@@ -176,7 +176,7 @@ function rotularVivo() {
   const comCasa = !!(noLote && s.casa), nome = $(`#vivo-modelos [data-modelo=${s.modelo}]`).textContent;
   $('#vivo-casa').hidden = $('#vivo-lotes').hidden = !noLote; $('#vivo-casa').textContent = s.casa ? `Casa: ${nome}` : 'Subir uma casa (4 modelos)'; $('#vivo-casa').classList.toggle('de-pe', comCasa); $('.vivo-barra').classList.toggle('com-casa', comCasa); if (!comCasa) painel(null, 'casa');
   for (const b of document.querySelectorAll('#vivo-modelos button')) b.setAttribute('aria-pressed', b.dataset.modelo === s.modelo);
-  for (const b of document.querySelectorAll('#vivo-modos button')) { b.setAttribute('aria-pressed', b.dataset.modo === (s.recinto ?? s.modo)); if (['sala', 'quintal'].includes(b.dataset.modo)) b.hidden = !s.casa; } $('#vivo-modos').hidden = !noLote;
+  for (const b of document.querySelectorAll('#vivo-modos button')) { b.setAttribute('aria-pressed', b.dataset.modo === (s.recinto ?? s.modo)); if (['sala', 'jantar', 'quintal'].includes(b.dataset.modo)) b.hidden = !s.casa; } $('#vivo-modos').hidden = !noLote;
   for (const b of document.querySelectorAll('#vivo-lugares button')) b.setAttribute('aria-pressed', b.dataset.lugar === s.lugarId); $('#vivo-lugares').hidden = !s.lugar;
   telaVivo.classList.toggle('em-viagem', s.viagem); $('#mini').hidden = s.modo === 'geral'; // na vista geral os números já estão nos próprios lotes
   $('#vivo-chegar').hidden = $('#vivo-enviar').hidden = !noLote; $('#vivo-chegar').textContent = s.casa ? 'Chegar em casa' : 'Chegar pela portaria';
@@ -184,6 +184,7 @@ function rotularVivo() {
   if (s.dia) { const r = $('#sol-barra'); painel('sol'); r.min = Math.ceil(s.dia.a * 4) / 4; r.max = Math.floor(s.dia.b * 4) / 4; r.value = s.dia.h; $('#sol-hora').textContent = s.sol; for (const b of document.querySelectorAll('#sol-epoca button')) b.setAttribute('aria-pressed', +b.dataset.mes === s.dia.mes); } else painel(null, 'sol');
   marcarEndereco(nomeDaCena(s));
   $('#vivo-sol').textContent = s.dia ? '' : noLote && !s.recinto ? `Sol de ${s.sol}, quando ilumina a fachada.` : `Sol de ${s.sol}.`;
+  $('#vivo-rua').setAttribute('aria-pressed', s.habitada); $('#vivo-casas').textContent = s.habitada ? 'As casas vizinhas são só para imaginar a rua pronta. ' : '';
   mini.lote(noLote ? s.lote : null);
 }
 // Painéis da barra: um aberto por vez. painel(null, 'x') fecha só se for o x.
@@ -200,7 +201,7 @@ function sair() { if (aberta()) return entrar('visita'); if (naTela && window ==
 async function abrirEndereco() {
   const h = location.hash.slice(1).toLowerCase();
   if (!h || h === 'mapa') { if (naTela && !abrindo) { naTela = false; document.querySelector('dialog[open]')?.close(); const t = aberta(); if (t) $(t[1]).click(); } return; }
-  const [, lugar, id, modelo, ver, tarde] = h.match(/^(?:(condominio|portaria|clube|salao|quadras)|(q\d-l\d+)(?:-(sobrado|terrea|chale|concreto)(?:-(sala|quintal|alto))?)?)(-tarde)?$/) ?? [], l = id && C.lotes.find((x) => x.id.toLowerCase() === id);
+  const [, lugar, id, modelo, ver, tarde] = h.match(/^(?:(condominio|portaria|clube|salao|quadras)|(q\d-l\d+)(?:-(sobrado|terrea|chale|concreto)(?:-(sala|jantar|quintal|alto))?)?)(-tarde)?$/) ?? [], l = id && C.lotes.find((x) => x.id.toLowerCase() === id);
   if (!(l || lugar) || (!telaVivo.hidden && (abrindo || nomeDaCena(vivo.estado()) === h))) return;
   if (telaVivo.hidden) await abrirVivo(null, l?.id ?? null, false); else if (l) vivo.ir(l.id); if (telaVivo.hidden) return;
   if (lugar) { if (lugar === 'condominio') vivo.trocarModo('geral'); else vivo.irLugar(lugar); }
@@ -286,7 +287,7 @@ $('#vivo-casa').addEventListener('click', () => { if (vivo.estado().casa) return
 $('#vivo-hora').addEventListener('click', () => vivo.alternarHora()); $('#vivo-mais').addEventListener('click', () => { if (vivo.estado().dia) vivo.solDoDia(); painel($('#painel-mais').hidden ? 'mais' : null); });
 $('#vivo-medidas').addEventListener('click', () => vivo.alternarMedidas()); $('#vivo-dia').addEventListener('click', () => vivo.solDoDia()); $('#sol-fim').addEventListener('click', () => vivo.solDoDia());
 $('#sol-barra').addEventListener('input', (e) => vivo.porSol(+e.target.value)); $('#sol-epoca').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) vivo.porSol(vivo.estado().dia.h, +b.dataset.mes); });
-$('#vivo-foto').addEventListener('click', guardarImagem); $('#vivo-comparar').addEventListener('click', comparar); $('#vivo-enviar').addEventListener('click', () => enviarLote(vivo.estado().lote)); $('#vivo-fontes').addEventListener('click', () => $('#fontes').showModal());
+$('#vivo-foto').addEventListener('click', guardarImagem); $('#vivo-comparar').addEventListener('click', comparar); $('#vivo-rua').addEventListener('click', () => vivo.alternarVizinhas()); $('#vivo-enviar').addEventListener('click', () => enviarLote(vivo.estado().lote)); $('#vivo-fontes').addEventListener('click', () => $('#fontes').showModal());
 $('.vivo-base').addEventListener('click', () => mini.ampliar(false)); $('#painel-mais').addEventListener('click', (e) => { if (!e.target.closest('#vivo-medidas')) painel(null, 'mais'); });
 { const c = $('#vivo-canvas'); let p = null, t = 0; const solta = () => { p = null; clearTimeout(t); t = setTimeout(() => telaVivo.classList.remove('mexendo'), 450); }; // enquanto a pessoa arrasta, a cena fica livre
   c.addEventListener('pointerdown', (e) => { p = [e.clientX, e.clientY]; clearTimeout(t); }); c.addEventListener('pointerup', solta); c.addEventListener('pointercancel', solta);
