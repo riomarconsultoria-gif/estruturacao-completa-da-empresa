@@ -47,8 +47,8 @@ const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a c
 const giro = new THREE.Euler();
 let voo = null; // { de, para, t, dur }
 let lugar = null, viagem = null; // lugar: área comum visitada a pé; viagem: chegada de carro pela portaria até o lote
-const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1621], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [140, 1108], rumo: 330, emPe: 346, inclina: -4, piso: .12, fov: 68 },
-  { id: 'fogo', nome: 'Lounge fire pit', de: [250, 866], rumo: 26, inclina: -3 }, { id: 'playground', nome: 'Playground', de: [146, 852], rumo: 329, inclina: -4 }, { id: 'poliesportiva', nome: 'Quadra poliesportiva', de: [180, 715], rumo: 342, inclina: 2 }, { id: 'areia', nome: 'Quadra de areia', de: [338, 500], rumo: 344, inclina: 1 }];
+const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1621], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadra de tênis', placa: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [140, 1108], rumo: 330, emPe: 346, inclina: -4, piso: .12, fov: 68 },
+  { id: 'fogo', nome: 'Lounge fire pit', de: [250, 866], rumo: 26, inclina: -3 }, { id: 'playground', nome: 'Playground', de: [151, 817], rumo: 323, inclina: -4 }, { id: 'poliesportiva', nome: 'Quadra poliesportiva', de: [180, 715], rumo: 342, inclina: 2 }, { id: 'areia', nome: 'Quadra de areia', de: [338, 500], rumo: 344, inclina: 1 }];
 const PASSAGENS = [{ em: 'clube', para: 'salao', nome: 'Entrar no salão', px: [179, 1040] }];
 
 // ---------- materiais e geometria ----------
@@ -348,7 +348,7 @@ function marcar() { // contorno luminoso, medidas e pessoa em escala no lote esc
 const poseOrb = (o = orb) => { const p = new THREE.Vector3(Math.sin(o.az) * Math.cos(o.el), Math.sin(o.el), Math.cos(o.az) * Math.cos(o.el)).multiplyScalar(o.dist).add(o.alvo); return { pos: p, q: olhar(p, o.alvo), fov: 45 }; };
 const olhar = (de, para) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(de, para, THREE.Object3D.DEFAULT_UP));
 const retrato = () => host.clientWidth / host.clientHeight < 1;
-const posePe = () => ({ pos: pe.pos.clone(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(pe.pitch, pe.yaw, 0, 'YXZ')), fov: retrato() ? 78 : DENTRO.has(recinto) ? 54 : lugar?.fov ?? 62 });
+const posePe = () => ({ pos: pe.pos.clone(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(pe.pitch, pe.yaw, 0, 'YXZ')), fov: retrato() ? 78 : DENTRO.has(recinto) ? casa.olhares[recinto][6] ?? 54 : lugar?.fov ?? 62 });
 const poseAtual = () => (modo === 'chao' ? posePe() : poseOrb());
 function voar(dur) {
   const para = poseAtual(); avisar();
@@ -392,7 +392,7 @@ function enquadrar() {
   if (modo === 'geral') { const r = retrato(); orb.alvo.set(0, 0, 0); orb.az = r ? -Math.PI / 2 : 0; orb.el = rad(r ? 50 : host.clientHeight < 500 ? 29 : 21); orb.dist = r ? 150 : 205; caber(); } // deitada, a vista mostra o céu
   else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(casa ? 206 : 34); orb.el = rad(38); } // com a casa, abre pelos fundos: é onde se vê a piscina
   else if (lugar) { const r = retrato(); pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad((retrato() && lugar.emPe) || lugar.rumo); pe.pitch = rad(lugar.inclina - (r ? 7 : host.clientHeight < 500 ? 5 : 0)); } // de pé ou deitado, os botões cobrem a parte de baixo
-  else if (recinto) { const [u, d, largo, i, estreito = largo] = casa.olhares[recinto], r = retrato() ? estreito : largo; pe.pos.copy(noLoteEm(u, d, OLHO + pisoAqui())); pe.yaw = -rad(lote.norte + r); pe.pitch = rad(i - (retrato() ? 11 : 0)); } // de pé, os botões cobrem a parte de baixo
+  else if (recinto) { const [u, d, largo, i, estreito = largo] = casa.olhares[recinto], [r, eu = u, ed = d] = retrato() ? [estreito].flat() : [largo]; pe.pos.copy(noLoteEm(eu, ed, OLHO + pisoAqui())); pe.yaw = -rad(lote.norte + r); pe.pitch = rad(i - (retrato() ? 11 : 0)); } // de pé, os botões cobrem a parte de baixo
   else { recuar(); pe.yaw = -rad(lote.norte); pe.pitch = casa ? .09 : .02; }
 }
 const recuar = () => pe.pos.copy(lote.frente).addScaledVector(lote.dir, -(retrato() && casa ? 16.6 * casa.esc - 5 : 8.6)).setY(OLHO).addScaledVector(new THREE.Vector3(lote.dir.z, 0, -lote.dir.x), casa || retrato() ? 0 : 1.6); // outro lado da rua, como na referência 03: calçada, poste e lote inteiros na vista
@@ -524,7 +524,7 @@ async function iniciar(container) {
   await Promise.race([vem, new Promise((r) => setTimeout(r, 3000))]); // internet lenta: abre sem a vizinhança, que entra quando chegar
   container.append(R.domElement); rotulos = document.createElement('div'); rotulos.className = 'v-rotulos'; container.append(rotulos);
   numeros = lotes.map((l) => ({ ...rotulo('num', l.lote, new THREE.Vector3(l.cx, .5, l.cz), () => ir(l.id, 'chao')), id: l.id })); numeros.forEach((n) => { const l = loteDe(n.id); n.e.setAttribute('aria-label', `Ir para a frente do lote ${l.lote}, quadra ${l.quadra}`); });
-  nomes = LUGARES.filter((l) => l.px).map((l) => rotulo('lugar', l.nome, new THREE.Vector3(X(l.px[0]), l.id === 'quadras' ? 1 : 7, Z(l.px[1])), () => irLugar(l.id))); nomes.forEach((o, i) => o.e.setAttribute('aria-label', `Visitar: ${LUGARES[i].nome}`)); for (const g of PASSAGENS) nomes.push(Object.assign(rotulo('lugar', g.nome, new THREE.Vector3(X(g.px[0]), 1.7, Z(g.px[1])), () => irLugar(g.para)), { em: g.em }));
+  nomes = LUGARES.filter((l) => l.px).map((l) => rotulo('lugar', l.placa ?? l.nome, new THREE.Vector3(X(l.px[0]), l.id === 'quadras' ? 1 : 7, Z(l.px[1])), () => irLugar(l.id))); nomes.forEach((o, i) => o.e.setAttribute('aria-label', `Visitar: ${LUGARES[i].nome}`)); for (const g of PASSAGENS) nomes.push(Object.assign(rotulo('lugar', g.nome, new THREE.Vector3(X(g.px[0]), 1.7, Z(g.px[1])), () => irLugar(g.para)), { em: g.em }));
   quadras = M.quadras.map((q) => { const [x, y] = q.n === 1 ? [1985, 175] : q.pos, o = { ...rotulo('quadra', '', new THREE.Vector3(X(x), .5, Z(y))), id: q.n }; o.e.innerHTML = `Q<span>uadra </span>${q.n}`; return o; }); // a 1 fica na ponta: no meio, taparia o número de um lote
   new ResizeObserver(medirBarra).observe(container.parentElement.querySelector('.vivo-base'));
   new ResizeObserver(tamanho).observe(container); controles(container);

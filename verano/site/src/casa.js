@@ -76,7 +76,7 @@ const cubo = (x0, x1, y0, y1, z0, z1, r = 0) => { const w = x1 - x0, h = y1 - y0
 const METRO = new Set(['piso', 'mad', 'deck', 'agua', 'forro', 'assoalho', 'pedra', 'conc', 'telha', 'cobogo', 'ripado', 'madE', 'corten']); // texturas em escala real; as outras esticam na peça
 
 // ---------- os modelos ----------
-const sobrado = { suite: [-2.08, 14.4, 226, -7, 216, 3.56], jantar: [1.1, 14.1, 31, -8, 30], fundo: [22, 29], sala: [1.2, 8.8, 27, -5, 46], area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8, 7.8, .3, 3.5, 5.4, 19.5], [-7.8, 4.5, 3.5, 6.9, 5, 15.2]], quente: [[3, 2.5, 10.5], [-3, 5.8, 9.5], [-4.4, 2.6, 8]], montar({ caixa, moita, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
+const sobrado = { suite: [-2.08, 14.4, 226, -7, [325, -2.1, 9.4], 3.56], jantar: [1.1, 14.1, 31, -8, 30], fundo: [22, 29], sala: [1.2, 8.8, 27, -5, 46], area: [7.8, 5, 29], traco: [[-7.5, 7.5, .02, .3, 5, 22], [-7.8, 7.8, .3, 3.5, 5.4, 19.5], [-7.8, 4.5, 3.5, 6.9, 5, 15.2]], quente: [[3, 2.5, 10.5], [-3, 5.8, 9.5], [-4.4, 2.6, 8]], montar({ caixa, moita, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
   caixa(-7.5, 7.5, 0, .3, 5, 22, 'piso', .5);
   // térreo
   caixa(-7.5, -7.2, .3, 3.2, 6, 14, 'pedra', 1.1); caixa(-7.2, -1.6, .3, 3.2, 12.2, 12.4, 'mad', 1.4);
@@ -112,7 +112,7 @@ const sobrado = { suite: [-2.08, 14.4, 226, -7, 216, 3.56], jantar: [1.1, 14.1, 
   for (let i = 0; i < 4; i++) moita(7, 7 + i * 3.4, .5, .9, 5.2 + i * .06, 3.55);
 } };
 
-const terrea = { suite: [-2, 12.8, -46, -11, -52, .31], jantar: [1.9, 18, 36, -8, 32], fundo: [21, 29.6], sala: [2.1, 8.3, 27, -4, 47], area: [8, 4, 29.6], traco: [[-7.5, 7.5, .02, .3, 5, 21], [-8, 1.1, .3, 3.3, 4, 21], [.6, 8, .3, 4.75, 4.4, 21.4]], quente: [[4.2, 3.4, 10], [-.4, 2.6, 7.4], [-4.6, 2.6, 8], [4.4, 2.9, 18.8]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura, quarto, livros }) {
+const terrea = { suite: [-1.95, 12.85, -50, -14, [-150, -3.3, 17.2], .31, 68], jantar: [1.9, 18, 36, -8, 32], fundo: [21, 29.6], sala: [2.1, 8.3, 27, -4, 47], area: [8, 4, 29.6], traco: [[-7.5, 7.5, .02, .3, 5, 21], [-8, 1.1, .3, 3.3, 4, 21], [.6, 8, .3, 4.75, 4.4, 21.4]], quente: [[4.2, 3.4, 10], [-.4, 2.6, 7.4], [-4.6, 2.6, 8], [4.4, 2.9, 18.8]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura, quarto, livros }) {
   caixa(-7.5, 7.5, 0, .3, 5, 21, 'piso', .5);
   // ala baixa: garagem e entrada sob uma laje comprida, forrada de madeira
   caixa(-7.5, -7.2, .3, 2.94, 5.2, 20.8, 'pedra', 1.1); caixa(-7.2, -1.6, .3, 2.94, 12, 12.2, 'mad', 1.4); caixa(-1.6, -1.3, .3, 2.94, 6.2, 20.8, 'pedra', 1.2);
@@ -135,7 +135,7 @@ const terrea = { suite: [-2, 12.8, -46, -11, -52, .31], jantar: [1.9, 18, 36, -8
   quarto(12.2, 17.6, 2.94); varanda(-3.9, 18); gourmet(18.3, 20.5, 2.94); fundos(21, 29.6, [], 0);
 } };
 
-const chale = { suite: [.2, 13.6, 149, -8, 134, 3.2], jantar: [1, 14, 33, -8, 31], fundo: [20, 29.4], sala: [.5, 7.3, 28, -3, 47], area: [8.1, 3.6, 29.4], traco: [[-7.5, 7.5, .02, .3, 5.4, 20], [-7.5, -1.7, .3, 3, 6.4, 18], [-.7, 7.5, .3, 5.3, 5.6, 19]], quente: [[3.4, 2.4, 10], [3.4, 5.6, 9.5], [-4.6, 2.6, 8.4]], montar({ caixa, agua2, empena, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
+const chale = { suite: [.1, 13.7, 133, -14, [-140, 6.85, 13.7], 3.2, 70], jantar: [1, 14, 42, -12, 31, .31, 62], fundo: [20, 29.4], sala: [.5, 7.3, 28, -3, 47], area: [8.1, 3.6, 29.4], traco: [[-7.5, 7.5, .02, .3, 5.4, 20], [-7.5, -1.7, .3, 3, 6.4, 18], [-.7, 7.5, .3, 5.3, 5.6, 19]], quente: [[3.4, 2.4, 10], [3.4, 5.6, 9.5], [-4.6, 2.6, 8.4]], montar({ caixa, agua2, empena, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
   caixa(-7.5, 7.5, 0, .3, 5.4, 20, 'piso', .5);
   // garagem
   caixa(-7.5, -7.22, .3, 3, 6.4, 18, 'branco', 1.1); caixa(-1.98, -1.7, .3, 3, 6.4, 18, 'branco', 1.2); caixa(-7.22, -1.98, .3, 3, 12, 12.2, 'mad', 1.4);
@@ -167,7 +167,7 @@ const chale = { suite: [.2, 13.6, 149, -8, 134, 3.2], jantar: [1, 14, 33, -8, 31
   tv(12.2, 16.4, 2.94); varanda(-3.9, 16.75); fundos(20, 29.4, [], 0);
 } };
 
-const concreto = { suite: [-1.58, 13.2, 226, -7, 218, 3.6], jantar: [1, 14, 33, -8, 31], fundo: [21, 29.2], sala: [.7, 9.6, 27, -5, 46], area: [7.9, 4.2, 29.2], traco: [[-7.5, 7.5, .02, .3, 6, 21], [-7.9, 7.9, 3.2, 6.9, 4.2, 17.5]], quente: [[4, 2.5, 10.5], [-3, 5.6, 8.5], [-4.4, 2.6, 8], [4.5, 5.6, 8.5]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
+const concreto = { suite: [-1.58, 13.2, 226, -7, [312, -1.7, 9.2], 3.6], jantar: [1, 14, 42, -12, 31, .31, 62], fundo: [21, 29.2], sala: [.7, 9.6, 27, -5, 46], area: [7.9, 4.2, 29.2], traco: [[-7.5, 7.5, .02, .3, 6, 21], [-7.9, 7.9, 3.2, 6.9, 4.2, 17.5]], quente: [[4, 2.5, 10.5], [-3, 5.6, 8.5], [-4.4, 2.6, 8], [4.5, 5.6, 8.5]], montar({ caixa, painel, moita, arvoreta, sala, fundos, vidraca, vao, jantar, comodo, porta, poltrona, cozinha, estorva, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura }) {
   caixa(-7.5, 7.5, 0, .3, 5.6, 21, 'piso', .5);
   // térreo recuado
   caixa(-7.5, -7.2, .3, 3.2, 6, 17, 'pedra', 1.1); painel(-7.2, -1.6, .3, 3.2, 12, 'ripado', 1.5); caixa(-7.2, -1.6, .3, 3.2, 12.3, 12.4, 'preto', 1.4); caixa(-1.6, -1.36, .02, 3.2, 3.4, 17, 'corten', 1.2);
@@ -346,7 +346,7 @@ export function criarCasa(id, largLote, calcada, fundoLote, parado, vizinha) {
   for (let i = 0; i < 5; i++) caixa(-.1, 1.9, .01, .17, .25 + i * .98, 1.02 + i * .98, 'passo', .9 + i * .07, 'abre', .5);
   modelo.montar({ caixa, painel, empena, agua2, moita, arvoreta, sala, poltrona, cozinha, estorva, fundos, vidraca, vao, jantar, comodo, porta, cortina, varanda, gourmet, tv, movel, rolo, escada, suite, drapa, leitura, quarto, livros });
   const [qz0, qz1] = modelo.fundo; pe(-7.5 * esc, 7.5 * esc, modelo.traco[0][4], qz1, .03, .9); pe(-5.25 * esc, -3.55 * esc, 6.75, 11.05, .316, .4, true); const sombraPe = pes.malha(); if (!vizinha) grupo.add(sombraPe);
-  const olhares = { sala: modelo.sala, jantar: modelo.jantar, quintal: [6.3, qz0 + 6.6, 211, 1], ...(modelo.suite && { suite: modelo.suite }) }; // [lateral, para dentro, rumo a partir da entrada, inclinação, rumo com a tela em pé, altura do piso]
+  const olhares = { sala: modelo.sala, jantar: modelo.jantar, quintal: [6.3, qz0 + 6.6, 211, 1], ...(modelo.suite && { suite: modelo.suite }) }; // [lateral, para dentro, rumo a partir da entrada, inclinação, rumo com a tela em pé (ou [rumo, lateral, para dentro]), altura do piso, abertura da lente]
   { const c = new THREE.Group(); for (const [g, m] of carro()) { const o = new THREE.Mesh(g, mat[m === 'lata' ? m + id : m]); o.castShadow = true; c.add(o); }
     c.position.set(-4.4 * esc, .3, -8.9); c.rotation.y = Math.PI / 2; grupo.add(c); partes.push({ o: c, t: 5.3, dur: .7, modo: 'cresce', y: .3 }); }
 
@@ -361,7 +361,7 @@ export function criarCasa(id, largLote, calcada, fundoLote, parado, vizinha) {
   let placa = null, letra = null;
   const porPlaca = (nome) => {
     if (placa) { grupo.remove(placa); placa.children.forEach((o) => o.geometry.dispose()); letra.map.dispose(); letra.dispose(); placa = letra = null; } if (!nome) return;
-    const c = document.createElement('canvas'), g = c.getContext('2d'), L = 3.4; c.width = 1024; c.height = 224; const fonte = (q) => (g.font = `500 ${q}px ${getComputedStyle(document.body).fontFamily}`), txt = `família ${nome}`; let q = 118; fonte(q); const w = g.measureText(txt).width; if (w > 920) fonte(q = q * 920 / w);
+    const c = document.createElement('canvas'), g = c.getContext('2d'), L = 3.4; c.width = 1024; c.height = 224; const fonte = (q) => (g.font = `500 ${q}px ${getComputedStyle(document.body).fontFamily}`), txt = `Família ${nome}`; let q = 118; fonte(q); const w = g.measureText(txt).width; if (w > 920) fonte(q = q * 920 / w);
     g.fillStyle = '#fff6e6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, 112); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8;
     letra = new THREE.MeshStandardMaterial({ map: m, transparent: true, depthWrite: false, roughness: .7, emissive: '#ffe9c4', emissiveMap: m, emissiveIntensity: .25 }); placa = new THREE.Group();
     const por = (geo, mt, y, z) => { const o = new THREE.Mesh(geo, mt); o.position.set(0, y, z); o.castShadow = o.receiveShadow = mt !== letra; placa.add(o); }; por(new THREE.BoxGeometry(L, .74, .2), mat.corten, .37, 0); por(new THREE.BoxGeometry(L, .03, .24), mat.luz, .76, 0); por(new THREE.PlaneGeometry(L, L * 224 / 1024), letra, .38, .104);
