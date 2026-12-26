@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#3d281b">
   <title>Verano · Prévia digital</title>
-  <meta name="claude:search" content="Prévia digital do condomínio Verano: mapa de implantação interativo com fichas de lote, condomínio em 3D com vista aérea, minimapa, medidas do lote e casa ilustrativa que sobe no terreno, visita 360° da chegada pela portaria, percurso pelas ruas até a frente de um lote, a Rua Alto do Cerrado e o retorno da Rua Alto do Parque, visita 360° do lazer (Espaço Festas, Academia, Lounge Fire Pit e Playground) e a planta do Social Club com as perspectivas do Espaço Festas, da Academia, do Lounge Fire Pit, do Playground e das quadras de tênis, padel, areia e poliesportiva. Parecido com um tour virtual de lançamento imobiliário.">
+  <meta name="claude:search" content="Prévia digital do condomínio Verano: mapa de implantação interativo com fichas de lote, condomínio em 3D com vista aérea, minimapa, medidas do lote e casa ilustrativa que sobe no terreno, visita guiada de um minuto, rua com casas vizinhas ilustrativas, visita 360° da chegada pela portaria, percurso pelas ruas até a frente de um lote, a Rua Alto do Cerrado e o retorno da Rua Alto do Parque, visita 360° do lazer (Espaço Festas, Academia, Lounge Fire Pit e Playground) e a planta do Social Club com as perspectivas do Espaço Festas, da Academia, do Lounge Fire Pit, do Playground e das quadras de tênis, padel, areia e poliesportiva. Parecido com um tour virtual de lançamento imobiliário.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
@@ -65,7 +65,7 @@
       <div class="capa-txt">
         <h1>Veja a casa no lote antes de construir</h1>
         <p id="capa-dados"></p>
-        <div class="capa-acoes"><button type="button" class="cta" id="capa-lotes">Escolher meu lote</button><button type="button" class="cta contorno" id="capa-casa">Entrar nesta casa</button></div>
+        <div class="capa-acoes"><button type="button" class="cta" id="capa-lotes">Escolher meu lote</button><button type="button" class="cta contorno" id="capa-filme">Assistir à visita</button><button type="button" class="cta contorno" id="capa-casa">Entrar na casa</button></div>
         <small>Imagem ilustrativa, tirada do 3D deste site.</small>
       </div>
     </section>
@@ -105,7 +105,7 @@
         <button type="button" class="vivo-solto" id="sol-fim">Fechar</button>
       </div>
       <div class="vivo-painel" id="painel-mais" role="group" aria-label="Mais opções" hidden>
-        <button type="button" class="vivo-solto claro" id="vivo-enviar">Enviar este lote</button><button type="button" class="vivo-solto" id="vivo-foto">Guardar imagem</button><button type="button" class="vivo-solto" id="vivo-comparar">Comparar lotes</button><button type="button" class="vivo-solto" id="vivo-rua" aria-pressed="false">Rua habitada</button><button type="button" class="vivo-solto" id="vivo-chegar">Chegar pela portaria</button><button type="button" class="vivo-solto" id="vivo-dia">Sol do dia</button><button type="button" class="vivo-solto" id="vivo-medidas" aria-pressed="true">Medidas</button><button type="button" class="vivo-solto" id="vivo-fontes">O que é ilustrativo</button>
+        <button type="button" class="vivo-solto claro" id="vivo-enviar">Enviar este lote</button><button type="button" class="vivo-solto" id="vivo-filme">Assistir à visita</button><button type="button" class="vivo-solto" id="vivo-foto">Guardar imagem</button><button type="button" class="vivo-solto" id="vivo-comparar">Comparar lotes</button><button type="button" class="vivo-solto" id="vivo-rua" aria-pressed="false">Rua habitada</button><button type="button" class="vivo-solto" id="vivo-chegar">Chegar pela portaria</button><button type="button" class="vivo-solto" id="vivo-dia">Sol do dia</button><button type="button" class="vivo-solto" id="vivo-medidas" aria-pressed="true">Medidas</button><button type="button" class="vivo-solto" id="vivo-fontes">O que é ilustrativo</button>
       </div>
       <div class="vivo-barra">
         <div class="vivo-grupo" id="vivo-lotes" role="group" aria-label="Trocar de lote">
@@ -121,6 +121,7 @@
         <button type="button" class="vivo-solto" id="vivo-hora" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v4M4.9 9.4l2.4 2M19.1 9.4l-2.4 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Entardecer</span></button>
         <button type="button" class="vivo-solto" id="vivo-mais" aria-expanded="false" aria-controls="painel-mais">Mais</button>
       </div>
+      <div class="filme" id="filme" hidden><p id="filme-texto" aria-live="polite"></p><button type="button" class="vivo-solto" id="filme-parar">Parar a visita</button></div>
       <p class="vivo-aviso">Simulação ilustrativa em escala. <span id="vivo-casas"></span><span id="vivo-sol"></span></p>
     </div>
   </section>

@@ -39,6 +39,7 @@ export const loteDe = (id) => lotes.find((l) => l.id === id);
 
 let R, cena, cam, host, luz, hemi, ceu, chao, fora, perto, entorno, grama, selo, escala, casa = null, rotulos, medidas = [], numeros = [], nomes = [], quadras = [];
 let rodando = false, quadro = 0, tAnt = 0, pixels, avisar = () => {}, cv = null, dirCeu;
+let deriva = 0, derivaV = 0; /** Giro lento da câmera parada, em graus por segundo. */ export const derivar = (g) => { deriva = parado ? 0 : g; };
 let lote = null, modelo = 'sobrado', rua, predios, modo = 'geral', medidasSim = null, noite = 0, noiteAlvo = 0, girar = false;
 const orb = { alvo: new THREE.Vector3(), dist: 150, az: 0, el: 1 }, pe = { pos: new THREE.Vector3(), yaw: 0, pitch: 0 };
 const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a casa de pé, só se a pessoa pedir
@@ -153,7 +154,7 @@ function plantar(deRua) {
   const verde = macio(new THREE.MeshStandardMaterial({ map: f, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#a9c862' }));
   const [A, B, I, F] = [arvore(leve ? 420 : 800), arvore(leve ? 420 : 760, { R: 1.62, base: 2.9, alto: 2.7, tufos: 19, cor: [.84, .93, .82] }), arvore(leve ? 330 : 560, { R: 1.75, alto: 1.75, tufos: 18 }), arvore(leve ? 330 : 560, { R: 1.8, alto: 1.8, tufos: 18 })], paus = { ipe: I[1], amarelo: F[1], a: A[1], b: B[1] }; // oiti aberto, copa alta, ipê-roxo e ipê-amarelo
   const tipos = { ipe: [I[0], macio(new THREE.MeshStandardMaterial({ map: flor(74, .62), emissive: '#3a2a4a', emissiveIntensity: .3, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#c4a2d6' }))],
-    amarelo: [florida(F[0]), macio(new THREE.MeshStandardMaterial({ map: flor(), emissive: '#5a3c00', emissiveIntensity: .35, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true }))],
+    amarelo: [florida(F[0]), macio(new THREE.MeshStandardMaterial({ map: flor(52, .74), emissive: '#5a3c00', emissiveIntensity: .35, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true }))],
     palma: [palma(), macio(new THREE.MeshStandardMaterial({ map: pluma(), alphaTest: .4, side: THREE.DoubleSide, roughness: .7, color: '#7d9a4c' }))], leque: [leque(), macio(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .75, color: '#75857b' }))], a: [A[0], verde], b: [B[0], verde] };
   const longe = arvore(leve ? 150 : 260, { tufos: 15 }), trPalma = new THREE.CylinderGeometry(.11, .17, 5.4, 7).translate(0, 2.7, 0), trLeque = new THREE.CylinderGeometry(.12, .17, 1.8, 9).translate(0, .9, 0), grupos = { ipe: [], amarelo: [], palma: [], leque: [], a: [], b: [] };
   perto = { copa: longe[0], folha: verde, tronco: longe[1], casca };
@@ -385,8 +386,8 @@ function quadroNovo(t) {
   if (!rodando) return; const dt = Math.min(.5, (t - tAnt) / 1000 || .016); medir(t - tAnt); tAnt = t;
   if (viagem) rodar(dt);
   else if (voo) { voo.t = Math.min(1, voo.t + dt / voo.dur); const k = voo.t, e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
-    cam.position.lerpVectors(voo.de.pos, voo.para.pos, e); cam.position.y += Math.sin(Math.PI * e) * voo.arco; cam.quaternion.slerpQuaternions(voo.de.q, voo.para.q, e); cam.fov = voo.de.fov + (voo.para.fov - voo.de.fov) * e; if (k >= 1) { voo = null; avisar(); } }
-  else { if (girar) orb.az += dt * .16; const p = poseAtual(); cam.position.copy(p.pos); cam.quaternion.copy(p.q); cam.fov = p.fov; }
+    cam.position.lerpVectors(voo.de.pos, voo.para.pos, e); cam.position.y += Math.sin(Math.PI * e) * voo.arco; cam.quaternion.slerpQuaternions(voo.de.q, voo.para.q, e); cam.fov = voo.de.fov + (voo.para.fov - voo.de.fov) * e; derivaV = 0; if (k >= 1) { voo = null; avisar(); } }
+  else { if (girar) orb.az += dt * .16; derivaV += (deriva - derivaV) * Math.min(1, dt * 1.5); if (Math.abs(derivaV) > .01) { if (modo === 'chao') pe.yaw -= rad(derivaV) * dt; else orb.az += rad(derivaV) * dt; } const p = poseAtual(); cam.position.copy(p.pos); cam.quaternion.copy(p.q); cam.fov = p.fov; }
   if (selo) selo.visible = comMedidas() && !recinto; if (!parado) { casa?.quadro(dt, cam.position); vento.value += dt; }
   cam.near = clamp(cam.position.y * .06, .1, 6); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (grama) grama.visible = modo === 'chao'; // do alto, a imagem do chão basta
   muroSul.visible = !(casa && modo === 'chao' && cam.position.z > Z(1398)); // no celular, a casa inteira só cabe vista de trás do muro: ele some

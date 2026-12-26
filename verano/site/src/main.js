@@ -2,6 +2,7 @@ import { CONFIG as C } from './config.js';
 import { criarMapa } from './mapa.js';
 import { criarMinimapa } from './minimapa.js';
 import { aPe, camera } from './percurso.js';
+import { filmar } from './filme.js';
 import { FACE } from './sol.js';
 
 const $ = (s) => document.querySelector(s);
@@ -202,6 +203,7 @@ function sair() { if (aberta()) return entrar('visita'); if (naTela && window ==
 async function abrirEndereco() {
   const h = location.hash.slice(1).toLowerCase();
   if (!h || h === 'mapa') { if (naTela && !abrindo) { naTela = false; document.querySelector('dialog[open]')?.close(); const t = aberta(); if (t) $(t[1]).click(); } return; }
+  if (h === 'filme') return visitaGuiada();
   const [, lugar, id, modelo, ver, rua, tarde] = h.match(/^(?:(condominio|portaria|clube|salao|quadras)|(q\d-l\d+)(?:-(sobrado|terrea|chale|concreto)(?:-(sala|jantar|quintal|alto))?)?)(-rua)?(-tarde)?$/) ?? [], l = id && C.lotes.find((x) => x.id.toLowerCase() === id);
   if (!(l || lugar) || (!telaVivo.hidden && (abrindo || nomeDaCena(vivo.estado()) === h))) return;
   if (telaVivo.hidden) await abrirVivo(null, l?.id ?? null, false); else if (l) vivo.ir(l.id); if (telaVivo.hidden) return;
@@ -216,7 +218,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Tab') document.documentEleme
 const capa = $('#capa'), areas = C.lotes.map((l) => l.area), soCapa = (on) => { for (const o of telaMapa.children) if (o !== capa) o.inert = on; };
 $('#capa-dados').textContent = `${C.lotes.filter((l) => l.status === 'Disponível').length} lotes disponíveis, de ${mapa.fmt(Math.min(...areas), 0)} a ${mapa.fmt(Math.max(...areas), 0)} m². Toque em um, suba uma casa e entre nela.`; soCapa(!capa.hidden);
 function fecharCapa() { if (capa.hidden) return; soCapa(false); capa.classList.add('saindo'); setTimeout(() => (capa.hidden = true), movimentoReduzido ? 0 : 450); }
-$('#capa-lotes').addEventListener('click', () => { fecharCapa(); $('#svg').focus({ preventScroll: true }); }); $('#capa-casa').addEventListener('click', () => entrar('q3-l13-sobrado-rua-tarde')); // a mesma cena da foto, ao vivo
+$('#capa-lotes').addEventListener('click', () => { fecharCapa(); $('#svg').focus({ preventScroll: true }); }); $('#capa-filme').addEventListener('click', () => entrar('filme')); $('#capa-casa').addEventListener('click', () => entrar('q3-l13-sobrado-rua-tarde')); // a mesma cena da foto, ao vivo
 
 // ---------- enviar e comparar lotes ----------
 const metros = (px) => Math.round(px * C.escalaMapa / 10) * 10;
@@ -269,8 +271,30 @@ async function abrirVivo(e, id = null, historico = true) {
     sair();
   } finally { $('#carregando').hidden = true; abrindo = false; }
 }
+// ---------- visita guiada ----------
+let filmando = 0;
+function pararFilme() { if (!filmando) return; filmando = 0; vivo.derivar(0); telaVivo.classList.remove('em-filme'); $('#filme').hidden = true; }
+async function visitaGuiada() {
+  if (telaVivo.hidden) await abrirVivo(null, null, false); if (telaVivo.hidden || filmando) return;
+  const vez = (filmando = Date.now()), s = vivo.estado(), l = C.lotes.find((x) => x.id === (s.lote ?? 'Q3-L13')); painel(null); telaVivo.classList.add('em-filme'); $('#filme').hidden = false; $('#vivo-canvas').focus({ preventScroll: true });
+  const fim = await filmar([
+    [`${C.lotes.length} lotes no ${C.projeto.local.split(' · ')[0]}`, () => { if (s.dia) vivo.solDoDia(); vivo.trocarModo('geral'); if (s.casa) vivo.tirarCasa(); if (s.habitada) vivo.alternarVizinhas(); if (s.tarde) vivo.alternarHora(); }, 3.5, 2.5],
+    ['Você chega pela portaria', () => vivo.irLugar('portaria'), 3.5, 1.5],
+    ['O Social Club fica logo na entrada', () => vivo.irLugar('clube'), 3.5, -2],
+    [`Este é o lote ${l.lote} da Quadra ${l.quadra}, com ${mapa.fmt(l.area, 0)} m²`, () => vivo.ir(l.id), 3, 0],
+    ['Imagine a sua casa nele', () => vivo.subirCasa(), 1.5, 0],
+    ['Entre e fique à vontade', () => vivo.trocarModo('sala'), 4.5, 2.5],
+    ['O jantar com a piscina ao lado', () => vivo.trocarModo('jantar'), 4.5, 2],
+    ['O fim de tarde no quintal', () => { vivo.trocarModo('quintal'); vivo.alternarHora(); }, 5.5, -2],
+    ['E a rua com os vizinhos', () => { vivo.trocarModo('aereo'); vivo.alternarVizinhas(); }, 7, 4],
+  ], vivo, (t) => { $('#filme-texto').textContent = t; }, () => filmando === vez);
+  if (fim) { pararFilme(); toast('Agora é com você.'); }
+}
+telaVivo.addEventListener('pointerdown', (e) => { if (filmando) { pararFilme(); e.stopPropagation(); } }, true); // o primeiro toque só para a visita
+addEventListener('keydown', (e) => { if (filmando && e.key !== 'Tab' && !e.target.closest?.('button')) { pararFilme(); e.stopPropagation(); e.preventDefault(); } }, true);
+$('#filme-parar').addEventListener('click', () => { pararFilme(); $('#vivo-canvas').focus({ preventScroll: true }); }); $('#vivo-filme').addEventListener('click', visitaGuiada);
 async function voltarDoVivo() {
-  if (abrindo) return; await veu(true);
+  if (abrindo) return; pararFilme(); await veu(true);
   const { lote } = vivo.estado(); vivo.fechar(); telaVivo.hidden = true; painel(null); sair(); $('#mini').hidden = true; mini.ampliar(false); $('#tela-mapa').inert = false; $('.topo').inert = false;
   mapa.restaurarEstado({ vb: (salvo ?? mapa.estado()).vb, ativo: lote ?? salvo?.ativo ?? null }); // a ficha do último lote visitado fica aberta
   if (lote) requestAnimationFrame(() => requestAnimationFrame(() => mapa.mostrarAtivo())); // o lote visitado fica à vista, mesmo com a ficha aberta
