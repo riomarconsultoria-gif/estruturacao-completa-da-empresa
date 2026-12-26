@@ -213,7 +213,7 @@ function semear() { // grama de verdade só em volta do lote visitado
 let muroSul;
 function muro() { // traçado da implantação; altura de 2,5 m ilustrativa
   const pintura = new THREE.MeshStandardMaterial({ color: '#d9d0c0', roughness: .9 }), topo = new THREE.MeshStandardMaterial({ color: '#efeae0', roughness: .8 }); muroSul = new THREE.Group(); cena.add(muroSul);
-  for (const [a, b, c, d] of [[7, 3, 2555, 3], [2555, 3, 2555, 1407], [7, 3, 7, 1383], [545, 1407, 2555, 1407], [532, 1383, 545, 1407]]) {
+  for (const [a, b, c, d] of [[7, 3, 2555, 3], [2555, 3, 2555, 1407], [7, 3, 7, 1383], [545, 1407, 2555, 1407], [532, 1383, 545, 1407], [380.7, 3, 380.7, 508]]) { // o último separa as quadras do lote vizinho, como na planta e na perspectiva do padel
     const L = Math.hypot(c - a, d - b) * K + .2, g = new THREE.Group(), corpo = new THREE.Mesh(new THREE.BoxGeometry(L, 2.5, .2), pintura), rufo = new THREE.Mesh(new THREE.BoxGeometry(L, .07, .3), topo);
     corpo.position.y = 1.25; rufo.position.y = 2.53; for (const o of [corpo, rufo]) { o.castShadow = o.receiveShadow = true; g.add(o); }
     g.position.set(X((a + c) / 2), 0, Z((b + d) / 2)); g.rotation.y = -Math.atan2(d - b, c - a); (b === 1407 ? muroSul : cena).add(g);
@@ -329,7 +329,7 @@ function caber() { // afasta e centraliza até os quatro cantos ficarem entre o 
 }
 function enquadrar() {
   if (modo === 'geral') { const r = retrato(); orb.alvo.set(0, 0, 0); orb.az = r ? -Math.PI / 2 : 0; orb.el = rad(r ? 56 : 41); orb.dist = r ? 150 : 205; caber(); }
-  else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(34); orb.el = rad(38); }
+  else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(casa ? 206 : 34); orb.el = rad(38); } // com a casa, abre pelos fundos: é onde se vê a piscina
   else if (lugar) { pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad(lugar.rumo); pe.pitch = rad(lugar.inclina); }
   else if (recinto) { const [u, d, largo, i, estreito = largo] = casa.olhares[recinto], r = retrato() ? estreito : largo; pe.pos.copy(noLoteEm(u, d, OLHO + PISO)); pe.yaw = -rad(lote.norte + r); pe.pitch = rad(i - (retrato() ? 11 : 0)); } // de pé, os botões cobrem a parte de baixo
   else { recuar(); pe.yaw = -rad(lote.norte); pe.pitch = casa ? .09 : .02; }
@@ -365,7 +365,7 @@ function rodar(dt) {
 }
 export const trocarModo = (m) => ir(lote?.id, m, 1.9);
 /** Voo baixo em frente ao lote, com a rua e o céu na vista. */
-export function rasante() { ir(lote.id, 'aereo'); orb.az -= rad(66); orb.el = rad(17); orb.dist *= 1.08; voar(3.4); }
+export function rasante() { ir(lote.id, 'aereo'); orb.az = -rad(lote.norte) - rad(32); orb.el = rad(17); orb.dist *= 1.08; voar(3.4); }
 export function vizinho(d) { const i = lotes.indexOf(lote); ir(lotes[(i + d + lotes.length) % lotes.length].id, modo === 'geral' ? 'chao' : recinto ?? modo); }
 const erguer = (ritmo) => { casa = criarCasa(modelo, lote.larg, lote.calcada, folha, parado); casa.ritmo = ritmo; casa.grupo.position.copy(lote.frente); casa.grupo.rotation.y = lote.rot; cena.add(casa.grupo); espelhar(); casa.luzes(noite); escala.visible = false; podar(); semear(); };
 export function subirCasa() {
@@ -426,6 +426,7 @@ function andar(p, dur) { // caminhar: fica no condomínio e fora da casa
   if (recinto || lugar?.id === 'salao') { const a = pe.pos.clone(), k = Math.ceil(Math.hypot(p.x - a.x, p.z - a.z) / .15) || 1, livre = recinto ? (x, z) => casa.pisavel(...noLote(x, z)) : predios.noSalao; let i = 0; // entre móveis e paredes: vai até onde há passagem
     while (i < k && livre(a.x + (p.x - a.x) * (i + 1) / k, a.z + (p.z - a.z) * (i + 1) / k)) i++; if (i * .15 < .25) return; pe.pos.set(a.x + (p.x - a.x) * i / k, a.y, a.z + (p.z - a.z) * i / k); return voar(dur); }
   const sul = Z(1376), vao = pe.pos.x + (p.x - pe.pos.x) * (sul - pe.pos.z) / (p.z - pe.pos.z || 1), cruza = (p.z > sul) !== (pe.pos.z > sul) && (vao < X(134) || vao > X(294)); // só o portão dos carros liga a rua interna à calçada de fora
+  const mx = X(380.7), emZ = pe.pos.z + (p.z - pe.pos.z) * (mx - pe.pos.x) / (p.x - pe.pos.x || 1); if ((p.x > mx) !== (pe.pos.x > mx) && emZ < Z(508)) return; // muro das quadras
   if (Math.abs(p.x) > M.largura * K / 2 - 2.5 || p.z < Z(20) || p.z > M.altura * K / 2 - 1 || cruza || predios.dentro(p.x, p.z) || (casa && dentroDaCasa(p.x, p.z, .8)) || (habitada && naVizinha(p.x, p.z, .8))) return;
   pe.pos.set(p.x, OLHO, p.z); if (centroSombra().distanceTo(sombraEm) > 12) sombra(); voar(dur);
 }
