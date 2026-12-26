@@ -280,6 +280,11 @@ function fazerChao(tex) {
       float se=step(vM.x,${X(383).toFixed(1)})*(1.-smoothstep(.16,.26,lu))*smoothstep(-.012,.004,diffuseColor.r-diffuseColor.g)*pf; vec3 sx=vec3(ru(vM.xz*27.),ru(vM.xz*27.+31.),ru(vM.xz*61.)); diffuseColor.rgb*=mix(1.,.5+sx.x*.75+sx.z*.45,se); diffuseColor.rgb+=se*step(.72,sx.y)*.05;
       diffuseColor.rgb*=1.-ma*pf*(ju*.38*(1.-smoothstep(.02,.12,la))+.1*(h2(floor(pq))-.5)); }`; // caminhos do clube: placas grandes de piso claro, como nas fotos
   chao = new THREE.Mesh(terreno(), comGrao(mat, relva + placas)); for (const o of [asfalto, chao]) { o.receiveShadow = true; cena.add(o); }
+  { // a Rio Doce segue para os dois lados e se mistura ao terreno: a planta acaba no meio da rua
+    const W = M.largura * K / 2, xs = [[-400, 0], [-230, 1], [-W, 1], [W, 1], [230, 1], [400, 0]], zs = [[Z(1564), 0], [Z(1577), 1], [Z(M.altura), 1], [Z(M.altura) + 7, 0]], pos = [], cor = [];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if (i !== 2 || j === 2) for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) { const [x, p] = xs[i + a], [z, q] = zs[j + b]; pos.push(x, ASFALTO, z); cor.push(1, 1, 1, p * q); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 4)); g.computeVertexNormals();
+    const terra = new THREE.Mesh(g, comGrao(new THREE.MeshStandardMaterial({ color: '#776c5a', roughness: .95, vertexColors: true, transparent: true, depthWrite: false }), 'diffuseColor.rgb*=.9+.2*ru(vM.xz*.4);')); terra.receiveShadow = true; cena.add(terra); }
   fora = new THREE.Mesh(new THREE.CircleGeometry(880, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8f9468', roughness: 1 })); fora.position.y = -1.5; cena.add(fora);
 }
 function fazerEscala() { // pessoa em tom claro, como em maquete: referência de tamanho, sem parecer projeto
@@ -502,7 +507,7 @@ async function iniciar(container) {
   cena = new THREE.Scene(); cena.fog = new THREE.Fog('#fff', 130, 760); cam = new THREE.PerspectiveCamera(45, 1, .1, 1000); dirCeu = new THREE.Vector3(0, 1, 0);
   luz = new THREE.DirectionalLight('#fff', 3); luz.castShadow = true; luz.shadow.mapSize.setScalar(leve ? 1024 : 2048); luz.shadow.camera.far = 400; luz.shadow.bias = -.0004; luz.shadow.autoUpdate = false; hemi = new THREE.HemisphereLight('#eae8e2', '#837c6e', .5); cena.add(luz, luz.target, hemi);
   ceu = fazerCeu(); cena.add(ceu); pm = new THREE.PMREMGenerator(R);
-  const c = document.createElement('canvas'); c.width = M.largura; c.height = M.altura; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, M.largura, M.altura); pintar(g); limparCopas(g, c); pixels = g.getImageData(0, 0, M.largura, M.altura).data;
+  const c = document.createElement('canvas'); c.width = M.largura; c.height = M.altura; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, M.largura, M.altura); pintar(g); limparCopas(g, c); for (const [de, em, l] of [[8, 0, 8], [2526, 2552, 26]]) g.drawImage(c, de, 1400, l, 259, em, 1400, l, 259); g.drawImage(c, 0, 1640, 2578, 7, 0, 1652, 2578, 7); /* margem branca do papel, nas pontas da rua e embaixo */ pixels = g.getImageData(0, 0, M.largura, M.altura).data;
   fazerChao(new THREE.CanvasTexture(c)); muro(); predios = montarPredios(cena, { leve, macio, pixels }); const itens = mobiliario(lotes); plantar(itens.arvores); rua = montarRua(cena, itens, { leve, juntar, macio }); escala = fazerEscala(); escala.visible = false; cena.add(escala);
   const vem = montarEntorno(R, cena, perto, leve, RUIDO).then((e) => { entorno = e; fora.material.color.set(e.vazio); e.hora(noite); luz.shadow.needsUpdate = true; }).catch((err) => console.warn('Entorno não carregou; fica o chão liso:', err));
   await Promise.race([vem, new Promise((r) => setTimeout(r, 3000))]); // internet lenta: abre sem a vizinhança, que entra quando chegar
