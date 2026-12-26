@@ -453,6 +453,11 @@ export function alternarHora() { pararDia(); noiteAlvo = noiteAlvo ? 0 : 1; if (
 export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, familia: casa ? familia : '', pintura: casa ? pintura : 'clara', suite: !!casa?.olhares.suite, cabe: cabe?.sobra ?? null, habitada, espera: acesa === 0 && !acendendo, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
 /** Foto do que está na tela, em até 2.000 px. */
 export function fotografar() { const r = R.getPixelRatio(), c = document.createElement('canvas'); R.setPixelRatio(clamp(2000 / Math.max(host.clientWidth, host.clientHeight), r, 3)); R.render(cena, cam); c.width = R.domElement.width; c.height = R.domElement.height; c.getContext('2d').drawImage(R.domElement, 0, 0); R.setPixelRatio(r); R.render(cena, cam); return c; }
+/** A mesma vista de dia e com a casa acesa; depois a cena volta à hora em que estava. */
+export function diaENoite() {
+  const era = dia, base = claridade(...horario()[0]), fotos = [horario()[0][2], Math.min(18.75, base.b)].map((h) => { dia = { ...base, h, t: 0, anda: false }; tom = -1; clarear(); return fotografar(); });
+  if (era) { dia = era; tom = -1; clarear(); } else { pararDia(); sombra(); pintarCeu(); refletir(); } R.render(cena, cam); return fotos;
+}
 export function vista() { const [x, y] = paraMapa(cam.position.x, cam.position.z); cam.getWorldDirection(v); return { x, y, rumo: Math.atan2(v.x, -v.z) * 180 / Math.PI, escuro: noite * .3 + azul * .7, alto: cam.position.y }; }
 
 function quadroNovo(t) {
