@@ -3,7 +3,7 @@ const {chromium,devices}=require('playwright'),A=require('assert'),n=process.arg
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({...(n=='pc'?{viewport:{width:900,height:560}}:{...devices['iPhone 13'],deviceScaleFactor:1}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(25000);const er=[];
 p.on('pageerror',e=>er.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());const st=()=>p.evaluate(()=>verano.vivo()),ok=(k,x)=>{A(x,k);console.log(n,'ok',k)};
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());const st=()=>p.evaluate(()=>verano.vivo()),ok=(k,x)=>{A(x,k);console.log(n,'ok',k)};
 await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/#q3-l09-chale-quintal');await p.waitForFunction(()=>verano.vivo()?.recinto=='quintal');let s=await st();ok('link abre lote, casa e quintal',s.lote=='Q3-L09'&&s.casa&&s.modelo=='chale');
 await p.waitForFunction(()=>document.querySelector('#carregando').hidden);await p.screenshot({path:`x-${n}v-0.png`});
 await p.click('[data-modo=chao]');ok('endereco acompanha',await p.evaluate(()=>location.hash)=='#q3-l09-chale');

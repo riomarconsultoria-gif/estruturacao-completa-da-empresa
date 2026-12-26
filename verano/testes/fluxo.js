@@ -2,7 +2,7 @@ const {chromium,devices}=require('playwright');const [,,n,parte='tudo']=process.
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({...(n=='pc'?{viewport:{width:900,height:560}}:{...devices['iPhone 13'],deviceScaleFactor:1}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(40000);const er=[];
 p.on('pageerror',e=>er.push('ERR '+e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.click('#capa-lotes');await p.waitForTimeout(500);await p.waitForTimeout(600);await p.screenshot({path:`f-${n}-mapa.png`});
 const livre=()=>p.waitForFunction(()=>document.querySelector('#carregando').hidden);const st=()=>p.evaluate(()=>verano.vivo());
 const ok=(k,x)=>{A(x,k);console.log(n,'ok',k,((Date.now()-t0)/1000).toFixed(0)+'s')};

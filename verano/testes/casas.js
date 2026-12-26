@@ -1,6 +1,6 @@
 // cada modelo cabe em cada lote; poste e canteiro fora da garagem, dentro da calçada e da frente do proprio lote
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');
 console.log(await p.evaluate(async()=>{const T=await import('three'),{criarCasa,esticar}=await import('./src/casa.js'),{mobiliario}=await import('./src/rua.js'),{loteDe}=await import('./src/vivo.js'),{CONFIG:C}=await import('./src/config.js');
 const L=C.lotes.map(l=>loteDe(l.id)),ruim=[],f=()=>new T.CanvasTexture(document.createElement('canvas')),pior={};
 for(const l of L)for(const m of ['sobrado','terrea','chale','concreto']){const c=criarCasa(m,l.larg,l.calcada,f,true);c.grupo.updateMatrixWorld(true);const cx=new T.Box3().setFromObject(c.grupo);const fl=l.larg/2-Math.max(-cx.min.x,cx.max.x),ff=l.fundo+cx.min.z;pior[m]=[Math.min(pior[m]?.[0]??99,fl),Math.min(pior[m]?.[1]??99,ff),c.grupo.children.length];if(fl<0||ff<0)ruim.push([l.id,m,fl.toFixed(1),ff.toFixed(1)]);c.descartar()}

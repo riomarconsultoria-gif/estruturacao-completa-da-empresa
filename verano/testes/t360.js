@@ -1,4 +1,4 @@
 const {chromium,devices}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 await Promise.all([['pc',{viewport:{width:1366,height:768}}],['cel',{...devices['iPhone 13'],deviceScaleFactor:1}]].map(async([n,o])=>{const c=await b.newContext({...o,reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(45000);
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto('http://localhost:8124/');await p.click('#cta-portaria');await p.waitForFunction(()=>verano.atual()=='portaria');await p.waitForTimeout(2500);await p.screenshot({path:`x-o${n}-0.png`});if(n=='pc'){await p.click('.mini-ampliar');await p.waitForTimeout(500);await p.screenshot({path:`x-o${n}-1.png`})}}));await b.close()})().catch(e=>{console.error(e);process.exit(1)})

@@ -1,7 +1,7 @@
 // visita guiada: passa por todas as cenas, termina e devolve os controles; um toque para no meio. node filme.js pc|cel [toque]
 const {chromium,devices}=require('playwright'),A=require('assert'),[,,n='pc',toque]=process.argv;(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext(n=='cel'?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:1000,height:562}}),p=await c.newPage();p.setDefaultTimeout(60000);const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()=='error'&&!/ERR_FAILED/.test(m.text())&&er.push(m.text()));
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.click('#capa-filme');const texto=()=>p.textContent('#filme-texto'),vistos=[];const t0=Date.now();
 await p.waitForFunction(()=>document.querySelector('#tela-vivo.em-filme'));
 if(toque){await p.waitForFunction(()=>/Social/.test(document.querySelector('#filme-texto').textContent));await p.mouse.click(300,300);await p.waitForTimeout(400);A(await p.isHidden('#filme'));A(await p.isVisible('.vivo-barra'));const s=await p.textContent('#vivo-nome');await p.waitForTimeout(6000);A.equal(await p.textContent('#vivo-nome'),s);await p.click('#vivo-voltar');await p.waitForFunction(()=>document.querySelector('#tela-vivo').hidden);console.log(n,'toque para ok',s)}

@@ -7,7 +7,7 @@ const w=(f,g)=>{const o=W[f];W[f]=function(...a){g(...a);return o.apply(this,a)}
 w('drawElements',(m,k)=>{P.c++;P.t+=tri(m,k)});w('drawArrays',(m,s,k)=>{P.c++;P.t+=tri(m,k)});w('drawElementsInstanced',(m,k,t,o,i)=>{P.c++;P.t+=tri(m,k)*i});w('drawArraysInstanced',(m,s,k,i)=>{P.c++;P.t+=tri(m,k)*i});
 w('texStorage2D',(t,l,f,x,y)=>{P.tex+=x*y*4*(l>1?1.33:1)});
 const r=requestAnimationFrame;window.requestAnimationFrame=f=>r(t=>{const a=P.c,q=P.t;f(t);if(P.c>a)P.fr.push([P.c-a,Math.round(P.t-q)])})});
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.waitForTimeout(600);await p.evaluate(()=>document.querySelector('g.lote[data-id="Q3-L12"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
 await p.waitForFunction(()=>!document.querySelector('#tela-vivo').hidden&&document.querySelector('#carregando').hidden);
 const calmo=()=>p.waitForFunction(()=>{const s=verano.vivo();return s&&!s.voando&&s.pronto});

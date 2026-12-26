@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright'),[,,tam='pc',...ids]=process.argv,A=(c,m)=>{if(!c)throw new Error(m)};
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),c=await b.newContext({...(tam=='cel'?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:1200,height:675}}),reducedMotion:'reduce'}),p=await c.newPage(),er=[];p.setDefaultTimeout(50000);
 p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()=='error'&&!/ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 const st=()=>p.evaluate(()=>verano.vivo()),calmo=()=>p.waitForFunction(()=>{const s=window.verano?.vivo?.();return s&&s.pronto&&!s.voando}),nomes=()=>p.$$eval('.v-rot.med',l=>l.map(e=>e.textContent));
 const lista=ids.length?ids:['q3-l13','q1-l07','q2-l04'];await p.goto(`http://localhost:${process.env.PORTA||8124}/#${lista[0]}`);await calmo();
 await p.click('#vivo-mais');await p.click('#vivo-cabe');await calmo();let s=await st();A(s.cabe>0&&s.modo=='aereo','liga e sobe');A((await nomes()).some(t=>/Piscina/.test(t)),'nomes');

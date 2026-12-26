@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright'),fs=require('fs'),[,,out,lote,modelo,qual,...pos]=process.argv;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({...(process.env.CEL?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:1000,height:562}}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(50000);p.on('pageerror',e=>console.log(e.message));
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.route('**/src/vivo.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync('../site/src/vivo.js','utf8')+'\nexport const _o=()=>casa.olhares;'}));
 await p.goto(`http://localhost:${process.env.PORTA||8124}/#${lote}-${modelo}${process.env.TARDE?'-tarde':''}`);await p.waitForFunction(()=>{const s=window.verano?.vivo?.();return s&&s.pronto&&s.casa&&!s.voando});
 await p.addStyleTag({content:'.mini,.v-rotulos,.vivo-topo{visibility:hidden}'});let i=0;

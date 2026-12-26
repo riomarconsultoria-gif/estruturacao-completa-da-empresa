@@ -1,7 +1,7 @@
 // confere a chegada de todos os lotes: do portão em diante o carro anda no asfalto, e não esbarra em poste
 const {chromium}=require('playwright'),fs=require('fs');
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:200,height:120}});p.setDefaultTimeout(60000);
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.route('**/src/vivo.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync('../site/src/vivo.js','utf8')+`\nexport const _t={rota(id){ir(id,'chao',0);voo=null;chegar();const v={L:viagem.L,dur:viagem.dur,pts:Array.from({length:240},(_,i)=>{const q=viagem.curva.getPointAt(i/239);return paraMapa(q.x,q.z)})};viagem=null;return v},ids:()=>lotes.map(l=>l.id)};`}));
 await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.evaluate(()=>document.querySelector('g.lote[data-id="Q3-L05"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
 await p.waitForFunction(()=>!document.querySelector('#tela-vivo').hidden&&document.querySelector('#carregando').hidden);

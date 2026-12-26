@@ -1,7 +1,7 @@
 // node viagem.js <lote> <casa|-> <frações...>: roda a chegada e captura em cada fração; confere o traçado
 const {chromium}=require('playwright'),fs=require('fs');const [,,lote,casa,...fr]=process.argv;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:390,height:664}});p.setDefaultTimeout(60000);const er=[];p.on('pageerror',e=>er.push(e.message));
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.route('**/src/vivo.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync('../site/src/vivo.js','utf8')+'\nexport const _t={por(k){viagem.t=k;viagem.dur=1e9},fim(){viagem.t=.9999;viagem.dur=1},v:()=>viagem&&{L:viagem.L,dur:viagem.dur,pts:Array.from({length:120},(_,i)=>{const q=viagem.curva.getPointAt(i/119);return paraMapa(q.x,q.z)})}};'}));
 await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.evaluate(i=>document.querySelector(`g.lote[data-id="${i}"]`).dispatchEvent(new MouseEvent('click',{bubbles:true})),lote);
 await p.waitForFunction(()=>!document.querySelector('#tela-vivo').hidden&&document.querySelector('#carregando').hidden&&verano.vivo()&&!verano.vivo().voando);

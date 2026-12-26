@@ -4,7 +4,7 @@ const {chromium,devices}=require('playwright'),fs=require('fs');const [,,out,lot
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({...(cel?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:+(process.env.W||1040),height:+(process.env.H||585)}}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(60000);const er=[];
 p.on('pageerror',e=>er.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
-await p.route('**/three.module.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
 await p.route('**/src/vivo.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync((process.env.DIR||'../site')+'/src/vivo.js','utf8')+'\nexport const _t={pe,orb,X,Z,rad,ir:()=>{},lote:()=>lote,sombra,irLugar,luz:()=>luz,R:()=>R};'}));
 await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/');await p.evaluate(i=>document.querySelector(`g.lote[data-id="${i}"]`).dispatchEvent(new MouseEvent('click',{bubbles:true})),lote);
 await p.waitForFunction(()=>!document.querySelector('#tela-vivo').hidden&&document.querySelector('#carregando').hidden);
