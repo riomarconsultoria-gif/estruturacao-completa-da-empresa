@@ -53,6 +53,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .lote:focus { outline: none; }
 .lote:focus-visible path { stroke: var(--foco); stroke-width: 4; fill: rgba(255, 255, 255, .12); }
 .lote.ativo path { fill: rgba(182, 167, 130, .55); stroke: #fff; stroke-width: 4; }
+.lote.separado path { fill: rgba(255, 214, 120, .42); stroke: #ffe2a0; stroke-width: 4; }
 .tem-ativo .lote:not(.ativo) path { fill: rgba(30, 22, 16, .12); }
 .lote text { pointer-events: none; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: 3px; }
 .lote .num { font-size: 40px; font-weight: 400; }
@@ -291,7 +292,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; } dialog p { ma
 .dlg-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } a.cta { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 #comparar { padding: 18px 12px; } .tabela { max-height: calc(92dvh - 210px); overflow: auto; margin: 0 0 14px; } #comparar table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 #comparar th { position: sticky; top: 0; padding: 0; background: var(--marrom); } #comparar th button { width: 100%; min-height: var(--toque); padding: 0 12px; border: 0; background: none; color: var(--creme); font-size: 13px; text-align: inherit; white-space: nowrap; } #comparar th[aria-sort=ascending] button::after { content: ' ▴'; } #comparar th[aria-sort=descending] button::after { content: ' ▾'; }
-#comparar td { padding: 0 12px; border-bottom: 1px solid rgba(61, 40, 27, .14); white-space: nowrap; cursor: pointer; } #comparar :is(th, td):first-child { text-align: left; } #comparar td button { min-height: var(--toque); padding: 0; border: 0; background: none; color: var(--marrom); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; } #comparar tbody tr:hover { background: #fff; } #comparar .atual { background: var(--areia-clara); }
+#comparar td { padding: 0 12px; border-bottom: 1px solid rgba(61, 40, 27, .14); white-space: nowrap; cursor: pointer; } #comparar :is(th, td):first-child { text-align: left; } #comparar td button { min-height: var(--toque); padding: 0; border: 0; background: none; color: var(--marrom); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; } #comparar .estrela { width: var(--toque); margin-left: -12px; color: rgba(61, 40, 27, .24); font-size: 20px; text-decoration: none; vertical-align: middle; } #comparar .estrela[aria-pressed=true] { color: #b8842a; } #comparar tbody tr:hover { background: #fff; } #comparar .atual { background: var(--areia-clara); }
 .vivo-painel { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: auto; }
 .vivo-solto { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: var(--toque); min-height: var(--toque); padding: 0 14px; border: 0; border-radius: var(--raio); background: rgba(44, 29, 19, .84); color: var(--creme); font-size: 14px; }
 .vivo-solto:hover { background: var(--marrom); } .vivo-solto[aria-pressed="true"], .vivo-solto[aria-expanded="true"], .vivo-solto.claro { background: var(--creme); color: var(--marrom-2); font-weight: 500; }

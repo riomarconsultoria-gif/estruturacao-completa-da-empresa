@@ -210,7 +210,11 @@ function entrar(nome) { fecharCapa(); if (!naTela) { naTela = true; location.has
 function sair() { if (aberta()) return entrar('visita'); if (naTela && window === top) { naTela = false; history.back(); } else { naTela = false; marcarEndereco('mapa'); } } // dentro de um quadro, o histórico é da página de fora: só marca
 async function abrirEndereco() {
   const h = location.hash.slice(1).toLowerCase();
-  if (!h || h === 'mapa') { if (naTela && !abrindo) { naTela = false; document.querySelector('dialog[open]')?.close(); const t = aberta(); if (t) $(t[1]).click(); } return; }
+  const lista = /^lotes(-q\dl\d+)+$/.test(h) && C.lotes.filter((l) => h.slice(6).split('-').includes(l.id.toLowerCase().replace('-', '')));
+  if (!h || h === 'mapa' || lista) {
+    if (naTela && !abrindo) { naTela = false; document.querySelector('dialog[open]')?.close(); const t = aberta(); if (t) $(t[1]).click(); }
+    if (lista?.length) { fecharCapa(); for (const l of C.lotes) separar(l.id, lista.includes(l)); setTimeout(toast, 700, lista.length > 1 ? `${lista.length} lotes separados para você. Toque em um.` : 'Um lote separado para você. Toque nele.'); } return;
+  }
   if (h === 'filme') return visitaGuiada();
   const [, lugar, id, modelo, cor, ver, rua, tarde, familia] = h.match(/^(?:(condominio|portaria|clube|salao|quadras|fogo|playground|poliesportiva|areia)|(q\d-l\d+)(?:-(sobrado|terrea|chale|concreto)(?:-(areia|terracota|grafite))?(?:-(sala|jantar|suite|quintal|alto))?)?)(-rua)?(-tarde)?(?:-familia-([a-z0-9]{1,99}))?$/) ?? [], l = id && C.lotes.find((x) => x.id.toLowerCase() === id);
   if (!(l || lugar) || (!telaVivo.hidden && (abrindo || nomeDaCena(vivo.estado()) === h))) return;
@@ -235,18 +239,28 @@ const metros = (px) => Math.round(px * C.escalaMapa / 10) * 10;
 function enviarLote(id) {
   const l = C.lotes.find((x) => x.id === id), dentro = window !== top, link = `${location.href.split('#')[0]}#${telaVivo.hidden ? id.toLowerCase() : nomeDaCena(vivo.estado())}`;
   const familia = !telaVivo.hidden && vivo.estado().familia, t = [`${C.projeto.nome}, ${C.projeto.local.replace(' · ', ', ')}`, `Lote ${l.lote} da Quadra ${l.quadra}: ${mapa.fmt(l.area)} m²${l.testada != null ? `, ${mapa.fmt(l.testada)} m de frente` : ''}, ${l.via}.`, `Frente para o ${FACE[camera(l).norte].frente}, a cerca de ${metros(aPe(l).clube)} m a pé do Social Club.`, familia ? `Assim ficaria a casa da família ${familia}.` : '', dentro ? '' : `${familia && /-familia-/.test(link) && !/-(sala|jantar|suite|quintal|alto|tarde)-/.test(link) ? 'Abra e acenda as luzes' : 'Veja em 3D'}: ${link}`, 'Imagens ilustrativas. Confirme a disponibilidade com o corretor.'].filter(Boolean).join('\n');
-  $('#enviar-titulo').textContent = `Enviar o lote ${l.lote} da Quadra ${l.quadra}`; $('#enviar-texto').value = t; $('#enviar-zap').href = `https://wa.me/?text=${encodeURIComponent(t)}`;
-  $('#enviar-nota').textContent = dentro ? 'Nesta prévia a mensagem vai sem link. No endereço final do site, ela leva quem recebe direto a este lote.' : ''; $('#enviar').showModal(); const c = $('#enviar-texto'); c.style.height = 'auto'; c.style.height = `${c.scrollHeight + 2}px`; c.scrollTop = 0;
+  mostrarEnvio(`Enviar o lote ${l.lote} da Quadra ${l.quadra}`, t, 'a este lote');
+}
+function mostrarEnvio(titulo, t, destino) {
+  $('#enviar-titulo').textContent = titulo; $('#enviar-texto').value = t; $('#enviar-zap').href = `https://wa.me/?text=${encodeURIComponent(t)}`;
+  $('#enviar-nota').textContent = window !== top ? `Nesta prévia a mensagem vai sem link. No endereço final do site, ela leva quem recebe direto ${destino}.` : ''; $('#enviar').showModal(); const c = $('#enviar-texto'); c.style.height = 'auto'; c.style.height = `${c.scrollHeight + 2}px`; c.scrollTop = 0;
 }
 $('#enviar-copiar').addEventListener('click', async () => { const c = $('#enviar-texto'); try { await navigator.clipboard.writeText(c.value); toast('Mensagem copiada.'); $('#enviar').close(); } catch { c.focus(); c.select(); $('#enviar-nota').textContent = 'Este navegador não deixou copiar sozinho. O texto está selecionado: copie por aqui.'; } });
 const COLUNAS = [['Lote', (l) => l.quadra * 100 + l.lote, (l) => `Q${l.quadra} · ${l.lote}`], ['Área', (l) => l.area, (l) => `${mapa.fmt(l.area, 0)} m²`], ['Frente', (l) => l.testada ?? 0, (l) => (l.testada != null ? `${mapa.fmt(l.testada, 1)} m` : '–')], ['Face', (l) => FACE[camera(l).norte].frente, (l) => FACE[camera(l).norte].frente], ['Clube a pé', (l) => aPe(l).clube, (l) => `${metros(aPe(l).clube)} m`]];
 let ordem = [0, 1];
+// Lotes separados: a estrela da tabela marca, o mapa mostra, e a mensagem leva todos. O endereço #lotes-q3l13-q1l03 abre o mapa com eles marcados.
+const separados = new Set(), osSeparados = () => C.lotes.filter((l) => separados.has(l.id)).sort((a, b) => a.quadra - b.quadra || a.lote - b.lote);
+function separar(id, sim) { separados[sim ? 'add' : 'delete'](id); $(`g.lote[data-id="${id}"]`).classList.toggle('separado', sim); const n = separados.size, b = $('#comparar-enviar'); b.hidden = !n; b.textContent = n > 1 ? `Enviar os ${n} lotes` : 'Enviar o lote'; }
+$('#comparar-enviar').addEventListener('click', () => {
+  const ls = osSeparados(), um = ls.length === 1; $('#comparar').close();
+  mostrarEnvio(um ? 'Enviar o lote separado' : `Enviar ${ls.length} lotes`, [`${C.projeto.nome}, ${C.projeto.local.replace(' · ', ', ')}`, um ? 'Lote separado para você:' : 'Lotes separados para você:', ...ls.map((l) => `• Lote ${l.lote} da Quadra ${l.quadra}: ${mapa.fmt(l.area)} m²${l.testada != null ? `, ${mapa.fmt(l.testada)} m de frente` : ''}`), window !== top ? '' : `Veja no mapa: ${location.href.split('#')[0]}#lotes-${ls.map((l) => l.id.toLowerCase().replace('-', '')).join('-')}`, 'Imagens ilustrativas. Confirme a disponibilidade com o corretor.'].filter(Boolean).join('\n'), 'ao mapa com estes lotes marcados');
+});
 function comparar() {
   const [cab, corpo] = [$('#comparar thead tr'), $('#comparar tbody')], [k, s] = ordem; cab.replaceChildren(); corpo.replaceChildren();
   COLUNAS.forEach(([nome], i) => { const th = document.createElement('th'), b = document.createElement('button'); th.scope = 'col'; th.setAttribute('aria-sort', i !== k ? 'none' : s > 0 ? 'ascending' : 'descending'); b.type = 'button'; b.textContent = nome; b.addEventListener('click', () => { ordem = [i, i === k ? -s : 1]; comparar(); $(`#comparar th:nth-child(${i + 1}) button`).focus(); }); th.append(b); cab.append(th); });
   const v = COLUNAS[k][1], atual = telaVivo.hidden ? mapa.estado().ativo : vivo.estado().lote;
   for (const l of [...C.lotes].sort((a, b) => s * (v(a) > v(b) ? 1 : v(a) < v(b) ? -1 : 0) || a.quadra - b.quadra || a.lote - b.lote)) {
-    const tr = document.createElement('tr'); tr.classList.toggle('atual', l.id === atual); COLUNAS.forEach(([, , txt], i) => { const td = document.createElement('td'); if (i) td.textContent = txt(l); else { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt(l); b.setAttribute('aria-label', `Ir para o lote ${l.lote}, quadra ${l.quadra}`); td.append(b); } tr.append(td); });
+    const tr = document.createElement('tr'); tr.classList.toggle('atual', l.id === atual); COLUNAS.forEach(([, , txt], i) => { const td = document.createElement('td'); if (i) td.textContent = txt(l); else { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt(l); b.setAttribute('aria-label', `Ir para o lote ${l.lote}, quadra ${l.quadra}`); const e = document.createElement('button'); e.type = 'button'; e.className = 'estrela'; e.textContent = '★'; e.setAttribute('aria-pressed', separados.has(l.id)); e.setAttribute('aria-label', `Separar o lote ${l.lote}, quadra ${l.quadra}`); e.addEventListener('click', (ev) => { ev.stopPropagation(); separar(l.id, !separados.has(l.id)); e.setAttribute('aria-pressed', separados.has(l.id)); }); td.append(e, b); } tr.append(td); });
     tr.addEventListener('click', () => { $('#comparar').close(); if (telaVivo.hidden) mapa.selecionar(l.id); else vivo.ir(l.id, vivo.estado().modo === 'aereo' ? 'aereo' : 'chao'); }); corpo.append(tr);
   }
   if (!$('#comparar').open) $('#comparar').showModal();
