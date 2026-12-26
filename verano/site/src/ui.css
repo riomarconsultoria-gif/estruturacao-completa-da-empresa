@@ -252,7 +252,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .tela-vivo { position: fixed; inset: 0; z-index: 14; background: var(--marrom-2); overflow: hidden; }
 .vivo-canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 .vivo-canvas:active { cursor: grabbing; }
-.vivo-canvas:focus-visible { outline-offset: -4px; }
+.vivo-canvas:focus-visible { outline-offset: -4px; } :root:not(.teclado) .vivo-canvas { outline: none; } /* quem abre por link não ganha moldura; quem navega por Tab, sim */
 .vivo-canvas canvas { display: block; }
 .v-rotulos { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .v-rot { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 13px; font-weight: 500; will-change: transform; }

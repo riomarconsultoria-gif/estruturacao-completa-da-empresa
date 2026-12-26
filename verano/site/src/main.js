@@ -210,6 +210,7 @@ async function abrirEndereco() {
   if (!!rua !== vivo.estado().habitada) vivo.alternarVizinhas(); if (!!tarde !== vivo.estado().tarde) vivo.alternarHora();
 }
 addEventListener('hashchange', abrirEndereco);
+addEventListener('keydown', (e) => { if (e.key === 'Tab') document.documentElement.classList.add('teclado'); }); addEventListener('pointerdown', () => document.documentElement.classList.remove('teclado'));
 
 // ---------- capa ----------
 const capa = $('#capa'), areas = C.lotes.map((l) => l.area), soCapa = (on) => { for (const o of telaMapa.children) if (o !== capa) o.inert = on; };
