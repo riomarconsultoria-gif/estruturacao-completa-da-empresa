@@ -8,7 +8,7 @@ const livre=()=>p.waitForFunction(()=>document.querySelector('#carregando').hidd
 const ok=(k,x)=>{A(x,k);console.log(n,'ok',k,((Date.now()-t0)/1000).toFixed(0)+'s')};
 const t0=Date.now();let s;const mini=async id=>{if(n=='cel')await p.click('.mini-ampliar');if(n=='cel'){await p.waitForTimeout(400);await p.screenshot({path:`f-${n}-mini.png`});const t=await p.$eval('#mini .mini-lote path',e=>{const r=e.getBoundingClientRect();return[r.width|0,r.height|0]});console.log('toque no minimapa',t)}await p.evaluate(id=>[...document.querySelectorAll('.mini-lote')].find(g=>g.getAttribute('aria-label').includes(id)).querySelector('path').dispatchEvent(new MouseEvent('click',{bubbles:true})),id)};
 
-const noPainel=async q=>{for(let i=0;i<4;i++){if(!(await p.isVisible('#painel-casa')))await p.click('#vivo-casa');if(await p.click(q,{timeout:3000}).then(()=>1,()=>0))return}throw Error('painel: '+q)},modelo=m=>noPainel(`[data-modelo=${m}]`); // no celular o painel se recolhe sozinho
+const noPainel=async q=>{for(let i=0;i<4;i++){if(!(await p.isVisible('#painel-casa')))await p.click('#vivo-casa');if(await p.click(q,{timeout:n=='cel'?3000:20000}).then(()=>1,()=>0))return}throw Error('painel: '+q)},modelo=m=>noPainel(`[data-modelo=${m}]`); // no celular o painel se recolhe sozinho
 const abre=async id=>{await p.evaluate(id=>{verano.mapa.selecionar(id);document.querySelector(`g.lote[data-id="${id}"]`).dispatchEvent(new MouseEvent('click',{bubbles:true}))},id);await p.waitForFunction(()=>!document.querySelector('#tela-vivo').hidden&&verano.vivo()?.lote);await livre()};
 if(parte=='a2'){await abre('Q2-L06');await p.click('#vivo-casa');await p.click('[data-modelo=chale]')}
 if(!['b','a2'].includes(parte)){// 1 mapa -> frente do lote

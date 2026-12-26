@@ -270,7 +270,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--foco);
 .vivo-base button { pointer-events: auto; }
 .vivo-dica, .vivo-aviso { margin: 0; color: #fff; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
 .vivo-dica { font-size: 13px; min-height: 1.4em; } .vivo-aviso { font-size: 11px; font-weight: 300; }
-.em-viagem .vivo-barra, .em-viagem .vivo-painel, .em-filme .vivo-barra, .em-filme .vivo-painel, .em-filme .vivo-dica { display: none; }
+.as-escuras .vivo-barra, .as-escuras .vivo-painel, .as-escuras .vivo-dica, .em-viagem .vivo-barra, .em-viagem .vivo-painel, .em-filme .vivo-barra, .em-filme .vivo-painel, .em-filme .vivo-dica { display: none; }
 .em-filme .v-rot:not(.med) { visibility: hidden; } .em-filme ~ .mini { opacity: 0; pointer-events: none; }
 .filme { display: flex; flex-direction: column; align-items: center; gap: 14px; } .filme[hidden] { display: none; }
 .filme p { margin: 0; color: #fff; font-size: clamp(22px, 2.6vw, 36px); line-height: 1.2; text-align: center; text-wrap: balance; text-shadow: 0 1px 14px rgba(0, 0, 0, .65); }
