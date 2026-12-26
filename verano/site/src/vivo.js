@@ -253,12 +253,18 @@ function semear() { // grama de verdade só em volta do lote visitado
 }
 
 let muroSul;
+/** Rua Alto do Veraneio: mureta clara da planta com o gradil preto do panorama do lote 12. */
+function gradil(L) {
+  const ferro = new THREE.MeshStandardMaterial({ color: '#1f1d1b', roughness: .6, metalness: .3 }), g = new THREE.Group(), barra = (y) => { const o = new THREE.Mesh(new THREE.BoxGeometry(L, .05, .04), ferro); o.position.y = y; o.castShadow = true; g.add(o); };
+  barra(.72); barra(2.36); const n = Math.floor(L / .13), hastes = new THREE.InstancedMesh(new THREE.BoxGeometry(.022, 1.94, .022), ferro, n), postes = new THREE.InstancedMesh(new THREE.BoxGeometry(.07, 2, .07), ferro, Math.floor(L / 2.6) + 1), m = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) hastes.setMatrixAt(i, m.makeTranslation(-L / 2 + (i + .5) * .13, 1.53, 0)); for (let i = 0; i < postes.count; i++) postes.setMatrixAt(i, m.makeTranslation(-L / 2 + i * 2.6 + .05, 1.5, 0)); hastes.castShadow = postes.castShadow = true; g.add(hastes, postes); return g;
+}
 function muro() { // traçado da implantação; altura de 2,5 m ilustrativa
   const pintura = new THREE.MeshStandardMaterial({ color: '#d9d0c0', roughness: .9 }), topo = new THREE.MeshStandardMaterial({ color: '#efeae0', roughness: .8 }); muroSul = new THREE.Group(); cena.add(muroSul);
   for (const [a, b, c, d] of [[7, 3, 2555, 3], [2555, 3, 2555, 1407], [7, 3, 7, 1383], [545, 1407, 2555, 1407], [532, 1383, 545, 1407], [380.7, 3, 380.7, 508]]) { // o último separa as quadras do lote vizinho, como na planta e na perspectiva do padel
-    const L = Math.hypot(c - a, d - b) * K + .2, g = new THREE.Group(), corpo = new THREE.Mesh(new THREE.BoxGeometry(L, 2.5, .2), pintura), rufo = new THREE.Mesh(new THREE.BoxGeometry(L, .07, .3), topo);
-    corpo.position.y = 1.25; rufo.position.y = 2.53; for (const o of [corpo, rufo]) { o.castShadow = o.receiveShadow = true; g.add(o); }
-    g.position.set(X((a + c) / 2), 0, Z((b + d) / 2)); g.rotation.y = -Math.atan2(d - b, c - a); (b === 1407 ? muroSul : cena).add(g);
+    const L = Math.hypot(c - a, d - b) * K + .2, g = new THREE.Group(), sul = b === 1407, h = sul ? .5 : 2.5, corpo = new THREE.Mesh(new THREE.BoxGeometry(L, h, .2), pintura), rufo = new THREE.Mesh(new THREE.BoxGeometry(L, .07, .3), topo);
+    corpo.position.y = h / 2; rufo.position.y = h + .03; for (const o of [corpo, rufo]) { o.castShadow = o.receiveShadow = true; g.add(o); }
+    g.position.set(X((a + c) / 2), 0, Z((b + d) / 2)); g.rotation.y = -Math.atan2(d - b, c - a); (sul ? muroSul : cena).add(g); if (sul) g.add(gradil(L));
   }
 }
 function limparCopas(g, c) { // a planta traz as árvores desenhadas no chão; com a árvore em 3D por cima, viravam manchas. Copia grama do lado
@@ -313,7 +319,8 @@ function rotulo(classe, texto, pos, acao) {
 function posicionar() {
   const w = host.clientWidth, h = host.clientHeight, aereo = modo !== 'chao' && !voo, livre = !voo && !viagem && !lugar, preso = (o, x, y) => { const m = (o.larg ??= o.e.offsetWidth) / 2 + 6; return [clamp(x, m, w - m), Math.min(y, h - barra - 18)]; };
   const por = (o, ver) => { v.copy(o.pos).project(cam); const ok = ver && v.z < 1 && Math.abs(v.x) < 1 && v.y > -1 && (1 - v.y) / 2 * h > 74; o.e.style.visibility = ok ? '' : 'hidden'; if (!ok) return; let p = [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; if (!o.id) p = preso(o, ...p); o.xy = p; o.e.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; };
-  for (const o of numeros) por(o, aereo && !(modo === 'aereo' && o.id === lote?.id));
+  const tapado = (o) => { if (!casa || modo !== 'aereo') return false; for (let t = 1, q = new THREE.Vector3(), d = cam.position.clone().sub(o.pos).normalize(); t < 60; t += 1.5) if ((q.copy(o.pos).addScaledVector(d, t)).y < casa.alto && dentroDaCasa(q.x, q.z, 0)) return true; return false; }; // número atrás da casa não aparece por cima dela
+  for (const o of numeros) por(o, aereo && !(modo === 'aereo' && o.id === lote?.id) && !tapado(o));
   for (const o of quadras) por(o, modo === 'geral' && !voo);
   for (const o of nomes) por(o, !voo && !viagem && (o.em ? lugar?.id === o.em : modo === 'geral'));
   const postos = []; for (const o of cabe?.rot ?? []) { por(o, livre && modo !== 'geral' && (modo !== 'chao' || !o.alto)); if (o.e.style.visibility) continue; const m = o.larg / 2 + 3; let [x, y] = o.xy; while (postos.some(([a, b, c]) => Math.abs(a - x) < c + m && Math.abs(b - y) < 30)) y -= 4; postos.push([x, y, m]); o.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
@@ -398,9 +405,9 @@ function enquadrar() {
   else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(casa ? 206 : 34); orb.el = rad(38); } // com a casa, abre pelos fundos: é onde se vê a piscina
   else if (lugar) { const r = retrato(); pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad((retrato() && lugar.emPe) || lugar.rumo); pe.pitch = rad(lugar.inclina - (r ? 7 : host.clientHeight < 500 ? 5 : 0)); } // de pé ou deitado, os botões cobrem a parte de baixo
   else if (recinto) { const [u, d, largo, i, estreito = largo] = casa.olhares[recinto], [r, eu = u, ed = d, ei = i] = retrato() ? [estreito].flat() : [largo]; pe.pos.copy(noLoteEm(eu, ed, OLHO + pisoAqui())); pe.yaw = -rad(lote.norte + r); pe.pitch = rad(ei - (retrato() ? 11 : 0)); } // de pé, os botões cobrem a parte de baixo
-  else { recuar(); pe.yaw = -rad(lote.norte); pe.pitch = casa ? (host.clientHeight < 500 ? .05 : .09) : .02; }
+  else { recuar(); pe.yaw = -rad(lote.norte); pe.pitch = casa ? (host.clientHeight < 500 ? .05 : .09) : retrato() ? -.13 : .02; }
 }
-const recuar = () => pe.pos.copy(lote.frente).addScaledVector(lote.dir, -(retrato() && casa ? 16.6 * casa.esc - 5 : 8.6)).setY(OLHO).addScaledVector(new THREE.Vector3(lote.dir.z, 0, -lote.dir.x), casa || retrato() ? 0 : 1.6); // outro lado da rua, como na referência 03: calçada, poste e lote inteiros na vista
+const recuar = () => pe.pos.copy(lote.frente).addScaledVector(lote.dir, -(retrato() && casa ? 16.6 * casa.esc - 5 : 8.6)).setY(!casa && retrato() ? 3.6 : OLHO).addScaledVector(new THREE.Vector3(lote.dir.z, 0, -lote.dir.x), casa || retrato() ? 0 : 1.6); // outro lado da rua, como na referência 03: calçada, poste e lote inteiros na vista
 
 export function ir(id, novoModo = 'chao', dur = 2.4) {
   lugar = viagem = null; acesa = 1; acendendo = false;
@@ -446,7 +453,7 @@ export function nomear(nome) { familia = nome; if (casa) { casa.placa(nome); cas
 const erguer = (ritmo) => { riscar(false); casa = criarCasa(modelo, lote.larg, lote.calcada, lote.fundo, parado); casa.ritmo = ritmo; casa.placa(familia); casa.pintar(pintura); casa.grupo.position.copy(lote.frente); casa.grupo.rotation.y = lote.rot; cena.add(casa.grupo); espelhar(); casa.luzes(noite, azul, acesa); escala.visible = false; podar(); semear(); };
 export function subirCasa() {
   if (!lote) return; tirarCasa(true); recinto = null; medidasSim = null; erguer(1);
-  if (modo === 'chao') { enquadrar(); voar(1.6); } else { if (modo === 'geral') { modo = 'aereo'; enquadrar(); voar(1.8); } girar = !parado; } sombra(); avisar();
+  if (modo === 'chao') { enquadrar(); voar(1.6); } else { modo = 'aereo'; enquadrar(); orb.az = rad(34 - lote.norte); orb.el = rad(19); orb.dist *= .86; voar(1.8); girar = !parado; } sombra(); avisar(); // do alto, a câmera desce e a casa sobe de frente
 }
 /** Troca o modelo; com casa de pé, a nova sobe no lugar sem mexer na câmera. */
 export function trocarModelo(id) {
@@ -455,7 +462,7 @@ export function trocarModelo(id) {
 export function tirarCasa(quieto) { if (!casa) return; cena.remove(casa.grupo); casa.descartar(); casa = null; girar = false; if (!quieto) { if (recinto) { recinto = null; enquadrar(); voar(1.6); } medidasSim = null; escala.visible = true; podar(); semear(); luz.shadow.needsUpdate = true; avisar(); } }
 export function alternarMedidas() { medidasSim = !comMedidas(); escala.visible = comMedidas() && !casa && !!lote; luz.shadow.needsUpdate = true; avisar(); }
 export function alternarHora() { pararDia(); noiteAlvo = noiteAlvo ? 0 : 1; if (parado) { noite = noiteAlvo; sombra(); pintarCeu(); refletir(); } avisar(); }
-export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, familia: casa ? familia : '', pintura: casa ? pintura : 'clara', suite: !!casa?.olhares.suite, cabe: cabe?.sobra ?? null, habitada, espera: acesa === 0 && !acendendo, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
+export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, familia: casa ? familia : '', pintura: casa ? pintura : 'clara', suite: !!casa?.olhares.suite, fundos: nosFundos(), cabe: cabe?.sobra ?? null, habitada, espera: acesa === 0 && !acendendo, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
 /** Foto do que está na tela, em até 2.000 px. */
 export function fotografar() { const r = R.getPixelRatio(), c = document.createElement('canvas'); R.setPixelRatio(clamp(2000 / Math.max(host.clientWidth, host.clientHeight), r, 3)); R.render(cena, cam); c.width = R.domElement.width; c.height = R.domElement.height; c.getContext('2d').drawImage(R.domElement, 0, 0); R.setPixelRatio(r); R.render(cena, cam); return c; }
 /** A mesma vista de dia e com a casa acesa; depois a cena volta à hora em que estava. */
@@ -480,7 +487,7 @@ function quadroNovo(t) {
   else { if (girar) orb.az += dt * .16; derivaV += (deriva - derivaV) * Math.min(1, dt * 1.5); if (Math.abs(derivaV) > .01) { if (modo === 'chao') pe.yaw -= rad(derivaV) * dt; else orb.az += rad(derivaV) * dt; } if (pivo && casa) contornar(dt); const p = poseAtual(); cam.position.copy(p.pos); cam.quaternion.copy(p.q); cam.fov = p.fov; }
   if (selo) { selo.visible = comMedidas() && !recinto; alto.visible = (selo.visible || (!!casa && !(habitada && modo === 'aereo'))) && modo !== 'chao'; alto.children[0].visible = !casa; } if (!parado) { casa?.quadro(dt, cam.position); vento.value += dt; }
   cam.near = clamp(cam.position.y * .06, .1, 6); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (grama) grama.visible = modo === 'chao'; // do alto, a imagem do chão basta
-  muroSul.visible = !(casa && modo === 'chao' && cam.position.z > Z(1398)); // no celular, a casa inteira só cabe vista de trás do muro: ele some
+  muroSul.position.z = casa && modo === 'chao' ? Math.max(0, cam.position.z + 4 - Z(1407)) : 0; // no celular, a casa inteira só cabe vista de trás do gradil: ele recua com a pessoa
   if (acendendo) { acesa = Math.min(1, acesa + dt / 3.6); casa?.luzes(noite, azul, acesa); if (acesa === 1) { acendendo = false; avisar(); } }
   if (casa && !casa.pronta()) { casa.avancar(dt * (casa.ritmo ?? 1)); luz.shadow.needsUpdate = true; if (casa.pronta()) avisar(); }
   if (habitada && onda < DURA + ATRASO * lotes.length) { onda += dt; assentar(); } if (predios.quadro(dt, cam.position, modo === 'chao', viagem ? 26 : 11)) luz.shadow.needsUpdate = true;
@@ -513,7 +520,7 @@ function controles(c) {
 }
 function andar(p, dur) { // caminhar: fica no condomínio e fora da casa
   if (recinto || lugar?.id === 'salao') { const a = pe.pos.clone(), k = Math.ceil(Math.hypot(p.x - a.x, p.z - a.z) / .15) || 1, livre = recinto ? (x, z) => casa.pisavel(...noLote(x, z), recinto === 'suite') : predios.noSalao; let i = 0; // entre móveis e paredes: vai até onde há passagem
-    while (i < k && livre(a.x + (p.x - a.x) * (i + 1) / k, a.z + (p.z - a.z) * (i + 1) / k)) i++; if (i * .15 < .25) return; pe.pos.set(a.x + (p.x - a.x) * i / k, a.y, a.z + (p.z - a.z) * i / k); return voar(dur); }
+    while (i < k && livre(a.x + (p.x - a.x) * (i + 1) / k, a.z + (p.z - a.z) * (i + 1) / k)) i++; if (i * .15 < .25) return; pe.pos.set(a.x + (p.x - a.x) * i / k, a.y, a.z + (p.z - a.z) * i / k); if (recinto) { const f = firmar(), d = rumoPe(); for (let r = f.r + .15; r <= 1.7; r += .15) { const q = f.c.clone().addScaledVector(d, -r); if (!livreEm(q)) break; pe.pos.copy(q); } } return voar(dur); } // chegou perto da parede: fica a um passo e meio dela, com o cômodo à vista
   const sul = Z(1376), vao = pe.pos.x + (p.x - pe.pos.x) * (sul - pe.pos.z) / (p.z - pe.pos.z || 1), cruza = (p.z > sul) !== (pe.pos.z > sul) && (vao < X(134) || vao > X(294)); // só o portão dos carros liga a rua interna à calçada de fora
   const mx = X(380.7), emZ = pe.pos.z + (p.z - pe.pos.z) * (mx - pe.pos.x) / (p.x - pe.pos.x || 1); if ((p.x > mx) !== (pe.pos.x > mx) && emZ < Z(508)) return; // muro das quadras
   if (Math.abs(p.x) > M.largura * K / 2 - 2.5 || p.z < Z(20) || p.z > M.altura * K / 2 - 1 || cruza || predios.dentro(p.x, p.z) || (casa && (dentroDaCasa(p.x, p.z, .8) || noQuintal(p.x, p.z))) || (habitada && naVizinha(p.x, p.z, .8))) return;
