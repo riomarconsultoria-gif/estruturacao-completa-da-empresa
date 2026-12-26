@@ -43,6 +43,7 @@ let deriva = 0, derivaV = 0; /** Giro lento da câmera parada, em graus por segu
 let lote = null, modelo = 'sobrado', rua, predios, modo = 'geral', medidasSim = null, noite = 0, azul = 0, noiteAlvo = 0, girar = false;
 const orb = { alvo: new THREE.Vector3(), dist: 150, az: 0, el: 1 }, pe = { pos: new THREE.Vector3(), yaw: 0, pitch: 0 };
 const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a casa de pé, só se a pessoa pedir
+const giro = new THREE.Euler();
 let voo = null; // { de, para, t, dur }
 let lugar = null, viagem = null; // lugar: área comum visitada a pé; viagem: chegada de carro pela portaria até o lote
 const LUGARES = [{ id: 'portaria', nome: 'Portaria', px: [214, 1366], de: [214, 1648], rumo: 0, inclina: 3 }, { id: 'clube', nome: 'Social Club', px: [118, 990], de: [222, 800], rumo: 203, inclina: 5 }, { id: 'quadras', nome: 'Quadras', px: [200, 330], de: [146, 396], rumo: 352, inclina: 3 }, { id: 'salao', nome: 'Salão de festas', de: [113.5, 1108], rumo: 351, emPe: 9, inclina: -4, piso: .12 },
@@ -80,11 +81,12 @@ function pintarCeu() { // céu, névoa, luzes e reflexos seguem a mesma hora do 
   for (const k in CORES) u[k].value.copy(srgb(cor(k))); u.d.value.copy(dirCeu);
   cena.fog.color.copy(cor('hor'));
   luz.color.copy(cor('sol')).lerp(new THREE.Color('#8ea6e0'), azul); luz.intensity = (3.3 - noite * .5) * (1 - azul * .93);
-  hemi.intensity = (.55 + noite * .25) * (1 - azul * .62); cena.environmentIntensity = (.75 - noite * .15) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
+  cena.environmentIntensity = (.75 - noite * .15) * (1 - azul * .2); expor(); // o sol baixo pinta de dourado e deixa as luzes da casa aparecerem
   casa?.luzes(noite, azul); luzesVizinhas(noite); entorno?.hora(noite, azul); for (const [m, k] of flores) m.emissiveIntensity = k * (1 - azul * .95); rua?.hora(noite, azul); predios?.hora(noite, azul);
 }
+const LUAR = new THREE.Color('#8fa4e6'); // do alto, na hora azul, a luz geral é a do céu
 let olho = 0; // 1 dentro da sala: a vista se acostuma às luzes acesas, senão a parede estoura no entardecer
-const expor = () => { R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24) * (1 + (lugar ? azul * .22 : 0)) * (1 + noite * .3 * clamp((cam.position.y - 45) / 70, 0, 1)); }; // do alto, no fim da tarde, abre um pouco: os lotes não podem escurecer
+const expor = () => { const sobe = clamp((cam.position.y - 6) / 24, 0, 1); hemi.intensity = (.55 + noite * .25) * (1 - azul * (.62 - sobe * 1.5)); hemi.color.set('#eae8e2').lerp(LUAR, azul * sobe * .8); R.toneMappingExposure = (.95 + noite * .03) * (1 - olho * noite * .24) * (1 + (lugar ? azul * .22 : 0)) * (1 + noite * .3 * clamp((cam.position.y - 45) / 70, 0, 1)) * (1 + azul * .4 * sobe); }; // do alto, no fim da tarde, abre um pouco: os lotes não podem escurecer
 function refletir() { // reflexos do ambiente: refeitos só quando a hora ou o lote mudam
   const s = new THREE.Scene(), u = ceu.material.uniforms, c = new THREE.Mesh(ceu.geometry, ceu.material), tirar = (mata) => { u.mata.value = mata; return pm.fromScene(s, 0, 1, 1000); }; s.add(c); u.linear.value = 1;
   const novo = tirar(0), rua = tirar(1); u.linear.value = u.mata.value = 0; cena.environment = novo.texture; amb?.dispose(); amb = novo; reflexo?.dispose(); reflexo = rua; espelhar();
@@ -215,6 +217,7 @@ function assentar() { const y = new THREE.Matrix4(), t = new THREE.Matrix4();
 
 const verdeEm = (x, z) => { const [px, py] = paraMapa(x, z), i = (Math.round(py) * M.largura + Math.round(px)) * 4; if (px < 0 || py < 0 || px >= M.largura || py >= M.altura) return null;
   const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]]; return g > r * 1.0 && g > b * 1.6 ? [r, g, b] : null; };
+const naRampa = (x, z) => { const [u, t] = noLote(x, z), [a, b] = casa.area.rampa; return u > a && u < b && t > -.3 && t < casa.area.v0 + 1; };
 function semear() { // grama de verdade só em volta do lote visitado
   if (!grama) {
     const l = [0, 1, 2, 3].map((i) => { const f = new THREE.PlaneGeometry(.2, 1).translate(0, .5, 0), q = f.attributes.position; for (let k = 0; k < 4; k++) if (q.getY(k) > .5) q.setX(k, q.getX(k) * .15); // lâmina que afina na ponta, em altura 1: o tufo inteiro escala junto
@@ -227,7 +230,7 @@ function semear() { // grama de verdade só em volta do lote visitado
   for (let i = 0; i < grama.instanceMatrix.count * 1.5 && n < grama.instanceMatrix.count; i++) {
     const v = .06 + 36 * al() ** 1.7; // da testada para dentro: antes dela é calçada
     p.copy(lote.frente).addScaledVector(U, (al() - .5) * (lote.larg + 26)).addScaledVector(lote.dir, v);
-    const k = verdeEm(p.x, p.z); if (!k || (casa && dentroDaCasa(p.x, p.z, -.2)) || (habitada && naVizinha(p.x, p.z, -.2))) continue;
+    const k = verdeEm(p.x, p.z); if (!k || (casa && (dentroDaCasa(p.x, p.z, -.2) || naRampa(p.x, p.z))) || (habitada && naVizinha(p.x, p.z, -.2))) continue;
     const h = .035 + al() * .055; m.compose(p, q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, al() * 6), s.set(h * 1.9, h, h * 1.9)); grama.setMatrixAt(n, m);
     const t = .9 + al() * .25; grama.setColorAt(n++, c.setRGB(k[0] / 255 * t * 1.02, k[1] / 255 * t, k[2] / 255 * t, THREE.SRGBColorSpace)); { const lu = c.r * .3 + c.g * .59 + c.b * .11, [f, ...ganho] = RELVA.map(Number); c.setRGB(...['r', 'g', 'b'].map((e, j) => (lu + (c[e] - lu) * f) * ganho[j])); grama.setColorAt(n - 1, c); }
   }
@@ -331,6 +334,7 @@ function voar(dur) {
   if (parado || !dur) { voo = null; cam.position.copy(para.pos); cam.quaternion.copy(para.q); cam.fov = para.fov; return; }
   const de = { pos: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov }, d = Math.hypot(de.pos.x - para.pos.x, de.pos.z - para.pos.z);
   voo = { de, para, t: 0, dur, arco: Math.max(0, Math.min(38, d * .32) - Math.max(de.pos.y, para.pos.y) * .5) };
+  const a = EA.setFromQuaternion(de.q).y, volta = (g) => Math.atan2(Math.sin(g), Math.cos(g)); voo.desvia = clamp(volta(Math.atan2(de.pos.x + para.pos.x, de.pos.z + para.pos.z) - a - volta(EB.setFromQuaternion(para.q).y - a) / 2), -.9, .9); // no meio do voo a câmera puxa para o centro do condomínio, não para o mato em volta
 }
 const nosFundos = () => recinto === 'jantar' || recinto === 'quintal', horario = () => (modo === 'geral' || !lote ? GERAL.horas : nosFundos() ? FUNDOS[lote.norte] : FACE[lote.norte].horas);
 const paraSol = (t) => { const { az, el } = sol(t), a = rad(az), e = rad(el); return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
@@ -376,7 +380,7 @@ export function ir(id, novoModo = 'chao', dur = 2.4) {
   lugar = viagem = null;
   const mudou = id && id !== lote?.id, comCasa = mudou && casa; // a casa escolhida vai junto para o outro lote
   if (mudou) { const riscado = !!cabe; pararDia(); tirarCasa(true); lote = loteDe(id); if (riscado) riscar(true); if (habitada) povoar(); if (comCasa) erguer(1.7); marcar(); if (!comCasa) { semear(); podar(); } }
-  const antes = recinto, atras = nosFundos(); recinto = casa && novoModo in casa.olhares ? novoModo : null; modo = recinto ? 'chao' : lote ? novoModo : 'geral'; girar = false; avisar(); enquadrar(); sombra(); pintarCeu(); if (mudou || atras !== nosFundos()) refletir(); if (!parado && !mudou && (recinto === 'suite') !== (antes === 'suite')) { const [u, d, y] = casa.degraus[recinto === 'suite' ? 1 : 0]; cam.position.copy(noLoteEm(u, d, y + OLHO)); cam.quaternion.copy(poseAtual().q); } /* sobe e desce pela escada, sem atravessar a laje */ voar(dur); if (voo && (DENTRO.has(recinto) || DENTRO.has(antes))) voo.arco = 0; // entra e sai pela porta, não pelo telhado
+  const antes = recinto, atras = nosFundos(); recinto = casa && novoModo in casa.olhares ? novoModo : null; modo = recinto ? 'chao' : lote ? novoModo : 'geral'; girar = false; avisar(); enquadrar(); sombra(); pintarCeu(); if (mudou || atras !== nosFundos()) refletir(); const pisca = !parado && !mudou && [recinto, antes].includes('suite') && [recinto, antes].includes('quintal'); if (pisca) { R.domElement.animate([{ opacity: 0 }, { opacity: 0, offset: .15 }, { opacity: 1 }], { duration: 650, easing: 'ease-out' }); dur = 0; } if (!pisca && !parado && !mudou && (recinto === 'suite') !== (antes === 'suite')) { const [u, d, y] = casa.degraus[recinto === 'suite' ? 1 : 0]; cam.position.copy(noLoteEm(u, d, y + OLHO)); cam.quaternion.copy(poseAtual().q); } /* sobe e desce pela escada, sem atravessar a laje */ voar(dur); if (pisca) avisar(); if (voo && (DENTRO.has(recinto) || DENTRO.has(antes))) voo.arco = 0; // entra e sai pela porta, não pelo telhado
 }
 export function irLugar(id) { const vidro = !parado && (id === 'salao' || lugar?.id === 'salao'); // entra e sai do salão pelo vidro da frente, sem atravessar parede
   if (vidro) { cam.position.set(X(200), OLHO, Z(1040)); cam.lookAt(X(id === 'salao' ? 120 : 222), OLHO, Z(id === 'salao' ? 1090 : 800)); }
@@ -427,7 +431,7 @@ function quadroNovo(t) {
   if (!rodando) return; const dt = Math.min(.5, (t - tAnt) / 1000 || .016); medir(t - tAnt); tAnt = t;
   if (viagem) rodar(dt);
   else if (voo) { voo.t = Math.min(1, voo.t + dt / voo.dur); const k = voo.t, e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
-    cam.position.lerpVectors(voo.de.pos, voo.para.pos, e); cam.position.y += Math.sin(Math.PI * e) * voo.arco; virar(voo.de.q, voo.para.q, e); cam.fov = voo.de.fov + (voo.para.fov - voo.de.fov) * e; derivaV = 0; if (k >= 1) { voo = null; avisar(); } }
+    cam.position.lerpVectors(voo.de.pos, voo.para.pos, e); cam.position.y += Math.sin(Math.PI * e) * voo.arco; virar(voo.de.q, voo.para.q, e); if (voo.arco > 6) { giro.setFromQuaternion(cam.quaternion, 'YXZ'); giro.x = Math.min(giro.x, giro.x * (1 - Math.sin(Math.PI * e)) - Math.sin(Math.PI * e) * Math.min(.62, voo.arco * .024)); giro.y += Math.sin(Math.PI * e) * voo.desvia; cam.quaternion.setFromEuler(giro); } cam.fov = voo.de.fov + (voo.para.fov - voo.de.fov) * e; derivaV = 0; if (k >= 1) { voo = null; avisar(); } }
   else { if (girar) orb.az += dt * .16; derivaV += (deriva - derivaV) * Math.min(1, dt * 1.5); if (Math.abs(derivaV) > .01) { if (modo === 'chao') pe.yaw -= rad(derivaV) * dt; else orb.az += rad(derivaV) * dt; } const p = poseAtual(); cam.position.copy(p.pos); cam.quaternion.copy(p.q); cam.fov = p.fov; }
   if (selo) { selo.visible = comMedidas() && !recinto; alto.visible = selo.visible && modo !== 'chao'; } if (!parado) { casa?.quadro(dt, cam.position); vento.value += dt; }
   cam.near = clamp(cam.position.y * .06, .1, 6); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (grama) grama.visible = modo === 'chao'; // do alto, a imagem do chão basta
