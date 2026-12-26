@@ -2,7 +2,7 @@
 
 - `site/`: o site. Abra com `python3 -m http.server 8124` dentro da pasta.
 - `testes/`: conferências automáticas em navegador (Playwright). Antes, salve o `three.module.min.js` 0.170 (pacote `three`) como `testes/three.js` e deixe o site aberto na porta 8124. Principais:
-  - `fluxo.js pc|cel a|b`: caminho completo do cliente. `filme.js pc|cel`: visita guiada. `rota.js`, `casas.js`, `interior.js`: medidas e passagem.
+  - `fluxo.js pc|cel a|b`: caminho completo do cliente. `filme.js pc|cel`: visita guiada. `umdia.js pc|cel`: "Um dia aqui", da manhã à noite na casa. `rota.js`, `casas.js`, `interior.js`: medidas e passagem.
   - `painel.js`, `tela.js`, `barra.js`, `mapa.js`: botões e mapa no computador, no celular em pé e deitado.
   - `cor.js [cel]`: cor da casa. `viagem.js`, `viagem-cel.js`: chegada pela portaria (com casa, o dia termina no caminho).
   - `familia.js [cel]`: nome da família na casa e no link. `som.js`: volume do som ambiente. `ida360.js [cel]`: 3D para foto 360° e volta.
