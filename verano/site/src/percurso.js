@@ -16,14 +16,16 @@ export function camera(l) {
   return cy < 897 ? { rua: 'cerrado', pos: [cx, EIXO.cerrado], norte: 180 } : { rua: 'veraneio', pos: [cx, EIXO.veraneio], norte: 0 };
 }
 
-// As ruas internas formam um anel; o clube e a portaria saem da rua oeste. px do mapa; o trecho final é a passarela até a porta.
-const ANEL = [ESQ_NO, ESQ_NE, ESQ_SE, [449, 1344]], ACESSO = { clube: [[449, 1165], 235], portaria: [[449, 1262], 232] };
-/** Caminhada da frente do lote até o clube e a portaria, em px do mapa, pelo lado mais curto do anel. */
-export function aPe(l) {
+// As ruas internas formam um anel; o clube (duas entradas) e a portaria saem da rua oeste. px do mapa; PASSARELA é o trecho final, da rua até a porta.
+const ANEL = [ESQ_NO, ESQ_NE, ESQ_SE, [449, 1344]], ENTRADAS = { clube: [[449, 1165], [449, 910]], portaria: [[449, 1262]] }, PASSARELA = { clube: 235, portaria: 232 };
+/** Caminhada da frente do lote até o clube ou a portaria pelo lado mais curto do anel, em px do mapa: { px: comprimento, pontos: do eixo da rua à entrada }. */
+export function caminho(l, destino) {
   const lados = ANEL.map((a, i) => { const b = ANEL[(i + 1) % 4]; return [a, b, Math.hypot(b[0] - a[0], b[1] - a[1])]; }), volta = lados.reduce((t, [, , c]) => t + c, 0);
-  const noAnel = ([x, y]) => { let s = 0, melhor = [Infinity]; for (const [a, b, c] of lados) { const t = Math.min(1, Math.max(0, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / c ** 2)), d = Math.hypot(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - y); if (d < melhor[0]) melhor = [d, s + c * t]; s += c; } return melhor; }; // [fora do anel, posição no anel]
-  const [fora, s] = noAnel(camera(l).pos); return Object.fromEntries(Object.entries(ACESSO).map(([k, [p, passarela]]) => { const d = Math.abs(s - noAnel(p)[1]); return [k, fora + Math.min(d, volta - d) + passarela]; }));
+  const noAnel = ([x, y]) => { let s = 0, melhor = [Infinity]; for (const [a, b, c] of lados) { const t = Math.min(1, Math.max(0, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / c ** 2)), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = Math.hypot(p[0] - x, p[1] - y); if (d < melhor[0]) melhor = [d, s + c * t, p]; s += c; } return melhor; }; // [fora do anel, posição no anel, ponto]
+  const [fora, s, inicio] = noAnel(camera(l).pos), rotas = ENTRADAS[destino].flatMap((p) => [1, -1].map((sentido) => { const ate = (q) => ((noAnel(q)[1] - s) * sentido + volta) % volta, d = ate(p); return { px: fora + d + PASSARELA[destino], pontos: [camera(l).pos, ...(fora > 45 ? [inicio] : []), ...ANEL.filter((q) => ate(q) < d && ate(q) > 1).sort((a, b) => ate(a) - ate(b)), p] }; }));
+  return rotas.reduce((a, b) => (b.px < a.px ? b : a));
 }
+export const aPe = (l) => ({ clube: caminho(l, 'clube').px, portaria: caminho(l, 'portaria').px });
 
 /** Onde fica o pino no mapa: na testada do lote, para os dois lados da rua não se empilharem. */
 export function pinoDoLote(p) {

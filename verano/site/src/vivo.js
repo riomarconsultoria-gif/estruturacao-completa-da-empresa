@@ -2,7 +2,7 @@
 // Unidade: metro. x cresce para o leste e z para o sul do mapa; o chão é a própria imagem da setorização. Terreno plano até haver topografia.
 import * as THREE from 'three';
 import { CONFIG as C } from './config.js';
-import { camera as cameraDoLote } from './percurso.js';
+import { camera as cameraDoLote, caminho } from './percurso.js';
 import { carro, criarCasa, esticar, luzesVizinhas, juntar } from './casa.js';
 import { cercaViva, matMiolo, matRamo } from './cerca.js';
 import { montarEntorno } from './entorno.js';
@@ -426,16 +426,24 @@ export function chegar() {
   const rota = retorno ? [...reta, [1940, 464], [2035, 440], [2080, 385], [2084, 300]] : porCima ? [...reta, [1960, 465], [2040, 480], [2060, 540], [2060, 700]] : [[405, 1268], [436, 1300], [462, 1345], [530, 1360], [640, 1361], [900, 1361], [1300, 1361], [1700, 1361], [1960, 1361], [2060, 1335], [2092, 1270], [2092, 1100]];
   const falta = (p) => Math.hypot(p[0] - ex, p[1] - ey); let fim = rota.length; rota.forEach((p, i) => { if (falta(p) < falta(rota[Math.min(fim, rota.length - 1)]) || i === 0) fim = i; }); while (fim > 0 && falta(rota[fim]) < (retorno ? 40 : 90)) fim--;
   const antes = rota.slice(0, fim + 1); if (!retorno && fim + 1 < rota.length) { const [a, b] = [rota[fim], rota[fim + 1]], t = clamp(((ex - a[0]) * (b[0] - a[0]) + (ey - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), 0, 1), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (t > .3 && falta(q) < 80) { const d = Math.hypot(q[0] - a[0], q[1] - a[1]), k = Math.max(0, d - 80) / d; if (k > .2) antes.push([a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k]); } }
-  const curva = new THREE.CatmullRomCurve3([...pts, ...antes, [ex, ey]].map(([x, y]) => new THREE.Vector3(X(x), 1.45, Z(y))), false, 'centripetal'); curva.arcLengthDivisions = 400; const L = curva.getLength();
-  voo = null; viagem = { curva, L, t: 0, dur: clamp(L / 10.5, 13, 30), para: poseAtual() }; if (casa) { dia = { ...claridade(...horario()[0]), t: 0, h: 0 }; escurecer(0); } cam.position.copy(curva.getPointAt(0)); cam.fov = viagem.para.fov; sombra(); avisar();
+  partir([...pts, ...antes, [ex, ey]], 1.45, 10.5, 13, 30); if (casa) { viagem.anoitece = true; dia = { ...claridade(...horario()[0]), t: 0, h: 0 }; escurecer(0); } sombra(); avisar();
+}
+/** Põe a câmera para andar pela curva dos pontos (px do mapa) até a pose já enquadrada. */
+function partir(pts, y, veloz, min, max) { const curva = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(X(a), y, Z(b))), false, 'centripetal'); curva.arcLengthDivisions = 400; const L = curva.getLength(); voo = null; viagem = { curva, L, t: 0, dur: clamp(L / veloz, min, max), para: poseAtual() }; cam.position.copy(curva.getPointAt(0)); cam.fov = viagem.para.fov; }
+/** Da frente do lote ao clube na altura dos olhos, pelo mesmo caminho da distância informada (a passo de corrida: a pé de verdade levaria minutos). */
+const JARDIM = { 910: [[400, 912], [330, 914], [288, 910], [254, 878]], 1165: [[400, 1165], [355, 1158], [306, 1112], [268, 1068], [263, 1030], [267, 985], [270, 935], [252, 880]] }; // caminhos da planta entre a rua e a praça do clube
+export function passear() {
+  if (viagem) return pular(); if (!lote) return; const rota = caminho(C.lotes.find((l) => l.id === lote.id), 'clube').pontos, entrada = rota.at(-1), quina = (p, a) => { const d = Math.hypot(a[0] - p[0], a[1] - p[1]), k = Math.min(45, d / 2) / d; return [p[0] + (a[0] - p[0]) * k, p[1] + (a[1] - p[1]) * k]; };
+  irLugar('clube'); if (parado) return;
+  partir([rota[0], ...rota.slice(1, -1).flatMap((p, i) => [quina(p, rota[i]), quina(p, rota[i + 2])]), quina(entrada, rota.at(-2)), ...JARDIM[entrada[1]], [232, 830], paraMapa(pe.pos.x, pe.pos.z)], OLHO, 5, 12, 34); sombra(); avisar();
 }
 const escurecer = (k) => { const h = dia.b - .1 - 1.3 * (1 - k); if (Math.abs(h - dia.h) > .012) porSol(h); };
-function pular() { if (dia) escurecer(1); viagem = null; enquadrar(); sombra(); voar(1.6); }
+function pular() { if (viagem.anoitece) escurecer(1); viagem = null; enquadrar(); sombra(); voar(1.6); }
 const marcha = (t) => { const a = .1, b = .2, v = 1 / (1 - a / 2 - b / 2); return t < a ? v * t * t / (2 * a) : t < 1 - b ? v * (t - a / 2) : 1 - v * (1 - t) ** 2 / (2 * b); }; // arranca, anda firme e encosta
 function rodar(dt) {
   const j = viagem; j.t = Math.min(1, j.t + dt / j.dur); const e = marcha(j.t), a = j.curva.getPointAt(e), b = j.curva.getPointAt(Math.min(1, e + 11 / j.L)), c = j.curva.getPointAt(Math.min(1, e + 5 / j.L)), k = clamp((e * j.L - (j.L - 15)) / 15, 0, 1), s = k * k * (3 - 2 * k);
-  cam.position.copy(a); if (b.distanceToSquared(a) > .5) { b.add(c).multiplyScalar(.5); b.y = a.y + (1 - clamp(j.t * 5, 0, 1)) * .25; j.q = olhar(a, b); } virar(j.q, j.para.q, s); cam.position.y += (j.para.pos.y - 1.45) * s; cam.fov = j.para.fov;
-  if (dia) escurecer(clamp(j.t / .85, 0, 1)); if (sombraEm.distanceTo(cam.position) > 13) sombra(); if (j.t >= 1) { viagem = null; sombra(); avisar(); }
+  cam.position.copy(a); if (b.distanceToSquared(a) > .5) { b.add(c).multiplyScalar(.5); b.y = a.y + (1 - clamp(j.t * 5, 0, 1)) * .25; j.q = olhar(a, b); } virar(j.q, j.para.q, s); cam.position.y += (j.para.pos.y - a.y) * s; cam.fov = j.para.fov;
+  if (j.anoitece) escurecer(clamp(j.t / .85, 0, 1)); if (sombraEm.distanceTo(cam.position) > 13) sombra(); if (j.t >= 1) { viagem = null; sombra(); avisar(); }
 }
 export const trocarModo = (m) => ir(lote?.id, m, 1.9);
 /** Voo baixo em frente ao lote, com a rua e o céu na vista. */
