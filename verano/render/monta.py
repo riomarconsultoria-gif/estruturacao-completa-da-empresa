@@ -146,9 +146,10 @@ def borracha(k, cor_):
     """Piso de parquinho: grão de borracha prensado, cada um com seu tom, e a marca de quem pisa."""
     q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0045); c = q.n('RGB'); c.outputs[0].default_value = rgb(cor_); c = tinge(q, c.outputs[0], '#20261a', conta(q, 'MULTIPLY', s_[0], .5)); c = tinge(q, c, '#cfd0a8', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[1], .9), .28)); c = tinge(q, c, '#5b5444', conta(q, 'MULTIPLY', ruido(q, P, 1.3, 8, .45, .72), .35), 'MULTIPLY')
     r_ = q.n('Value'); r_.outputs[0].default_value = .82; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, 3, 4, .3, .7), .004, .5), (alto_, .0016, .8))); return q.fim(p.outputs[0])
+TINTA = dict(saibro='#8f3a1a', quadraAzul='#466a8a', quadraVerde='#57802f')  # mais fechadas que no site: o sol da foto clareia
 def quadra(k, cor_):
     """Piso acrílico: tinta com areia fina, passada em faixas de rodo, gasta onde se joga."""
-    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0028); c = q.n('RGB'); c.outputs[0].default_value = rgb(cor_); c = tinge(q, c.outputs[0], '#ffffff', conta(q, 'MULTIPLY', s_[0], .1)); c = tinge(q, c, '#cfc9bd', conta(q, 'MULTIPLY', ruido(q, P, 1, 4, .42, .72, estica=(.5, 6, 1)), .16)); c = tinge(q, c, '#e9dcc6', conta(q, 'MULTIPLY', ruido(q, P, .5, 10, .5, .74), .26)); c = tinge(q, c, '#4c4a46', conta(q, 'MULTIPLY', ruido(q, P, 2.6, 9, .56, .76), .3), 'MULTIPLY')
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0028); c = q.n('RGB'); c.outputs[0].default_value = rgb(TINTA.get(k.split('_')[0], cor_)); c = tinge(q, c.outputs[0], '#ffffff', conta(q, 'MULTIPLY', s_[0], .05)); c = tinge(q, c, '#cfc9bd', conta(q, 'MULTIPLY', ruido(q, P, 1, 4, .42, .72, estica=(.5, 6, 1)), .09)); c = tinge(q, c, '#e9dcc6', conta(q, 'MULTIPLY', ruido(q, P, .5, 10, .5, .74), .11)); c = tinge(q, c, '#4c4a46', conta(q, 'MULTIPLY', ruido(q, P, 2.6, 9, .56, .76), .3), 'MULTIPLY')
     r_ = q.n('Value'); r_.outputs[0].default_value = .66; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, .8, 5, .3, .7), .006, .35), (alto_, .0007, .75))); return q.fim(p.outputs[0])
 def areia(k):
     """Quadra de areia: ondulação rasa, covas de pé que mudam a forma do chão e o grão."""
@@ -165,7 +166,7 @@ def predio(n, i):
     """Portaria, clube e pisos do lazer (nomes de src/predios.js)."""
     k = f'{n}_{i["id"]}'; c = i['cor']; massa = lambda tom=c: foto(k, 'painted_plaster_wall', 2.4, tom, relevo=.18, prof=.004, rug=(.6, .9), sat=.12, val=2.05, var=.06); piso = lambda grao, metros, relevo, prof, forca: com_desenho(k, i, grao, metros, .9, relevo, prof, forca)
     F = dict(pedra=lambda: pedra_irregular(k, i), pedraClube=lambda: pedra_irregular(k, i), pisoPedra=lambda: pedra_irregular(k, i, .012), ripado=lambda: tabua(k, i, '#f0d2ac', .8), madeira=lambda: tabua(k, i, '#f0d2ac', .8), forro=lambda: tabua(k, i, '#e0b288', .6),
-        nogueira=lambda: foto(k, 'walnut_veneer_02', 1.6, '#8f6c52', relevo=.1, prof=.002, rug=(.35, .6)), pergola=lambda: foto(k, 'oak_veneer_05', 1.2, '#fff6ea', sat=.75, val=1.3, relevo=.3, prof=.003, rug=(.5, .8)), viga=lambda: foto(k, 'oak_veneer_05', 1.2, '#fff6ea', sat=.75, val=1.3, relevo=.3, prof=.003, rug=(.5, .8)),
+        nogueira=lambda: foto(k, 'walnut_veneer_02', 1.6, '#8f6c52', relevo=.1, prof=.002, rug=(.35, .6)), pergola=lambda: foto(k, 'oak_veneer_05', 1.2, '#e9cc9c', sat=.95, val=1.15, relevo=.3, prof=.003, rug=(.5, .8)), viga=lambda: foto(k, 'oak_veneer_05', 1.2, '#e9cc9c', sat=.95, val=1.15, relevo=.3, prof=.003, rug=(.5, .8)),
         concreto=lambda: foto(k, 'concrete_wall_008', 2.4, '#e4dfd6', sat=.3, val=1.8), reboco=massa, gesso=massa, branco=massa, forroS=massa, claro=massa, int=lambda: foto(k, 'painted_plaster_wall', 3.4, '#f4ece0', relevo=.05, prof=.002, rug=(.75, .95), sat=.05, val=2.2, var=.03, contraste=.25), obra=lambda: com_desenho(k, i, 'painted_plaster_wall', 1, .85, .7, .02, .1), terracota=lambda: massa('#b8603f'), terra=lambda: foto(k, 'bark_brown_02', .5, '#a9826a', relevo=1, prof=.03, canto=0),
         porcelana=lambda: foto(k, 'large_floor_tiles_02', 3.2, '#d6cab7', sat=.2, val=1.9, relevo=.2, prof=.003, rug=(.14, .34), uso='piso'), chapa=lambda: com_desenho(k, i, rug=.45, relevo=.6, prof=.02, forca=.15), vidro=lambda: vidro(k), luz=lambda: lampada(k, 9 if NOITE else 2.4, 90 if NOITE else 45), led=lambda: lampada(k, 6, 14), fogo=lambda: brasa(k),
         linho=lambda: tecido(k, c), cru=lambda: tecido(k, c), verdeOliva=lambda: tecido(k, c), tapete=lambda: tecido(k, c, .8), musgo=lambda: tecido(k, '#48532f'), sofa=lambda: tecido(k, '#525d38', .8), tecido=lambda: tecido(k, '#cfc3ae'), sebe=lambda: liso(k, '#1a260e', 1, canto=0),
@@ -379,7 +380,7 @@ def sem_carro(p, co, tri):
         if k == n and m == ms0: tri = tri[~((co[tri] >= lo) & (co[tri] <= hi)).all(axis=(1, 2))]
     return tri
 PALMA = ('copa:leque', 'copa:palma', 'tronco:leque', 'tronco:palma'); jardim = {}  # palmeiras: não há modelo pronto, vão com o desenho do site
-FORA_ = ('copa:', 'moita:', 'mata', 'grama')
+FORA_ = ('copa:', 'moita:', 'mata', 'grama'); AREIA = (-89.03, -38.14, 5.2, 9.1)  # quadra de areia no site: meio (x, z) e meias medidas
 chao_ob = None; solidos = []; piscinas = []; vasos = []; QUADRO_LADO = liso('quadro_lado', '#17150f', .5)
 for p in d['partes']:
     ids = p['mat'] if isinstance(p['mat'], list) else [p['mat']]; nm = nomes[ids[0]]['nome'] or ''
@@ -395,6 +396,7 @@ for p in d['partes']:
     if not nm and not p['nome'] and p['nv'] == 4 and p['inst'] and nomes[ids[0]]['tipo'] == 'MeshStandardMaterial' and nomes[ids[0]].get('transp') and nomes[ids[0]].get('map'): continue  # placa de pétalas do site: aqui as flores caem uma a uma
     co, tri, uv, cor, nor = carrega(p); tri = sem_carro(p, co, tri) if nm.startswith('casa_') else tri
     if not len(tri): continue
+    if nm == 'predio_linha': co = co.copy(); na = (abs(co[:, 0] - AREIA[0]) < AREIA[2]) & (abs(co[:, 2] - AREIA[1]) < AREIA[3]); co[na, 1] += .042  # a fita da quadra fica em cima da areia, que aqui tem altura
     ms = instancias(p) if p['inst'] else [matriz(p['M'])]
     if nm == 'casa_agua' and not p['inst']: v = np.array([ms[0] @ Vector(x) for x in co[np.unique(tri)]]); piscinas.append((v.min(0), v.max(0))); continue  # vira bacia de verdade, no fim
     if nm in ('casa_verde', 'casa_viva'):  # cada cartão de folha vira um ramo de verdade
