@@ -266,7 +266,7 @@ for gx in np.arange(cb.x - alcance, cb.x + alcance, .2):
         if not (0 <= i < W and 0 <= j < H): continue
         r, g, b, a = px[j, i]
         if a < .5 or not (g > r and g > b * 1.6): continue
-        if any(t.ray_cast(Vector((x + dx, y + dy, .48)), Vector((0, 0, -1)), .5)[0] is not None for t in arv for dx, dy in ((0, 0), (.13, 0), (-.13, 0), (0, .13), (0, -.13))): continue
+        if any(t.ray_cast(Vector((x + dx, y + dy, .48)), Vector((0, 0, -1)), .5)[0] is not None for t in arv for dx, dy in ((0, 0), (.2, 0), (-.2, 0), (0, .2), (0, -.2))): continue
         pos[random.randrange(3)].append(Matrix.Translation((x, y, 0)) @ Matrix.Rotation(random.choice((0, 1.5708, 3.1416, 4.7124)) + random.uniform(-.2, .2), 4, 'Z') @ Matrix.Scale(random.uniform(.9, 1.15), 4))
 for k in range(3): carimba(f'gramado_{k}', pos[k], tapete_de_grama(k))
 print('tapetes de grama', sum(map(len, pos)))
@@ -300,7 +300,9 @@ def ramo(mod, n, base): o = une('ramo_' + n, traz(mod, lambda x: x == n)); o['ba
 ramos(folhas, [folha_viva(ramo('pachira_aquatica_01', 'pachira_aquatica_01_leaves_a', -.55), ('#12260a', '#6f9438', .3)), folha_viva(ramo('pachira_aquatica_01', 'pachira_aquatica_01_leaves_b', -.4), ('#12260a', '#6f9438', .3))], .5)
 ramos(sebes, [folha_viva(ramo('searsia_lucida', f'searsia_lucida_{x}_LOD1', -.4), ('#26400f', '#a3c25c', .3), .45, so=('leaves',)) for x in 'fg'], .5)
 # cerca viva fechada: ramos saindo de toda a face do miolo, para a caixa de dentro não aparecer
-GALHOS = [bpy.data.objects[f'ramo_searsia_lucida_{x}_LOD1'] for x in 'fg']; cheia = [[], []]
+GALHOS = [bpy.data.objects[f'ramo_searsia_lucida_{x}_LOD1'].copy() for x in 'fg']
+for g in GALHOS: del g['base']  # aqui o ramo nasce na própria face, sem o recuo de ramo()
+cheia = [[], []]
 for o in [o for o in bpy.data.objects if o.type == 'MESH' and any(m and m.name.startswith('sebe') for m in o.data.materials)]:
     M = o.matrix_world
     for f in o.data.polygons:
@@ -308,7 +310,7 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH' and any(m and m.name.s
         if area < 1e-4: continue
         n.normalize(); n = Vector((0, 0, 1)) if abs(n.z) > .5 else n
         if n.z > .5 and v[0].z < .3: continue  # base
-        k = area * (110 if n.z > .5 else 70)
+        k = area * (130 if n.z > .5 else 85)
         for _ in range(int(k) + (random.random() < k % 1)):
             a, b = random.random(), random.random(); a, b = (1 - a, 1 - b) if a + b > 1 else (a, b); pt = v[0] + (v[1] - v[0]) * a + (v[2] - v[0]) * b
             if not perto(pt.x, pt.y): continue

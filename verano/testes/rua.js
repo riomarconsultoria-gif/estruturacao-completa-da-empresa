@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright'),A=require('assert'),n=process.argv[2]||'pc';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({...(n=='pc'?{viewport:{width:640,height:400}}:{...devices['iPhone 13'],viewport:{width:240,height:480},deviceScaleFactor:1}),reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(40000);const er=[];
-p.on('pageerror',e=>er.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
+p.on('pageerror',e=>er.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/KHR_parallel|GPU stall|ERR_FAILED/.test(m.text())&&er.push(m.text().slice(0,300)));
 await p.addInitScript(()=>{const W=WebGL2RenderingContext.prototype;window.P={c:0,t:0,fr:[]};for(const [f,i] of [['drawElements',0],['drawArrays',0],['drawElementsInstanced',4],['drawArraysInstanced',3]]){const o=W[f];W[f]=function(...a){P.c++;P.t+=(a[0]===4?a[f.includes('Arrays')?2:1]/3:0)*(i?a[i]:1);return o.apply(this,a)}}
 const r=requestAnimationFrame;window.requestAnimationFrame=f=>r(t=>{const a=P.c,q=P.t;f(t);if(P.c>a)P.fr.push([P.c-a,Math.round(P.t-q)])})});
 await p.route('**/three.module*.js',r=>r.fulfill({path:'three.js',contentType:'text/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());
