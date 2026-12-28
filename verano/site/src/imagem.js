@@ -1,6 +1,7 @@
 // A câmera do 3D ao vivo. A cena é desenhada em luz linear, sem corte de brilho, e só depois vira imagem: sombra nos encontros, brilho em volta do que é claro,
 // raios de sol, borrão de movimento nos voos e a mesma revelação das fotos (AgX, contraste médio-alto). A foto 360° da vista parada entra nesta mesma passada.
 import * as THREE from 'three';
+import { COLA } from './revelar.js';
 
 // Vale para tudo o que é revelado, inclusive a comparação e a foto para guardar.
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
@@ -32,7 +33,7 @@ export function criarImagem(R, leve) {
   const borra = passe(`uniform sampler2D t; uniform vec2 d; void main() { vec3 c = texture2D(t, p).rgb * .227; c += (texture2D(t, p + d * 1.385).rgb + texture2D(t, p - d * 1.385).rgb) * .316; c += (texture2D(t, p + d * 3.231).rgb + texture2D(t, p - d * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }`, { t: v(null), d: v(new THREE.Vector2()) });
   // Luz no ar: do ponto até o sol na tela, quanto do caminho é céu aberto.
   const raio = passe(`uniform sampler2D fundura; uniform vec3 sol; ${PONTILHADO} void main() { vec2 d = (sol.xy - p) / 20.; float k = pontilhado(gl_FragCoord.xy), s = 0.; for (int i = 0; i < 20; i++) { vec2 q = p + d * (float(i) + k); s += step(1., textureLod(fundura, q, 0.).r) * step(0., q.y) * step(q.y, 1.) * (1. - float(i) / 26.); } gl_FragColor = vec4(vec3(s / 12.5), 1.); }`, { fundura, sol });
-  const revela = passe(`uniform sampler2D cor, canto, perto, largo, raios, foto; uniform vec2 px; uniform vec3 sol, corSol; uniform mat4 mundo, era; uniform float exposicao, alfa, so, simples, mexe, grao; ${LUGAR} ${PONTILHADO}
+  const revela = passe(`uniform sampler2D cor, canto, perto, largo, raios, foto, foto2; uniform highp sampler2D mapa, mapa2; uniform vec3 centro, centro2; uniform float anda, anda2, alfa2; uniform vec2 px; uniform vec3 sol, corSol; uniform mat4 mundo, era; uniform float exposicao, alfa, so, simples, mexe, grao; ${LUGAR} ${PONTILHADO} ${COLA}
     void main() { float d = textureLod(fundura, p, 0.).r; vec4 longe = inv * vec4(p * 2. - 1., 1., 1.); vec3 olhar = normalize(mat3(mundo) * longe.xyz), c = texture2D(cor, p).rgb;
       if (mexe > 0.) { vec4 w = inv * vec4(vec3(p, d) * 2. - 1., 1.), a = era * mundo * vec4(w.xyz / w.w, 1.); vec2 passo = clamp((p - (a.xy / a.w * .5 + .5)) * mexe, -.025, .025); if (dot(passo, passo) > 1e-7) { float k = pontilhado(gl_FragCoord.xy) - .5; c = vec3(0.); for (int i = 0; i < 8; i++) c += texture2D(cor, p + passo * ((float(i) + .5 + k) / 8. - .5)).rgb; c *= .125; } }
       if (simples < .5) { float z = -em(p).z, s = 0., w = 0.; ivec2 base = ivec2(floor(gl_FragCoord.xy * .5 - .5)), fim = textureSize(canto, 0) - 1; for (int i = 0; i < 4; i++) { vec2 q = texelFetch(canto, clamp(base + ivec2(i & 1, i >> 1), ivec2(0), fim), 0).rg; float k = 1. / (.02 + abs(q.y - z) / z); s += q.x * k; w += k; }
@@ -41,9 +42,11 @@ export function criarImagem(R, leve) {
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      if (alfa > 0.) { vec4 f = textureLod(foto, vec2(.5 + atan(olhar.x, -olhar.z) / 6.2831853, .5 + asin(clamp(olhar.y, -1., 1.)) / 3.14159265), 0.); gl_FragColor.rgb = mix(gl_FragColor.rgb, f.rgb, so > .5 && d >= 1. ? 1. : alfa * f.a); }
-      gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy + grao, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .016 * (1. - alfa * .6); }`,
-  { cor, canto: v(cantoB.texture), perto: v(claroA.texture), largo: v(largoA.texture), raios: v(raioA.texture), foto: v(nada), fundura, inv, px, sol, corSol: v(new THREE.Color()), mundo: v(new THREE.Matrix4()), era: v(new THREE.Matrix4()), exposicao, alfa: v(0), so: v(0), simples: v(0), mexe: v(0), grao: v(0) }, true);
+      if (alfa + alfa2 > 0.) { vec3 P = em(p), W = (mundo * vec4(P, 1.)).xyz, N = vec3(0., 1., 0.); bool ceu = d >= 1.; if (anda + anda2 > 0. && !ceu) { vec3 a = em(p + vec2(px.x, 0.)) - P, b = P - em(p - vec2(px.x, 0.)), e = em(p + vec2(0., px.y)) - P, g = P - em(p - vec2(0., px.y)); N = mat3(mundo) * normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(e.z) < abs(g.z) ? e : g)); } // a foto de onde a câmera saiu e, por cima, a de onde ela chega
+        if (alfa > 0.) { vec4 f = cola(foto, mapa, centro, anda, W, N, olhar, ceu); gl_FragColor.rgb = mix(gl_FragColor.rgb, f.rgb, so > .5 && ceu ? 1. : alfa * f.a); }
+        if (alfa2 > 0.) { vec4 f = cola(foto2, mapa2, centro2, anda2, W, N, olhar, ceu); gl_FragColor.rgb = mix(gl_FragColor.rgb, f.rgb, alfa2 * f.a); } }
+      gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy + grao, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .016 * (1. - max(alfa, alfa2) * .6); }`,
+  { cor, canto: v(cantoB.texture), perto: v(claroA.texture), largo: v(largoA.texture), raios: v(raioA.texture), foto: v(nada), foto2: v(nada), mapa: v(nada), mapa2: v(nada), centro: v(null), centro2: v(null), anda: v(0), anda2: v(0), alfa2: v(0), fundura, inv, px, sol, corSol: v(new THREE.Color()), mundo: v(new THREE.Matrix4()), era: v(new THREE.Matrix4()), exposicao, alfa: v(0), so: v(0), simples: v(0), mexe: v(0), grao: v(0) }, true);
   const fazer = (m, t, us) => { for (const k in us) if (us[k].isVector2) m.uniforms[k].value.copy(us[k]); else m.uniforms[k].value = us[k]; quad.material = m; R.setRenderTarget(t); R.render(tela, olho); };
   const u = revela.uniforms, passado = new THREE.Matrix4(), agora = new THREE.Matrix4(), S = new THREE.Vector3(), D = new THREE.Vector2(), tam = new THREE.Vector2(); let n = 0;
   return {
@@ -60,7 +63,7 @@ export function criarImagem(R, leve) {
         fazer(claro, claroB); fazer(borra, claroA, { t: claroB.texture, d: D.set(1 / claroA.width, 0) }); fazer(borra, claroB, { t: claroA.texture, d: D.set(0, 1 / claroA.height) }); fazer(borra, claroA, { t: claroB.texture, d: D.set(1 / claroA.width, 0) });
         fazer(borra, largoB, { t: claroA.texture, d: D.set(1.5 / largoA.width, 0) }); fazer(borra, largoA, { t: largoB.texture, d: D.set(0, 1.5 / largoA.height) }); fazer(borra, largoB, { t: largoA.texture, d: D.set(2.5 / largoA.width, 0) }); fazer(borra, largoA, { t: largoB.texture, d: D.set(0, 2.5 / largoA.height) });
         if (sol.value.z > .01) fazer(raio, raioA); else sol.value.z = 0; }
-      u.alfa.value = foto.alfa.value; u.foto.value = foto.foto.value ?? nada; u.so.value = +!!cheia; u.simples.value = +seco; n++; u.grao.value = vivo ? n % 61 : 0;
+      for (const k in foto) u[k].value = foto[k].value; u.so.value = +!!cheia; u.simples.value = +seco; n++; u.grao.value = vivo ? n % 61 : 0;
       fazer(revela, null);
     } };
 }
