@@ -144,13 +144,13 @@ def relevos(q, p, lista):
     q.liga(n, p.inputs['Normal'])
 def borracha(k, cor_):
     """Piso de parquinho: grão de borracha prensado, cada um com seu tom, e a marca de quem pisa."""
-    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0045); c = q.n('RGB'); c.outputs[0].default_value = rgb(cor_); c = tinge(q, c.outputs[0], '#20261a', conta(q, 'MULTIPLY', s_[0], .5)); c = tinge(q, c, '#cfd0a8', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[1], .9), .28)); c = tinge(q, c, '#5b5444', conta(q, 'MULTIPLY', ruido(q, P, 1.3, 8, .45, .72), .35), 'MULTIPLY')
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0045); c = q.n('RGB'); c.outputs[0].default_value = rgb(TINTA.get(k.split('_')[0], cor_)); c = tinge(q, c.outputs[0], '#20261a', conta(q, 'MULTIPLY', s_[0], .5)); c = tinge(q, c, '#cfd0a8', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[1], .9), .28)); c = tinge(q, c, '#5b5444', conta(q, 'MULTIPLY', ruido(q, P, 1.3, 8, .45, .72), .35), 'MULTIPLY')
     r_ = q.n('Value'); r_.outputs[0].default_value = .82; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, 3, 4, .3, .7), .004, .5), (alto_, .0016, .8))); return q.fim(p.outputs[0])
-TINTA = dict(saibro='#8a4216', quadraAzul='#466a8a', quadraVerde='#57802f')  # mais fechadas que no site: o sol da foto clareia
+TINTA = dict(saibro='#7e3c18', quadraAzul='#466a8a', quadraVerde='#57802f', borrachaEscura='#465f2c', borrachaClara='#97a052', borracha='#74853c', azul='#4b4e86')  # mais fechadas que no site: o sol da foto clareia
 def quadra(k, cor_):
-    """Piso acrílico: tinta com areia fina, passada em faixas de rodo, gasta onde se joga."""
-    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0028); c = q.n('RGB'); c.outputs[0].default_value = rgb(TINTA.get(k.split('_')[0], cor_)); c = tinge(q, c.outputs[0], '#ffffff', conta(q, 'MULTIPLY', s_[0], .05)); c = tinge(q, c, '#cfc9bd', conta(q, 'MULTIPLY', ruido(q, P, 1, 4, .42, .72, estica=(.5, 6, 1)), .09)); c = tinge(q, c, '#e9dcc6', conta(q, 'MULTIPLY', ruido(q, P, .5, 10, .5, .74), .11)); c = tinge(q, c, '#4c4a46', conta(q, 'MULTIPLY', ruido(q, P, 2.6, 9, .56, .76), .3), 'MULTIPLY')
-    r_ = q.n('Value'); r_.outputs[0].default_value = .66; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, .8, 5, .3, .7), .006, .35), (alto_, .0007, .75))); return q.fim(p.outputs[0])
+    """Piso acrílico: tinta fosca com areia fina, de tom quase igual em toda a quadra."""
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0028); c = q.n('RGB'); c.outputs[0].default_value = rgb(TINTA.get(k.split('_')[0], cor_)); c = tinge(q, c.outputs[0], '#ffffff', conta(q, 'MULTIPLY', s_[0], .05)); c = tinge(q, c, '#8f8a82', conta(q, 'MULTIPLY', ruido(q, P, 95, 3, .4, .66), .3), 'MULTIPLY'); c = tinge(q, c, '#e9dcc6', conta(q, 'MULTIPLY', ruido(q, P, .5, 10, .45, .8), .06)); c = tinge(q, c, '#4c4a46', conta(q, 'MULTIPLY', ruido(q, P, 2.6, 9, .56, .76), .3), 'MULTIPLY')
+    r_ = q.n('Value'); r_.outputs[0].default_value = .84; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, .8, 5, .3, .7), .006, .35), (alto_, .0007, .75))); return q.fim(p.outputs[0])
 def areia(k):
     """Quadra de areia: ondulação rasa, covas de pé que mudam a forma do chão e o grão."""
     q = No(k); P = q.n('NewGeometry').outputs['Position']
@@ -172,7 +172,7 @@ def predio(n, i):
         porcelana=lambda: foto(k, 'large_floor_tiles_02', 3.2, '#dccbb0', sat=.2, val=1.75, relevo=.08, prof=.002, rug=(.16, .3), contraste=.4), chapa=lambda: com_desenho(k, i, rug=.45, relevo=.6, prof=.02, forca=.15), vidro=lambda: vidro(k), luz=lambda: lampada(k, 9 if NOITE else 2.4, 90 if NOITE else 45), led=lambda: lampada(k, 6, 14), fogo=lambda: brasa(k),
         linho=lambda: tecido(k, c), cru=lambda: tecido(k, c), verdeOliva=lambda: tecido(k, c), tapete=lambda: tecido(k, c, .8), musgo=lambda: tecido(k, '#3a4329'), sofa=lambda: tecido(k, '#434d30', .8), tecido=lambda: tecido(k, '#cfc3ae'), sebe=lambda: liso(k, '#1a260e', 1, canto=0),
         pisoClaro=lambda: piso('concrete_wall_008', 1.7, .4, .008, .9), vagas=lambda: piso('concrete_wall_008', 1.6, .5, .008, .8), gramado=lambda: piso('leafy_grass', 1.4, .8, .02, .9), forracao=lambda: piso('leafy_grass', 1.4, .8, .03, .9), brita=lambda: piso('asphalt_02', .9, 1, .04, .8), areia=lambda: areia(k), borracha=lambda: borracha(k, c), travertino=lambda: foto(k, 'concrete_wall_008', 1.5, '#e9dfd0', sat=.35, val=1.9, relevo=.04, prof=.001, rug=(.1, .3), uso='movel'),
-        basquete=lambda: com_desenho(k, i, 'asphalt_02', .3, .55, .5, .0012, .1), linha=lambda: com_desenho(k, i, 'asphalt_02', .8, .7, .3, .001, .6, uso='piso'), azul=lambda: liso(k, c, .32, uso='movel'),
+        basquete=lambda: com_desenho(k, i, 'asphalt_02', .3, .55, .5, .0012, .1), linha=lambda: com_desenho(k, i, 'asphalt_02', .8, .7, .3, .001, .6, uso='piso'), azul=lambda: liso(k, TINTA['azul'], .32, uso='movel'),
         **{x: (lambda: liso(k, '#10171a', .05, verniz=1)) for x in ('guarita', 'visor', 'janela', 'janelao')}, **{x: (lambda: quadra(k, c)) for x in ('saibro', 'quadraAzul', 'quadraVerde')}, **{x: (lambda: borracha(k, c)) for x in ('borrachaEscura', 'borrachaClara')})
     return F[n]() if n in F else com_desenho(k, i, forca=.3) if i.get('map') else liso(k, c, i['rug'], i['met'])
 def material(i):
@@ -381,7 +381,8 @@ def sem_carro(p, co, tri):
         if k == n and m == ms0: tri = tri[~((co[tri] >= lo) & (co[tri] <= hi)).all(axis=(1, 2))]
     return tri
 PALMA = ('copa:leque', 'copa:palma', 'tronco:leque', 'tronco:palma'); jardim = {}  # palmeiras: não há modelo pronto, vão com o desenho do site
-FORA_ = ('copa:', 'moita:', 'mata', 'grama'); AREIA = (-89.03, -38.14, 5.2, 9.1)  # quadra de areia no site: meio (x, z) e meias medidas
+FORA_ = ('copa:', 'moita:', 'mata', 'grama'); POLI = (-105.7, -21.3, 7.9, 13.2)  # poliesportiva: x, z, meia largura, meio fundo
+AREIA = (-89.03, -38.14, 5.2, 9.1)  # quadra de areia no site: meio (x, z) e meias medidas
 chao_ob = None; solidos = []; piscinas = []; vasos = []; QUADRO_LADO = liso('quadro_lado', '#17150f', .5)
 for p in d['partes']:
     ids = p['mat'] if isinstance(p['mat'], list) else [p['mat']]; nm = nomes[ids[0]]['nome'] or ''
@@ -397,7 +398,7 @@ for p in d['partes']:
     if not nm and not p['nome'] and p['nv'] == 4 and p['inst'] and nomes[ids[0]]['tipo'] == 'MeshStandardMaterial' and nomes[ids[0]].get('transp') and nomes[ids[0]].get('map'): continue  # placa de pétalas do site: aqui as flores caem uma a uma
     co, tri, uv, cor, nor = carrega(p); tri = sem_carro(p, co, tri) if nm.startswith('casa_') else tri
     if not len(tri): continue
-    if nm == 'predio_linha': co = co.copy(); na = (abs(co[:, 0] - AREIA[0]) < AREIA[2]) & (abs(co[:, 2] - AREIA[1]) < AREIA[3]); co[na, 1] += .042  # a fita da quadra fica em cima da areia, que aqui tem altura
+    if nm == 'predio_linha': co = co.copy(); na = (abs(co[:, 0] - AREIA[0]) < AREIA[2]) & (abs(co[:, 2] - AREIA[1]) < AREIA[3]); po_ = (abs(co[:, 0] - POLI[0]) < POLI[2]) & (abs(co[:, 2] - POLI[1]) < POLI[3]); co[:, 1] = np.where(na, .076, np.where(po_, .019, .013)) + (np.arange(len(co)) // 4 % 25) * 2e-5  # tinta rente ao piso (no site flutua 3 cm e faria sombra); só a fita da areia tem altura
     ms = instancias(p) if p['inst'] else [matriz(p['M'])]
     if nm == 'casa_agua' and not p['inst']: v = np.array([ms[0] @ Vector(x) for x in co[np.unique(tri)]]); piscinas.append((v.min(0), v.max(0))); continue  # vira bacia de verdade, no fim
     if nm in ('casa_verde', 'casa_viva'):  # cada cartão de folha vira um ramo de verdade
@@ -413,6 +414,8 @@ for p in d['partes']:
         for g in p['grupos']: im[g['start'] // 3:(g['start'] + g['count']) // 3] = g['materialIndex']
     if nm.startswith('casa_quadro'): im = (np.stack([np.linalg.norm(co[tri[:, a]] - co[tri[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))]).min(0) < .07).astype(int); mm = [mm[0], QUADRO_LADO]  # a pintura fica só na frente
     me = malha(p['nome'] or nm or 'peca', co, tri, None if p['inst'] else ms[0], nm in VEIO, uv, cor, mm, im, nor if not nm.startswith('casa_') or nm in ('casa_sofa', 'casa_almofada', 'casa_tecido', 'casa_pano', 'casa_coral', 'casa_tronco') else None)
+    if nm in ('predio_borracha', 'predio_azul'):  # rampas, escorregador e balanço: quina arredondada, como peça moldada
+        b_ = bmesh.new(); b_.from_mesh(me); bmesh.ops.remove_doubles(b_, verts=b_.verts, dist=1e-4); bmesh.ops.bevel(b_, geom=[e for e in b_.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .44], offset=.07 if nm == 'predio_borracha' else .012, offset_type='OFFSET', segments=4, profile=.5, affect='EDGES', clamp_overlap=True); bmesh.ops.recalc_face_normals(b_, faces=b_.faces); bmesh.ops.triangulate(b_, faces=b_.faces); b_.to_mesh(me); b_.free(); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.7)
     tons = tab(p['inst']['c'], len(ms) * 3).reshape(-1, 3).tolist() if p['inst'] and p['inst']['c'] is not None else None
     for k, m in enumerate(ms):
         o = objeto(p['nome'] or nm or 'peca', me, C @ m); o.color = (*(tons[k] if tons else (1, 1, 1)), 1)
