@@ -137,7 +137,7 @@ def predio(n, i):
     """Portaria, clube e pisos do lazer (nomes de src/predios.js)."""
     k = f'{n}_{i["id"]}'; c = i['cor']; massa = lambda tom=c: foto(k, 'painted_plaster_wall', 2.4, tom, relevo=.18, prof=.004, rug=(.6, .9), sat=.12, val=2.05, var=.06); piso = lambda grao, metros, relevo, prof, forca: com_desenho(k, i, grao, metros, .9, relevo, prof, forca)
     F = dict(pedra=lambda: pedra_irregular(k, i), pedraClube=lambda: pedra_irregular(k, i), pisoPedra=lambda: pedra_irregular(k, i, .012), ripado=lambda: tabua(k, i, '#f0d2ac', .8), madeira=lambda: tabua(k, i, '#f0d2ac', .8), forro=lambda: tabua(k, i, '#e0b288', .6),
-        nogueira=lambda: foto(k, 'walnut_veneer_02', 1.6, '#8f6c52', relevo=.1, prof=.002, rug=(.35, .6)), pergola=lambda: foto(k, 'oak_veneer_05', 1.2, '#e6bd90', relevo=.3, prof=.003, rug=(.5, .8)), viga=lambda: foto(k, 'oak_veneer_05', 1.2, '#e6bd90', relevo=.3, prof=.003, rug=(.5, .8)),
+        nogueira=lambda: foto(k, 'walnut_veneer_02', 1.6, '#8f6c52', relevo=.1, prof=.002, rug=(.35, .6)), pergola=lambda: foto(k, 'oak_veneer_05', 1.2, '#fff6ea', sat=.75, val=1.3, relevo=.3, prof=.003, rug=(.5, .8)), viga=lambda: foto(k, 'oak_veneer_05', 1.2, '#fff6ea', sat=.75, val=1.3, relevo=.3, prof=.003, rug=(.5, .8)),
         concreto=lambda: foto(k, 'concrete_wall_008', 2.4, '#e4dfd6', sat=.3, val=1.8), reboco=massa, gesso=massa, branco=massa, forroS=massa, claro=massa, int=lambda: massa('#f4ece0'), terracota=lambda: massa('#b8603f'), terra=lambda: foto(k, 'bark_brown_02', .5, '#a9826a', relevo=1, prof=.03, canto=0),
         porcelana=lambda: foto(k, 'large_floor_tiles_02', 3.2, c, sat=.2, val=1.9, relevo=.2, prof=.003, rug=(.28, .5)), chapa=lambda: com_desenho(k, i, rug=.45, relevo=.6, prof=.02, forca=.15), vidro=lambda: vidro(k), luz=lambda: lampada(k, 9 if NOITE else 2.4, 90 if NOITE else 45), led=lambda: lampada(k, 6, 14), fogo=lambda: liso(k, c, .9, luz=5, corluz='#ff7a24'),
         linho=lambda: tecido(k, c), cru=lambda: tecido(k, c), verdeOliva=lambda: tecido(k, c), tapete=lambda: tecido(k, c, .8), musgo=lambda: tecido(k, '#48532f'), sofa=lambda: tecido(k, '#525d38', .8), tecido=lambda: tecido(k, '#cfc3ae'), sebe=lambda: liso(k, '#1a260e', 1, canto=0),
@@ -160,7 +160,8 @@ def material(i):
         tapete=lambda: com_desenho(k, i, 'wool_boucle', .7, 1, .6, .008, .5), armario=lambda: liso(k, i['cor'], .42, canto=.003, uso='movel'), aro=lambda: liso(k, '#c9ccce', .22, .9), brita=lambda: foto(k, 'concrete_wall_008', 1, '#a39c8f'), solar=lambda: liso(k, '#0c1420', .12, .3, verniz=1), corten=lambda: foto(k, 'concrete_wall_008', 1.6, '#a5522c', sat=.6, val=1),
         telha=lambda: com_desenho(k, i), luz=lambda: lampada(k, 9 if NOITE else 2.4, 90 if NOITE else 45), lanterna=lambda: liso(k, '#7d1512', .2, verniz=1), brasa=lambda: liso(k, '#4a1808', .9, luz=6, corluz='#ff5a1a'), azul=lambda: foto(k, 'concrete_wall_008', 1.1, '#93d3d6', sat=.1, val=1.7, relevo=.3, prof=.004, rug=(.45, .8), canto=.015), chama=lambda: chama(k), agua=lambda: agua(k), raso=lambda: agua(k),
         janela=lambda: janela(k, i), campo=lambda: campo(k, i), sebe=lambda: liso(k, '#1a260e', 1, canto=0), cobogo=lambda: com_desenho(k, i), ripado=lambda: com_desenho(k, i, 'oak_wood_planks', 1.5))
-    if i['cor'] == '#776c5a' and i.get('vc'): return com_desenho(k, {**i, 'cor': '#a07a55'}, metros=1.4, rug=1, vc=True)  # rua de terra vizinha: no céu azul do render, o tom do site lia como asfalto
+    if i['cor'] == '#776c5a' and i.get('vc'): return terra(k)
+    if i.get('alfa') and i['cor'] == '#e8e2ea': return lavanda(k, i)
     if n.startswith('vidro'): return vidro(k)
     if n.startswith('quadro'): return com_desenho(k, i, 'rough_linen', .35, .8, .3, .002, .15)
     if n in F: return F[n]()
@@ -171,6 +172,20 @@ def material(i):
     if i.get('met', 0) > .9 and i.get('transp'): return vidro(k)
     if i.get('rug', 1) < .2 and not i.get('map'): return vidro(k, '#5f6b6c', 1.5, .5)
     return com_desenho(k, i, vc=i.get('vc'))
+def lavanda(k, i):
+    """Espiga lilás: a luz atravessa a flor; sem isso o canteiro na sombra fica quase preto."""
+    q = No(k); x = desenho(q, i); v = q.n('VertexColor', layer_name='cor'); g = q.n('Gamma'); g.inputs[1].default_value = .45; q.liga(v.outputs[0], g.inputs[0]); m = q.n('Mix', data_type='RGBA', blend_type='MULTIPLY'); m.inputs[0].default_value = 1; q.liga(x.outputs[0], m.inputs[6]); q.liga(g.outputs[0], m.inputs[7])
+    h = q.n('HueSaturation'); h.inputs['Hue'].default_value = .545; h.inputs['Saturation'].default_value = .85; h.inputs['Value'].default_value = 1.4; q.liga(m.outputs[2], h.inputs['Color']); a, b = q.n('BsdfDiffuse'), q.n('BsdfTranslucent'); q.liga(h.outputs[0], a.inputs[0]); q.liga(h.outputs[0], b.inputs[0])
+    s = q.n('MixShader'); s.inputs[0].default_value = .45; q.liga(a.outputs[0], s.inputs[1]); q.liga(b.outputs[0], s.inputs[2]); f = q.n('MixShader'); q.liga(x.outputs[1], f.inputs[0]); q.liga(q.n('BsdfTransparent').outputs[0], f.inputs[1]); q.liga(s.outputs[0], f.inputs[2]); return q.fim(f.outputs[0])
+def terra(k, meio=74.3, borda=7.6):
+    """Rua de terra vizinha: solo avermelhado batido, sulcos dos pneus, pedrisco e beirada irregular."""
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; se = q.n('SeparateXYZ'); q.liga(P, se.inputs[0]); z = conta(q, 'ADD', conta(q, 'MULTIPLY', se.outputs[1], -1), conta(q, 'ADD', -meio, ruido(q, P, .22, 3, .3, .7, -.35, .35)))
+    pista = conta(q, 'ABSOLUTE', conta(q, 'SUBTRACT', conta(q, 'ABSOLUTE', z, 0), 2), 0); sulco = conta(q, 'MULTIPLY', faixa(q, conta(q, 'ABSOLUTE', conta(q, 'SUBTRACT', pista, .75), 0), .1, .42, 1, 0), ruido(q, P, .5, 5, .3, .55, .45, 1))
+    r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb('#94654a'), rgb('#b58a69'); e[0].position, e[1].position = .1, .9; q.liga(ruido(q, P, .7, 12, .2, .8), r.inputs[0]); c = tinge(q, r.outputs[0], '#c79c76', conta(q, 'MULTIPLY', sulco, .55)); c = tinge(q, c, '#5f3a27', conta(q, 'MULTIPLY', ruido(q, P, 9, 8, .5, .8), .3))
+    v = q.n('TexVoronoi'); v.inputs['Scale'].default_value = 26; q.liga(P, v.inputs['Vector']); sv = q.n('SeparateColor'); q.liga(v.outputs['Color'], sv.inputs[0]); pedra = conta(q, 'MULTIPLY', conta(q, 'MULTIPLY', faixa(q, v.outputs['Distance'], .2, .38, 1, 0), conta(q, 'GREATER_THAN', sv.outputs[0], .72)), conta(q, 'SUBTRACT', 1, conta(q, 'MULTIPLY', sulco, .8))); c = tinge(q, c, '#b9a590', conta(q, 'MULTIPLY', pedra, .75))
+    p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .1; n = None
+    for h, f in ((conta(q, 'MULTIPLY', sulco, -1), .06), (ruido(q, P, 2.2, 8, .25, .75), .05), (ruido(q, P, 30, 6, .3, .7), .008), (pedra, .012)): b = q.n('Bump'); b.inputs['Strength'].default_value = .9; b.inputs['Distance'].default_value = f; q.liga(h, b.inputs['Height']); n and q.liga(n, b.inputs['Normal']); n = b.outputs[0]
+    q.liga(n, p.inputs['Normal']); a = faixa(q, conta(q, 'ADD', conta(q, 'ABSOLUTE', z, 0), ruido(q, P, 2.5, 6, .3, .7, -.4, .4)), borda - .45, borda, 1, 0); m = q.n('MixShader'); q.liga(a, m.inputs[0]); q.liga(q.n('BsdfTransparent').outputs[0], m.inputs[1]); q.liga(p.outputs[0], m.inputs[2]); return q.fim(m.outputs[0])
 def tecido(k, cor, metros=.5):
     m = foto(k, 'rough_linen', metros, cor, sat=0, val=2.0, relevo=.6, prof=.003, rug=(.8, 1), canto=.012, var=.05, contraste=.35); t = m.node_tree; b = next(n for n in t.nodes if n.type == 'BUMP')  # vincos largos: sem eles o estofado parece inflado
     c = t.nodes.new('ShaderNodeBump'); r = t.nodes.new('ShaderNodeTexNoise'); g = t.nodes.new('ShaderNodeNewGeometry'); r.inputs['Scale'].default_value = 5; r.inputs['Detail'].default_value = 3; r.inputs['Distortion'].default_value = 1.2; c.inputs['Strength'].default_value = .45; c.inputs['Distance'].default_value = .02
@@ -335,6 +350,9 @@ FORA_ = ('copa:', 'moita:', 'mata', 'grama')
 chao_ob = None; solidos = []; piscinas = []; QUADRO_LADO = liso('quadro_lado', '#17150f', .5)
 for p in d['partes']:
     ids = p['mat'] if isinstance(p['mat'], list) else [p['mat']]; nm = nomes[ids[0]]['nome'] or ''
+    if p['nome'] == 'riodoce':  # inteira, também por cima do trecho pintado na planta, para não ter emenda no meio da pista
+        me = bpy.data.meshes.new('riodoce'); me.from_pydata([(-400, -83, -.112), (400, -83, -.112), (400, -66.45, -.112), (-400, -66.45, -.112)], [], [(0, 1, 2, 3)]); me.materials.append(mat(ids[0])); objeto('riodoce', me, Matrix()); continue
+    if p['nome'] == 'jardim:2': jardim.setdefault('2', []).extend(instancias(p))  # a flor vai com o desenho do site, com folhagem verde por baixo
     if p['nome'] in ('jardim:0', 'jardim:1', 'jardim:3'): jardim.setdefault(p['nome'][7:], []).extend(instancias(p)); continue
     if p['nome'].startswith('tronco:') and p['nome'] not in PALMA: troncos[p['nome'][7:]] = instancias(p); continue
     if p['nome'] == 'mata': troncos['mata'] = instancias(p); continue
@@ -488,6 +506,7 @@ def moita(nome, mod, pecas, altura, n=1, raio=0, val=1):
     o = une(nome, objs, True); z = max(v.co.z for v in o.data.vertices); o['base'] = [x for l in Matrix.Scale(altura / z, 4) for x in l]; return folha_viva(o, val=val)
 if jardim:
     PLANTAS = {'0': [moita(f'folha_larga_{x}', 'calathea_orbifolia_01', [f'calathea_orbifolia_01_{x}'], .95) for x in 'abc'], '1': [moita(f'folha_fina_{x}', 'fern_02', [f'fern_02_{x}'], .7) for x in 'bc'], '3': [moita(f'forracao_{j}', 'shrub_04', [f'shrub_04_{x}_LOD2' for x in 'abcd'], .42, 14, .34) for j in range(2)]}
+    PLANTAS['2'] = [moita(f'pe_lavanda_{x}', 'fern_02', [f'fern_02_{x}'], .5, 3, .22, 1.5) for x in 'bc']
     for g, ms in jardim.items():
         sorte = [random.randrange(len(PLANTAS[g])) for _ in ms]
         for j, f in enumerate(PLANTAS[g]): carimba(f'canteiro_{g}{j}', [em_pe(m) for m, s in zip(ms, sorte) if s == j], f)
