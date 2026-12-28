@@ -27,3 +27,13 @@ Mudou a casa, o lote ou a posição das câmeras em `src/casa.js` ou `src/vivo.j
 | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), de Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH | carro, simplificado e sem os logotipos | CC BY 4.0: uso comercial livre **com crédito**, que está em "O que é ilustrativo", no site |
 
 As árvores das fotos são modelos parecidos (o ipê é um jacarandá recolorido), não espécies confirmadas para o condomínio.
+
+## Técnicas de realismo do montador (aprovadas em 28/12/2026)
+
+- **Superfícies com uso** (`desgaste` em `monta.py`): chuva escorrida e respingo na parede de fora, pó no que é deitado, brilho gasto no piso, véu no vidro. Sem trinca nem remendo: o condomínio é novo.
+- **Relevo com volume** (`volume=` em `foto` e `com_desenho`, malha dividida por `fina`): lareira de pedra, junta da calçada e casca do canteiro.
+- **Tecido simulado** (`capa` e `estofa`): assento, encosto, almofada e cama viram capas cheias, na mesma medida do site; cortina franzida.
+- **Espalhado no chão** (`cai`): folhas, flores de ipê e pedrinhas na sarjeta; altura da grama irregular.
+- **Céu físico** (`fotografa.py`, quando há `SOLDE` e não há `CEU`): sol na altura exata da hora do site; do céu fotografado ficam só as nuvens.
+
+Exporte de novo (`exporta.js`) sempre que os nomes das árvores do site mudarem: cena antiga perde as árvores sem dar erro.
