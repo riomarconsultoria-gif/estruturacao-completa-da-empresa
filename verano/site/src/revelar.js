@@ -9,7 +9,7 @@ const VISTAS = { // casa: arquivo, posição da câmera (m); "-pe" é a do celul
   chale: [...RUA, ['sala', -20.3095, 1.95, 33.2786], ['jantar', -19.8095, 1.96, 26.5786], ['suite', -20.6095, 4.85, 26.9286], ['quintal', -14.5095, 1.95, 13.9786]],
   concreto: [...RUA, ['sala', -20.1095, 1.95, 30.9786], ['jantar', -19.8095, 1.96, 26.5786], ['suite', -22.3895, 5.25, 27.3786], ['suite-pe', -22.7595, 5.25, 31.3786], ['quintal', -14.5095, 1.95, 12.9786]],
   lazer: [['portaria', -97.2619, 1.65, 71.6119], ['clube', -96.5381, 1.65, -2.669]] };
-/** Pastas com as fotos já calculadas; o resto fica no 3D. */ const PRONTAS = ['sobrado'];
+/** Pastas com as fotos já calculadas; o resto fica no 3D. */ const PRONTAS = ['sobrado', 'chale'];
 /** Pasta das fotos que valem agora, ou nada. De dia e sem vizinhas; na casa, só neste lote, com pintura clara e sem medidas. Em portaria e clube, 'perto' avisa que há casa de pé à vista: ela não está na foto. */
 export function pastaDe(e, perto) {
   if (e.tarde || e.dia || e.habitada || e.voando || !e.pronto || e.modo !== 'chao') return null;
