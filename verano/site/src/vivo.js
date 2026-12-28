@@ -8,7 +8,7 @@ import { cercaViva, matMiolo, matRamo } from './cerca.js';
 import { montarEntorno } from './entorno.js';
 import { ASFALTO, mobiliario, montarRua, pintar, terreno } from './rua.js';
 import { montarPredios } from './predios.js';
-import { carregarFotos, soCor } from './fotos.js';
+import { carregarFotos, foto, soCor } from './fotos.js';
 import { criarRevelar, servePara } from './revelar.js';
 import { FACE, FUNDOS, GERAL, LAZER, hora, sol } from './sol.js';
 
@@ -162,7 +162,7 @@ function florida(g) { // ipê-amarelo: flores com um pouco de folha, tufo a tufo
 }
 let plantas = []; // { malhas, itens: [{x, z, m}] }
 function plantar(deRua) {
-  const f = folha(), florada = flor(), casca = new THREE.MeshStandardMaterial({ map: cortica(), roughness: 1 });
+  const f = soCor('galho') ?? folha(), florada = soCor('galho') ?? flor(), casca = new THREE.MeshStandardMaterial({ ...(foto('casca', .5) ?? { map: cortica() }), roughness: 1 });
   const verde = macio(new THREE.MeshStandardMaterial({ map: f, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#a9c862' }));
   const [A, B, I, F] = [arvore(leve ? 420 : 800), arvore(leve ? 420 : 760, { R: 1.62, base: 2.9, alto: 2.7, tufos: 19, cor: [.84, .93, .82] }), arvore(leve ? 330 : 560, { R: 1.75, alto: 1.75, tufos: 18 }), arvore(leve ? 330 : 560, { R: 1.8, alto: 1.8, tufos: 18 })], paus = { ipe: I[1], amarelo: F[1], a: A[1], b: B[1] }; // oiti aberto, copa alta, ipê-roxo e ipê-amarelo
   const tipos = { ipe: [I[0], macio(new THREE.MeshStandardMaterial({ map: florada, emissive: '#3a2a4a', emissiveIntensity: .3, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85, vertexColors: true, color: '#c4a2d6' }))],
