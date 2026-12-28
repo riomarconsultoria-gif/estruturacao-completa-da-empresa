@@ -382,6 +382,7 @@ def sem_carro(p, co, tri):
     return tri
 PALMA = ('copa:leque', 'copa:palma', 'tronco:leque', 'tronco:palma'); jardim = {}  # palmeiras: não há modelo pronto, vão com o desenho do site
 FORA_ = ('copa:', 'moita:', 'mata', 'grama'); POLI = (-105.7, -21.3, 7.9, 13.2)  # poliesportiva: x, z, meia largura, meio fundo
+QUADRAS = [tuple((v - m) * 19 / 210 for v, m in zip(q, (1289, 829.5) * 2)) for q in ((46.7, 38, 216.7, 450), (250, 30, 361.7, 252), (249, 309, 361, 507), (46.7, 452, 204.5, 726))]  # x0, z0, x1, z1 no site: as mesmas medidas de BEDS em predios.js
 AREIA = (-89.03, -38.14, 5.2, 9.1)  # quadra de areia no site: meio (x, z) e meias medidas
 chao_ob = None; solidos = []; piscinas = []; vasos = []; QUADRO_LADO = liso('quadro_lado', '#17150f', .5)
 for p in d['partes']:
@@ -547,6 +548,12 @@ def moita(nome, mod, pecas, altura, n=1, raio=0, val=1):
 if jardim:
     PLANTAS = {'0': [moita(f'folha_larga_{x}', 'calathea_orbifolia_01', [f'calathea_orbifolia_01_{x}'], .95) for x in 'abc'], '1': [moita(f'folha_fina_{x}', 'fern_02', [f'fern_02_{x}'], .7) for x in 'bc'], '3': [moita(f'forracao_{j}', 'shrub_04', [f'shrub_04_{x}_LOD2' for x in 'abcd'], .42, 14, .34) for j in range(2)]}
     PLANTAS['2'] = [moita(f'pe_lavanda_{x}', 'fern_02', [f'fern_02_{x}'], .5, 3, .22, 1.5) for x in 'bc']
+    def fora_da_quadra(m):  # a moita tem uns 70 cm de raio: encostada na mureta, nascia dentro da quadra
+        for x0, z0, x1, z1 in QUADRAS:
+            t = m.translation; d_ = (t.x - x0 + .7, x1 + .7 - t.x, t.z - z0 + .7, z1 + .7 - t.z)
+            if t.y > -1 and min(d_) > 0: i_ = d_.index(min(d_)); m.translation = t + Vector(((-d_[0], 0, 0), (d_[1], 0, 0), (0, 0, -d_[2]), (0, 0, d_[3]))[i_])
+        return m
+    jardim = {g: [fora_da_quadra(m) for m in ms] for g, ms in jardim.items()}
     for g, ms in jardim.items():
         sorte = [random.randrange(len(PLANTAS[g])) for _ in ms]
         for j, f in enumerate(PLANTAS[g]): carimba(f'canteiro_{g}{j}', [em_pe(m) for m, s in zip(ms, sorte) if s == j], f)
