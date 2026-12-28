@@ -23,6 +23,10 @@ for nome, (t, lc, ln, tom, sat, media, contraste, forca, desfoque) in LISTA.item
         for i in range(14): u, v = sorte.integers(-3, 4, 2); h = h + .05 * np.sin(u * gx + v * gy + sorte.uniform(0, 6.3) + 1.1 * np.sin(gx * sorte.integers(1, 3) + i) + .9 * np.sin(gy * sorte.integers(1, 3) - i)) / 2
     dx, dy = np.roll(h, -1, 1) - np.roll(h, 1, 1), np.roll(h, -1, 0) - np.roll(h, 1, 0); n = np.stack([-dx * forca, dy * forca, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     Image.fromarray(((n * .5 + .5) * 255).round().astype('uint8')).save(f'{PARA}/{nome}-relevo.webp', quality=90, method=6); print(nome, 'relevo', round(float(np.abs(n[..., :2]).mean()), 3))
+    # superfície: R = sombra das frestas, G = rugosidade (média .75, contraste reforçado), B = altura
+    def cinza(k): x = np.asarray(Image.open(glob.glob(f'{DE}/{t}/{k}.*')[0]).convert('L').resize((512, 512), Image.LANCZOS)).astype(float) / 255; return np.rot90(x) if nome == 'deck' else x
+    r = cinza('rug'); r = .75 + (r - r.mean()) * min(2.2, .11 / max(r.std(), .01)); o = cinza('ao'); al = cinza('alt'); al = (al - al.min()) / np.ptp(al)
+    Image.fromarray((np.stack([o, r, al], -1).clip(0, 1) * 255).round().astype('uint8')).save(f'{PARA}/{nome}-face.webp', quality=78, method=6)
 # ---------- raminhos: folhas fotografadas, soltas e sobrepostas, em cinza claro (a cor vem do material) ----------
 MOD = os.path.join(os.path.dirname(DE.rstrip('/')), 'mod')
 def recortes(modelo, base, caixas):
@@ -46,5 +50,4 @@ def raminho(nome, folhas, lado, camadas, solta=False):
     for _ in range(5): peso, soma = [sum(np.roll(np.roll(v, dx, 0), dy, 1) for dx in (-3, 0, 3) for dy in (-3, 0, 3)) for v in (peso, soma)]  # a cor vaza para fora do recorte: sem halo escuro
     cheio = np.where(m > .9, cheio, soma / np.maximum(peso, 1e-3)); cheio[peso < 1e-3] = 176
     im = Image.fromarray(cheio.clip(0, 255).astype('uint8')).convert('RGB'); im.putalpha(ta); im = im.resize((lado, lado), Image.LANCZOS); im.save(f'{PARA}/{nome}.webp', quality=82, method=6, exact=True); print(nome, 'cobre', round(float((np.asarray(im)[..., 3] > 115).mean()), 2), os.path.getsize(f'{PARA}/{nome}.webp') // 1024, 'KB')
-raminho('galho', recortes('jacaranda_tree', 'jacaranda_tree_leaves_', [(160, 10, 1024, 480, 0), (0, 330, 440, 720, 0), (250, 580, 1024, 1024, 180)]), 512, [(20, .04, .35, .32, .85), (18, .02, .31, .3, 1.1), (13, 0, .24, .26, 1.32)], True)
 raminho('ramo', recortes('searsia_lucida', 'searsia_lucida_', [(45, 65, 200, 215, 0), (20, 205, 185, 410, 0), (175, 225, 335, 410, 0), (275, 135, 460, 250, 0), (360, 225, 500, 395, 0)]), 512, [(44, .03, .43, .125, .72), (40, .02, .39, .12, .95), (28, .01, .31, .11, 1.18)], True)

@@ -9,7 +9,7 @@ let tMiolo = null, tRamo = null;
 const miolo = () => (tMiolo ??= (() => { const t = pinta(512, (g) => { g.fillStyle = '#3c3c38'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 2600; i++) { const f = i / 2600, x = al() * 512, y = al() * 512, a = al() * 7, r = 9 + al() * 6, q = 70 + f * 130 + al() * 45; for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) if (x + dx > -20 && x + dx < 532 && y + dy > -20 && y + dy < 532) folhinha(g, x + dx, y + dy, a, r, q); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
 /** Raminho solto: folhas espalhadas sem desenho de roseta, borda desfiada. */
 export const raminho = () => (tRamo ??= soCor('ramo') ?? pinta(256, (g) => { for (let i = 0; i < 62; i++) { const f = i / 62, d = 104 * Math.sqrt(al()) * (1 - f * .25), a = al() * 7; folhinha(g, 128 + Math.cos(a) * d, 128 + Math.sin(a) * d, a + (al() - .5) * 2.4, 14 + al() * 7, 105 + f * 95 + al() * 45); } }));
-const VERDE = { color: '#86a85a', vertexColors: true, roughness: .9, emissive: '#6f7a34', emissiveIntensity: 0 };
+const VERDE = { color: '#6b9140', vertexColors: true, roughness: .9, emissive: '#6f7a34', emissiveIntensity: 0 };
 export const matMiolo = () => new THREE.MeshStandardMaterial({ ...VERDE, map: miolo() });
 export const matRamo = () => new THREE.MeshStandardMaterial({ ...VERDE, map: raminho(), alphaTest: .45, side: THREE.DoubleSide });
 /** trechos: [x0, z0, x1, z1, nx, nz], com (nx, nz) apontando para o lado visto de perto. Devolve [miolo, raminhos]. */

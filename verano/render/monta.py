@@ -302,7 +302,7 @@ print('tree_small_02:', [o.name for o in traz('tree_small_02', lambda n: True)][
 fl = dict(amarelo=arvore('ipe_amarelo', 'jacaranda_tree', JAC, 6.2, ('#c78c00', '#ffe338', .07), luz=.45), ipe=arvore('ipe_roxo', 'jacaranda_tree', JAC, 6.2, ('#4a2a63', '#c79bdc', .1), luz=.45), verde=arvore('oiti', 'jacaranda_tree', JAC, 6.4, ('#16260a', '#7f9c3c', .14)))
 def em_pe(m, giro=True, e=1): t, r, s = m.decompose(); return C @ Matrix.Translation(t) @ (r.to_matrix().to_4x4() if giro else Matrix.Rotation(random.uniform(0, 6.3), 4, 'Y')) @ Matrix.Diagonal((s.x * e, s.y * e, s.z * e, 1)) @ C.inverted()
 for k in ('amarelo', 'ipe'): carimba('arv_' + k, [em_pe(m) for m in troncos.get(k, [])], fl[k])
-carimba('arv_verde', [em_pe(m) for k in ('a', 'b', 'longe') for m in troncos.get(k, [])], fl['verde'])
+carimba('arv_verde', [em_pe(m) for k in ('verde', 'longe') for m in troncos.get(k, [])], fl['verde'])
 mata = [(m, m.to_scale().y) for m in troncos.get('mata', [])]; carimba('arv_mata', [C @ Matrix.Translation(m.translation * 1 + Vector((0, -m.translation.y, 0))) @ C.inverted() @ Matrix.Rotation(random.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(s * 1.05, 4) for m, s in mata if s > .7], fl['verde'])
 arb = une('arbusto', traz('searsia_lucida', lambda n: n == 'searsia_lucida_c_LOD1')); folha_viva(arb, ('#18280c', '#7f9a45', .3), so=('leaves',))
 carimba('arv_moita', [em_pe(m, e=1.6) for m in troncos.get('moita', [])] + [C @ Matrix.Translation(Vector((m.translation.x, 0, m.translation.z))) @ C.inverted() @ Matrix.Rotation(random.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(s * 3.2, 4) for m, s in mata if s <= .7], arb)

@@ -3,12 +3,15 @@
 A cena do site vira foto aqui. Tudo é gratuito e roda na nuvem; o aparelho de quem visita só mostra a imagem pronta.
 
 1. `python baixa.py ph` baixa texturas, plantas e céus.
-2. `node exporta.js q3-l11-sobrado l11` despeja a cena do site (precisa do site na porta 8124 e de `verano/testes/three.js`).
-3. `VISTAS="x,y,z x,y,z" python monta.py l11 l11.blend dia ph` monta a cena no Blender (`pip install bpy`).
-4. `bash fotos.sh <pasta> sala jantar suite quintal chao chao-pe suite-pe capa-pc capa-pe` tira as fotos e o recorte da água, com a luz de cada ponto. Para uma prova rápida, chame `fotografa.py` com tamanho menor e `CORTE=x0,x1,y0,y1`.
-5. `python vistas.py . ../site/assets/vistas` junta os dois e grava as imagens do site.
+2. `node exporta.js '#q3-l11-terrea' terrea` despeja a cena do site (precisa do site na porta 8124 e de `verano/testes/three.js`). O `#` é obrigatório.
+3. `VISTAS="x,y,z x,y,z" python monta.py terrea terrea.blend dia ph` monta a cena no Blender (`pip install bpy`). Em `VISTAS` vão o quintal, o jantar e a sala de `fotos.sh`: é onde a grama e a cerca ganham detalhe.
+4. `CASA=terrea bash fotos.sh <pasta> sala jantar suite quintal chao chao-pe suite-pe` tira as fotos e o recorte da água, com a luz de cada ponto. Prova rápida: `LARG=2400 AMOSTRAS=12` na frente.
+5. `python vistas.py <pasta>/terrea ../site/assets/vistas/terrea` junta os dois e grava as imagens do site.
 
-`texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`).
+`texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`). Mais dois preparos do 3D ao vivo:
+
+- **Árvores** (`site/assets/arvore`): `python arvore.py malha <jacaranda_tree.blend> jacaranda_tree_LOD1 <pasta>/jacaranda` faz a árvore de perto; `python arvore.py vistas … <pasta>/jac` fotografa as 64 vistas da árvore de longe (2 minutos); `python fronde.py <texturas do modelo> ../site/assets/arvore/fronde.webp <pasta>/jac` recorta as folhas e grava as imagens.
+- **Luz do céu dentro das casas** (`site/assets/luz`): `node luz.js <pasta>` despeja as quatro casas e `python luz.py <pasta>/<casa>.tri ../site/assets/luz/<casa>.webp 512` calcula quanta luz chega em cada ponto (`pip install embreex`). Mudou parede, vidro ou telhado em `src/casa.js`? Refaça.
 
 Mudou a casa, o lote ou a posição das câmeras em `src/casa.js` ou `src/vivo.js`? As fotos precisam ser refeitas e as posições de `src/revelar.js`, conferidas.
 
