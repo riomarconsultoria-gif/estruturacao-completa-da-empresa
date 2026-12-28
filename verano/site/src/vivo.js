@@ -2,6 +2,7 @@
 // Unidade: metro. x cresce para o leste e z para o sul do mapa; o chão é a própria imagem da setorização. Terreno plano até haver topografia.
 import * as THREE from 'three';
 import { nuvens } from './superficie.js';
+import { criarComodo } from './comodo.js';
 import { CONFIG as C } from './config.js';
 import { camera as cameraDoLote, caminho } from './percurso.js';
 import { carro, criarCasa, esticar, luzesVizinhas, juntar } from './casa.js';
@@ -83,7 +84,7 @@ function fazerCeu() {
   new THREE.TextureLoader().load('assets/ceu/nuvens.webp', (f) => { f.format = THREE.RedFormat; f.wrapS = THREE.RepeatWrapping; f.generateMipmaps = false; f.minFilter = THREE.LinearFilter; mat.uniforms.foto.value = f; refletir(); }, undefined, () => console.warn('Nuvens não carregaram; fica o céu limpo.'));
   return new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), mat);
 }
-let pm, amb, reflexo, barra = 0;
+let pm, comodo, amb, reflexo, barra = 0;
 const medirBarra = () => { barra = Math.max(0, host.parentElement.querySelector('.vivo-base').offsetHeight - 44); }; // altura dos botões, sem o degradê
 function pintarCeu() { // céu, névoa, luzes e reflexos seguem a mesma hora do dia
   const u = ceu.material.uniforms;
@@ -446,7 +447,7 @@ export function subirCasa() {
 export function trocarModelo(id) {
   modelo = id; if (!casa) return avisar(); tirarCasa(true); erguer(1.7); if (habitada) povoar(); if (recinto && !casa.olhares[recinto]) recinto = 'sala'; luz.shadow.needsUpdate = true; if (recinto || (modo === 'chao' && dentroDaCasa(pe.pos.x, pe.pos.z, .8))) { enquadrar(); voar(1.2); } avisar();
 }
-export function tirarCasa(quieto) { if (!casa) return; cena.remove(casa.grupo); casa.descartar(); casa = null; girar = false; if (!quieto) { if (recinto) { recinto = null; enquadrar(); voar(1.6); } medidasSim = null; escala.visible = true; podar(); semear(); luz.shadow.needsUpdate = true; avisar(); } }
+export function tirarCasa(quieto) { if (!casa) return; cena.remove(casa.grupo); casa.descartar(); casa = null; comodo.esquecer(); girar = false; if (!quieto) { if (recinto) { recinto = null; enquadrar(); voar(1.6); } medidasSim = null; escala.visible = true; podar(); semear(); luz.shadow.needsUpdate = true; avisar(); } }
 export function alternarMedidas() { medidasSim = !comMedidas(); escala.visible = comMedidas() && !casa && !!lote; luz.shadow.needsUpdate = true; avisar(); }
 export function alternarHora() { pararDia(); noiteAlvo = noiteAlvo ? 0 : 1; if (parado) { noite = noiteAlvo; sombra(); pintarCeu(); refletir(); } avisar(); }
 export const estado = () => ({ lote: lote?.id ?? null, modo, recinto, modelo, casa: !!casa, familia: casa ? familia : '', pintura: casa ? pintura : 'clara', suite: !!casa?.olhares.suite, fundos: nosFundos(), cabe: cabe?.sobra ?? null, habitada, espera: acesa === 0 && !acendendo, medidas: comMedidas(), tarde: !!noiteAlvo, sol: hora(dia ? [dia.m, dia.d, Math.round(dia.h * 4) / 4] : horario()[noiteAlvo]), dia: dia && { a: dia.a, b: dia.b, h: dia.h, mes: dia.m, anda: dia.anda }, voando: !!voo || !!viagem, viagem: !!viagem, lugar: lugar?.nome ?? null, lugarId: lugar?.id ?? null, olho: [pe.pos.x, pe.pos.z], pronto: !casa || casa.pronta() });
@@ -490,7 +491,8 @@ function quadroNovo(t) {
   const dentro = DENTRO.has(recinto) || lugar?.id === 'salao' ? 1 : 0; if (olho !== dentro) { olho = parado ? dentro : clamp(olho + Math.sign(dentro - olho) * dt * .8, 0, 1); } expor();
   if (dia) passarDia(dt); else if (noite !== noiteAlvo) { noite = clamp(noite + Math.sign(noiteAlvo - noite) * dt / 1.6, 0, 1); sombra(); pintarCeu(); if (noite === noiteAlvo) refletir(); }
   cena.fog.near = 130 + cam.position.y * 1.5; cena.fog.far = cena.fog.near + 860; // do alto, a névoa recua com a câmera
-  ceu.position.copy(cam.position); ceu.material.uniforms.abre.value = 1 + 2.4 * clamp((cam.position.y - 30) / 50, 0, 1); ceu.material.uniforms.desce.value = cam.position.y / 900; /* do alto só se vê a beirada do céu: ela desce até onde o chão acaba, e traz o azul e as nuvens */ { const pasta = (casa || lugar) && pastaDe({ ...estado(), voando: false }, lugar && casa?.grupo.position.distanceTo(cam.position) < 60); revelar.quadro(dt, cam.position, pasta, R, parado, voo?.para.pos); if (pasta && revelar.cheia && !parado && !luz.shadow.needsUpdate) revelar.mapear(R, cena, pasta); } desenhar(voo ? voo.arco > 1.5 : !!viagem); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
+  ceu.position.copy(cam.position); ceu.material.uniforms.abre.value = 1 + 2.4 * clamp((cam.position.y - 30) / 50, 0, 1); ceu.material.uniforms.desce.value = cam.position.y / 900; /* do alto só se vê a beirada do céu: ela desce até onde o chão acaba, e traz o azul e as nuvens */ { const pasta = (casa || lugar) && pastaDe({ ...estado(), voando: false }, lugar && casa?.grupo.position.distanceTo(cam.position) < 60); revelar.quadro(dt, cam.position, pasta, R, parado, voo?.para.pos); if (pasta && revelar.cheia && !parado && !luz.shadow.needsUpdate) revelar.mapear(R, cena, pasta); }
+  if (casa?.pronta() && !parado && !voo && !imagem.simples && !luz.shadow.needsUpdate) comodo.quadro(dt, cena, casa, DENTRO.has(recinto) && (dia ? !dia.anda : noite === noiteAlvo) && !acendendo && [lote.id, modelo, recinto, noite, azul, acesa, pintura].join(), pe.pos, pisoAqui()); desenhar(voo ? voo.arco > 1.5 : !!viagem); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
 }
 let tufosMax = Infinity, lentos = 0; // aparelho não acompanha: baixa a resolução em vez de travar
 function medir(ms) { lentos = ms > 38 && ms < 500 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 25 && !imagem.simples) { imagem.simples = true; lentos = 0; } if (lentos > 25 && R.getPixelRatio() <= 1.2 && grama?.count > 16000) { tufosMax = grama.count = 16000; lentos = 0; } if (lentos > 25 && R.getPixelRatio() > .75) { R.setPixelRatio(R.getPixelRatio() * .8); tamanho(); lentos = 0; } }
@@ -547,7 +549,7 @@ async function iniciar(container) {
   R.setPixelRatio(Math.min(devicePixelRatio, leve ? 1.5 : 1.75)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = true; R.toneMapping = THREE.CustomToneMapping; imagem = criarImagem(R, leve); espelhoDagua = criarEspelho(R);
   cena = new THREE.Scene(); cena.fog = new THREE.Fog('#fff', 130, 760); cam = new THREE.PerspectiveCamera(45, 1, .1, 1000); dirCeu = new THREE.Vector3(0, 1, 0);
   luz = new THREE.DirectionalLight('#fff', 3); luz.castShadow = true; luz.shadow.mapSize.setScalar(leve ? 1024 : 2048); luz.shadow.camera.far = 400; luz.shadow.bias = -.0004; luz.shadow.autoUpdate = false; hemi = new THREE.HemisphereLight('#eae8e2', '#837c6e', .5); cena.add(luz, luz.target, hemi);
-  ceu = fazerCeu(); cena.add(ceu); pm = new THREE.PMREMGenerator(R); await respiro();
+  ceu = fazerCeu(); cena.add(ceu); pm = new THREE.PMREMGenerator(R); comodo = criarComodo(R, pm); await respiro();
   const c = document.createElement('canvas'); c.width = M.largura; c.height = M.altura; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, M.largura, M.altura); pintar(g); limparCopas(g, c); for (const [de, em, l] of [[8, 0, 8], [2526, 2552, 26]]) g.drawImage(c, de, 1400, l, 259, em, 1400, l, 259); g.drawImage(c, 0, 1640, 2578, 7, 0, 1652, 2578, 7); /* margem branca do papel, nas pontas da rua e embaixo; */ g.clearRect(2558, 0, 20, 1400); g.clearRect(0, 0, 5, 1400); /* e fora dos muros, onde aparece o terreno real */ pixels = g.getImageData(0, 0, M.largura, M.altura).data;
   await respiro(); fazerChao(new THREE.CanvasTexture(c)); muro(); await respiro(); predios = await montarPredios(cena, { leve, macio, pixels, respiro }); await respiro(); const itens = mobiliario(lotes); plantar(itens.arvores); await respiro(); rua = montarRua(cena, itens, { leve, juntar, macio }); await respiro(); revelar = criarRevelar([luz, hemi], leve); ar = criarAr(cena, leve); escala = fazerEscala(); escala.visible = false; cena.add(escala);
   const vem = montarEntorno(cena, arvores, leve, RUIDO).then((e) => { entorno = e; fora.material.color.set(e.vazio); e.hora(noite); luz.shadow.needsUpdate = true; }).catch((err) => console.warn('Entorno não carregou; fica o chão liso:', err));

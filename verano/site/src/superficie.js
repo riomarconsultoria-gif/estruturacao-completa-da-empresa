@@ -38,3 +38,5 @@ K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightIn
 // Perspectiva aérea: com a distância o ar tira primeiro o azul do que se vê e devolve o azul do céu; só depois vem a névoa do horizonte.
 K.fog_fragment = K.fog_fragment.replace('gl_FragColor.rgb = mix(', 'vec3 passa = exp( - max( vFogDepth - 230., 0. ) * vec3( .0002, .0004, .0007 ) ); gl_FragColor.rgb = gl_FragColor.rgb * passa + fogColor * vec3( .7, .8, .92 ) * ( 1. - passa );\n\tgl_FragColor.rgb = mix(');
 if (!K.lights_fragment_begin.includes('sobNuvem') || !K.fog_fragment.includes('passa')) throw new Error('Nuvens e ar: trecho do Three.js mudou.');
+// Um ponto sem valor (conta inválida num canto de peça) contamina o brilho e os reflexos em volta e vira mancha preta: sai apagado, sozinho.
+K.opaque_fragment += '\nif ( any( isnan( gl_FragColor ) ) ) gl_FragColor = vec4( 0., 0., 0., 1. ); gl_FragColor.rgb = min( gl_FragColor.rgb, 6e4 );';

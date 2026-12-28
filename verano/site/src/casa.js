@@ -2,6 +2,7 @@
 // Sistema local: x = lateral, −z = para dentro do lote, y = altura (m). z = 0 é a testada.
 import { ESPELHO } from './espelho.js';
 import * as THREE from 'three';
+import { refletirComodo } from './comodo.js';
 import { cercaViva, matMiolo, matRamo, raminho } from './cerca.js';
 import { aspero, carroDeFoto, ceuAberto, comFundo, foto, luzDaCasa } from './fotos.js';
 
@@ -97,7 +98,7 @@ const ESTILO = { // cores de dentro e do carro, por modelo
 const PINTURAS = { clara: ['#f3efe7', '#fff'], areia: ['#d9c19a', '#ecd3ac'], terracota: ['#b8694a', '#c9805f'], grafite: ['#524e4a', '#75706b'] };
 /** Vidro: de frente quase some; de lado espelha a rua (Fresnel). A imagem refletida é posta por vivo.js em userData.espelho. */
 export const vidro = (de = .1) => { const m = new THREE.MeshStandardMaterial({ color: '#f2f6f5', roughness: .03, metalness: 1, transparent: true, opacity: de, depthWrite: false }); m.userData.espelho = true;
-  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = opacity + (.94 - opacity) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.2);\n#include <opaque_fragment>'); }; return m; };
+  m.onBeforeCompile = (s) => { refletirComodo(s); s.uniforms.ondeCasa = LUZ_CEU.ondeCasa; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat4 ondeCasa;').replace('#include <opaque_fragment>', 'diffuseColor.a = opacity + (.94 - opacity) * pow(max(1. - abs(dot(normal, normalize(vViewPosition))), 0.), 3.2);\n#include <opaque_fragment>'); }; return m; };
 export const penumbra = (c = 120) => { const t = new THREE.DataTexture(new Uint8Array([c, c, c, 255]), 1, 1); t.needsUpdate = true; return t; }; // dentro de casa chega menos luz do céu
 /** Bloco de móvel em metros; z cresce para dentro do lote. r arredonda as quinas (almofadas). */
 const cubo = (x0, x1, y0, y1, z0, z1, r = 0) => { const w = x1 - x0, h = y1 - y0, d = z1 - z0, g = r ? new THREE.BoxGeometry(1, 1, 1, 3, 3, 3) : new THREE.BoxGeometry(w, h, d);
@@ -248,11 +249,11 @@ export const esticar = (largLote) => Math.min(1.3, Math.max(.92, (largLote - 4) 
 const LAMPADAS = { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, COR_LAMPADA = new THREE.Color('#ffc07a').toArray().map((v) => v.toFixed(4)).join();
 /** Luz do céu que chega em cada ponto da casa que está de pé: multiplica a do ambiente. ondeCasa leva do mundo para o sistema da casa. */
 const LUZ_CEU = { luzCeu: { value: ceuAberto[0] }, luzTom: { value: ceuAberto[1] }, ondeCasa: { value: new THREE.Matrix4() } };
-const comLampada = (s) => { s.uniforms.lampadas = LAMPADAS; Object.assign(s.uniforms, LUZ_CEU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 lampadas[3]; uniform mat4 ondeCasa; uniform highp sampler3D luzCeu, luzTom;')
+const comLampada = (s) => { refletirComodo(s); s.uniforms.lampadas = LAMPADAS; Object.assign(s.uniforms, LUZ_CEU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 lampadas[3]; uniform mat4 ondeCasa; uniform highp sampler3D luzCeu, luzTom;')
   .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   { vec3 nM = (vec4(normal, 0.) * viewMatrix).xyz, pM = (vec4(-vViewPosition, 0.) * viewMatrix).xyz + cameraPosition + nM * .32, nC = normalize(mat3(ondeCasa) * nM), pC = ((ondeCasa * vec4(pM, 1.)).xyz - vec3(-9.9, .15, -29.5)) / vec3(19.8, 8.25, 30.3);
     vec3 borda = min(pC, 1. - pC); float dentro = smoothstep(0., .06, min(borda.x, min(borda.z, 1. - pC.y))); vec4 lc = texture(luzCeu, pC) * 2.; vec2 tom = texture(luzTom, pC).rg * 2.; float lz = max(lc.x + dot(lc.yzw - 1., nC) * .55, lc.x * .45) + .05; vec3 vem = mix(vec3(tom.x, 1., tom.y), vec3(1.), .7); vem *= pow(lz, .48) / dot(vem, vec3(.3, .59, .11));
-    vem = mix(vec3(1.), vem, dentro); reflectedLight.indirectDiffuse *= vem; reflectedLight.indirectSpecular *= mix(vem, vec3(1.), .12);
+    vem = mix(vec3(1.), vem, dentro); reflectedLight.indirectDiffuse *= vem; reflectedLight.indirectSpecular *= mix(vem, vec3(1.), max(.12, noQuarto));
   #ifdef USE_CLEARCOAT
   clearcoatSpecularIndirect *= mix(vem, vec3(1.), .12);
   #endif
