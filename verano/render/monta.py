@@ -57,7 +57,7 @@ def rampa(q, cor_, tons):
     """Troca a cor da foto por uma escala de tons (escuro, claro, onde o claro começa), mantendo o desenho da folha."""
     bw = q.n('RGBToBW'); q.liga(cor_, bw.inputs[0]); r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb(tons[0]), rgb(tons[1]); e[0].position, e[1].position = .01, tons[2]; q.liga(bw.outputs[0], r.inputs[0]); return r.outputs[0]
 def vidro(nome, cor='#f6faf8', ior=1.45, passa=.99):
-    q = No(nome); tr = q.n('BsdfTransparent'); tr.inputs[0].default_value = tuple(c * passa for c in rgb(cor)[:3]) + (1,); gl = q.n('BsdfGlossy'); gl.inputs['Roughness'].default_value = .0; fr = q.n('Fresnel'); fr.inputs[0].default_value = ior
+    q = No(nome); tr = q.n('BsdfTransparent'); tr.inputs[0].default_value = tuple(c * passa for c in rgb(cor)[:3]) + (1,); gl = q.n('BsdfGlossy'); gl.inputs['Roughness'].default_value = .0; fr = q.n('Fresnel'); ge = q.n('NewGeometry'); io = q.n('MapRange'); io.inputs[3].default_value = ior; io.inputs[4].default_value = 1 / ior; q.liga(ge.outputs['Backfacing'], io.inputs[0]); q.liga(io.outputs[0], fr.inputs[0])  # lâmina fina: por trás, sem o inverso, o vidro virava espelho além de 44 graus
     lp = q.n('LightPath'); sem = q.n('Math', operation='SUBTRACT'); sem.inputs[0].default_value = 1; q.liga(lp.outputs['Is Shadow Ray'], sem.inputs[1]); f = q.n('Math', operation='MULTIPLY'); q.liga(fr.outputs[0], f.inputs[0]); q.liga(sem.outputs[0], f.inputs[1])
     mx = q.n('MixShader'); q.liga(f.outputs[0], mx.inputs[0]); q.liga(tr.outputs[0], mx.inputs[1]); q.liga(gl.outputs[0], mx.inputs[2]); return q.fim(mx.outputs[0])
 def desenho(q, i):
