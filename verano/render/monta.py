@@ -135,16 +135,43 @@ def tabua(k, i, tom, val, sat=.75):
     m = foto(k, 'oak_wood_planks', 1.2, tom, sat=sat, val=val, relevo=.3, prof=.004, rug=(.38, .68), plano='site'); q = No.__new__(No); q.m, q.t = m, m.node_tree; x = desenho(q, i); p = next(n for n in q.t.nodes if n.type == 'BSDF_PRINCIPLED')
     bw = q.n('RGBToBW'); q.liga(x.outputs[0], bw.inputs[0]); mr = q.n('MapRange'); mr.inputs[1].default_value = .02; mr.inputs[2].default_value = .07; mr.inputs[3].default_value = .22; q.liga(bw.outputs[0], mr.inputs[0])
     c = q.n('Mix', data_type='RGBA', blend_type='MULTIPLY'); c.inputs[0].default_value = 1; q.liga(p.inputs['Base Color'].links[0].from_socket, c.inputs[6]); q.liga(mr.outputs[0], c.inputs[7]); b = q.n('Bump'); b.inputs['Strength'].default_value = .8; b.inputs['Distance'].default_value = .012; q.liga(mr.outputs[0], b.inputs['Height']); q.liga(p.inputs['Normal'].links[0].from_socket, b.inputs['Normal']); q.liga(c.outputs[2], p.inputs['Base Color']); q.liga(b.outputs[0], p.inputs['Normal']); return m
+def grao(q, P, tam):
+    """Grãos de `tam` metros: sorte de cada um (três números) e o relevo de bolinha."""
+    v = q.n('TexVoronoi'); v.inputs['Scale'].default_value = 1 / tam; q.liga(P, v.inputs['Vector']); s_ = q.n('SeparateColor'); q.liga(v.outputs['Color'], s_.inputs[0]); return s_.outputs, faixa(q, v.outputs['Distance'], .1, .75, 1, 0)
+def relevos(q, p, lista):
+    n = None
+    for h, f, k in lista: b = q.n('Bump'); b.inputs['Strength'].default_value = k; b.inputs['Distance'].default_value = f; q.liga(h, b.inputs['Height']); n and q.liga(n, b.inputs['Normal']); n = b.outputs[0]
+    q.liga(n, p.inputs['Normal'])
+def borracha(k, cor_):
+    """Piso de parquinho: grão de borracha prensado, cada um com seu tom, e a marca de quem pisa."""
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0045); c = q.n('RGB'); c.outputs[0].default_value = rgb(cor_); c = tinge(q, c.outputs[0], '#20261a', conta(q, 'MULTIPLY', s_[0], .5)); c = tinge(q, c, '#e4dfc4', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[1], .86), .5)); c = tinge(q, c, '#5b5444', conta(q, 'MULTIPLY', ruido(q, P, 1.3, 8, .45, .72), .35), 'MULTIPLY')
+    r_ = q.n('Value'); r_.outputs[0].default_value = .82; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, 3, 4, .3, .7), .004, .5), (alto_, .0016, .8))); return q.fim(p.outputs[0])
+def quadra(k, cor_):
+    """Piso acrílico: tinta com areia fina, passada em faixas de rodo, gasta onde se joga."""
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0028); c = q.n('RGB'); c.outputs[0].default_value = rgb(cor_); c = tinge(q, c.outputs[0], '#ffffff', conta(q, 'MULTIPLY', s_[0], .1)); c = tinge(q, c, '#cfc9bd', conta(q, 'MULTIPLY', ruido(q, P, 1, 4, .42, .72, estica=(.5, 6, 1)), .16)); c = tinge(q, c, '#e9dcc6', conta(q, 'MULTIPLY', ruido(q, P, .5, 10, .5, .74), .26)); c = tinge(q, c, '#4c4a46', conta(q, 'MULTIPLY', ruido(q, P, 2.6, 9, .56, .76), .3), 'MULTIPLY')
+    r_ = q.n('Value'); r_.outputs[0].default_value = .66; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, .8, 5, .3, .7), .006, .35), (alto_, .0007, .75))); return q.fim(p.outputs[0])
+def areia(k):
+    """Quadra de areia: ondulação rasa, covas de pé que mudam a forma do chão e o grão."""
+    q = No(k); P = q.n('NewGeometry').outputs['Position']
+    def covas(e, gira, es): mp = q.n('Mapping'); mp.inputs['Rotation'].default_value = (0, 0, gira); mp.inputs['Scale'].default_value = es; tr = q.n('TexNoise'); tr.inputs['Scale'].default_value = 3; q.liga(P, tr.inputs['Vector']); so = q.n('VectorMath', operation='SCALE'); so.inputs['Scale'].default_value = .14; q.liga(tr.outputs['Color'], so.inputs[0]); ad = q.n('VectorMath', operation='ADD'); q.liga(P, ad.inputs[0]); q.liga(so.outputs[0], ad.inputs[1]); q.liga(ad.outputs[0], mp.inputs[0]); v = q.n('TexVoronoi', feature='SMOOTH_F1'); v.inputs['Scale'].default_value = e; v.inputs['Smoothness'].default_value = .35; q.liga(mp.outputs[0], v.inputs['Vector']); return faixa(q, v.outputs['Distance'], .08, .5)
+    pes = conta(q, 'MULTIPLY', covas(2.7, .5, (1, 1.8, 1)), covas(3.3, -.7, (1.9, 1, 1))); alt = conta(q, 'ADD', conta(q, 'MULTIPLY', pes, .5), conta(q, 'ADD', ruido(q, P, 1.1, 4, .3, .7, 0, .35), ruido(q, P, 11, 5, .3, .7, 0, .15))); q.volume(alt, .06, 0)
+    s_, alto_ = grao(q, P, .0016); r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb('#b79a72'), rgb('#ecdcbd'); e[0].position, e[1].position = .15, .85; q.liga(alt, r.inputs[0]); c = tinge(q, r.outputs[0], '#6b5236', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[0], .82), .35)); c = tinge(q, c, '#fff6e2', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[1], .8), .4)); c = tinge(q, c, '#c9ad83', conta(q, 'MULTIPLY', ruido(q, P, .6, 7, .4, .7), .4), 'MULTIPLY')
+    p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); p.inputs['Roughness'].default_value = .95; relevos(q, p, ((ruido(q, P, 60, 5, .3, .7), .003, .6), (alto_, .0007, .8))); return q.fim(p.outputs[0])
+def brasa(k):
+    """Fundo da fogueira: carvão empilhado, aceso nas frestas."""
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; v = q.n('TexVoronoi'); v.inputs['Scale'].default_value = 13; q.liga(P, v.inputs['Vector']); b = q.n('TexVoronoi', feature='DISTANCE_TO_EDGE'); b.inputs['Scale'].default_value = 13; q.liga(P, b.inputs['Vector']); q.volume(faixa(q, v.outputs['Distance'], 0, .75, 1, 0), .06, 0)
+    f = conta(q, 'MULTIPLY', faixa(q, b.outputs['Distance'], .01, .16, 1, 0), ruido(q, P, 6, 5, .35, .6)); p = q.n('BsdfPrincipled'); p.inputs['Base Color'].default_value = rgb('#1d1815'); p.inputs['Roughness'].default_value = .95; p.inputs['Emission Color'].default_value = rgb('#ff5a14'); q.liga(conta(q, 'MULTIPLY', f, 9), p.inputs['Emission Strength']); relevos(q, p, ((ruido(q, P, 40, 6, .3, .7), .006, .7),)); return q.fim(p.outputs[0])
 def predio(n, i):
     """Portaria, clube e pisos do lazer (nomes de src/predios.js)."""
     k = f'{n}_{i["id"]}'; c = i['cor']; massa = lambda tom=c: foto(k, 'painted_plaster_wall', 2.4, tom, relevo=.18, prof=.004, rug=(.6, .9), sat=.12, val=2.05, var=.06); piso = lambda grao, metros, relevo, prof, forca: com_desenho(k, i, grao, metros, .9, relevo, prof, forca)
     F = dict(pedra=lambda: pedra_irregular(k, i), pedraClube=lambda: pedra_irregular(k, i), pisoPedra=lambda: pedra_irregular(k, i, .012), ripado=lambda: tabua(k, i, '#f0d2ac', .8), madeira=lambda: tabua(k, i, '#f0d2ac', .8), forro=lambda: tabua(k, i, '#e0b288', .6),
         nogueira=lambda: foto(k, 'walnut_veneer_02', 1.6, '#8f6c52', relevo=.1, prof=.002, rug=(.35, .6)), pergola=lambda: foto(k, 'oak_veneer_05', 1.2, '#fff6ea', sat=.75, val=1.3, relevo=.3, prof=.003, rug=(.5, .8)), viga=lambda: foto(k, 'oak_veneer_05', 1.2, '#fff6ea', sat=.75, val=1.3, relevo=.3, prof=.003, rug=(.5, .8)),
         concreto=lambda: foto(k, 'concrete_wall_008', 2.4, '#e4dfd6', sat=.3, val=1.8), reboco=massa, gesso=massa, branco=massa, forroS=massa, claro=massa, int=lambda: massa('#f4ece0'), terracota=lambda: massa('#b8603f'), terra=lambda: foto(k, 'bark_brown_02', .5, '#a9826a', relevo=1, prof=.03, canto=0),
-        porcelana=lambda: foto(k, 'large_floor_tiles_02', 3.2, c, sat=.2, val=1.9, relevo=.2, prof=.003, rug=(.28, .5)), chapa=lambda: com_desenho(k, i, rug=.45, relevo=.6, prof=.02, forca=.15), vidro=lambda: vidro(k), luz=lambda: lampada(k, 9 if NOITE else 2.4, 90 if NOITE else 45), led=lambda: lampada(k, 6, 14), fogo=lambda: liso(k, c, .9, luz=5, corluz='#ff7a24'),
+        porcelana=lambda: foto(k, 'large_floor_tiles_02', 3.2, c, sat=.2, val=1.9, relevo=.2, prof=.003, rug=(.28, .5)), chapa=lambda: com_desenho(k, i, rug=.45, relevo=.6, prof=.02, forca=.15), vidro=lambda: vidro(k), luz=lambda: lampada(k, 9 if NOITE else 2.4, 90 if NOITE else 45), led=lambda: lampada(k, 6, 14), fogo=lambda: brasa(k),
         linho=lambda: tecido(k, c), cru=lambda: tecido(k, c), verdeOliva=lambda: tecido(k, c), tapete=lambda: tecido(k, c, .8), musgo=lambda: tecido(k, '#48532f'), sofa=lambda: tecido(k, '#525d38', .8), tecido=lambda: tecido(k, '#cfc3ae'), sebe=lambda: liso(k, '#1a260e', 1, canto=0),
-        pisoClaro=lambda: piso('concrete_wall_008', 1.7, .4, .008, .9), vagas=lambda: piso('concrete_wall_008', 1.6, .5, .008, .8), gramado=lambda: piso('leafy_grass', 1.4, .8, .02, .9), forracao=lambda: piso('leafy_grass', 1.4, .8, .03, .9), brita=lambda: piso('asphalt_02', .9, 1, .04, .8), areia=lambda: piso('concrete_wall_008', 1.6, .8, .02, .3),
-        **{x: (lambda: liso(k, '#10171a', .05, verniz=1)) for x in ('guarita', 'visor', 'janela', 'janelao')}, **{x: (lambda: piso('asphalt_02', 1.2, .5, .006, .5)) for x in ('saibro', 'quadraAzul', 'quadraVerde', 'borrachaEscura', 'borrachaClara')})
+        pisoClaro=lambda: piso('concrete_wall_008', 1.7, .4, .008, .9), vagas=lambda: piso('concrete_wall_008', 1.6, .5, .008, .8), gramado=lambda: piso('leafy_grass', 1.4, .8, .02, .9), forracao=lambda: piso('leafy_grass', 1.4, .8, .03, .9), brita=lambda: piso('asphalt_02', .9, 1, .04, .8), areia=lambda: areia(k), borracha=lambda: borracha(k, c), travertino=lambda: foto(k, 'concrete_wall_008', 1.5, '#e9dfd0', sat=.35, val=1.9, relevo=.04, prof=.001, rug=(.1, .3), uso='movel'),
+        basquete=lambda: com_desenho(k, i, 'asphalt_02', .3, .55, .5, .0012, .1), linha=lambda: com_desenho(k, i, 'asphalt_02', .8, .7, .3, .001, .6, uso='piso'), azul=lambda: liso(k, c, .32, uso='movel'),
+        **{x: (lambda: liso(k, '#10171a', .05, verniz=1)) for x in ('guarita', 'visor', 'janela', 'janelao')}, **{x: (lambda: quadra(k, c)) for x in ('saibro', 'quadraAzul', 'quadraVerde')}, **{x: (lambda: borracha(k, c)) for x in ('borrachaEscura', 'borrachaClara')})
     return F[n]() if n in F else com_desenho(k, i, forca=.3) if i.get('map') else liso(k, c, i['rug'], i['met'])
 def material(i):
     if (i['nome'] or '').startswith(('predio_', 'piso_')): return predio(i['nome'].split('_', 1)[1], i)
@@ -353,9 +380,10 @@ def sem_carro(p, co, tri):
     return tri
 PALMA = ('copa:leque', 'copa:palma', 'tronco:leque', 'tronco:palma'); jardim = {}  # palmeiras: não há modelo pronto, vão com o desenho do site
 FORA_ = ('copa:', 'moita:', 'mata', 'grama')
-chao_ob = None; solidos = []; piscinas = []; QUADRO_LADO = liso('quadro_lado', '#17150f', .5)
+chao_ob = None; solidos = []; piscinas = []; vasos = []; QUADRO_LADO = liso('quadro_lado', '#17150f', .5)
 for p in d['partes']:
     ids = p['mat'] if isinstance(p['mat'], list) else [p['mat']]; nm = nomes[ids[0]]['nome'] or ''
+    if nm == 'predio_planta': co = carrega(p)[0].reshape(4, -1, 3); vasos = [(*co[j].mean(0)[[0, 2]], float(co[j][:, 1].min()), float(np.ptp(co[j][:, 1]))) for j in range(4)]; continue  # os quatro vasos do salão ganham planta de verdade
     if p['nome'] == 'riodoce':  # inteira, também por cima do trecho pintado na planta, para não ter emenda no meio da pista
         me = bpy.data.meshes.new('riodoce'); me.from_pydata([(-400, -83, -.112), (400, -83, -.112), (400, -66.45, -.112), (-400, -66.45, -.112)], [], [(0, 1, 2, 3)]); me.materials.append(mat(ids[0])); objeto('riodoce', me, Matrix()); continue
     if p['nome'] == 'jardim:2': jardim.setdefault('2', []).extend(instancias(p))  # a flor vai com o desenho do site, com folhagem verde por baixo
@@ -517,6 +545,8 @@ if jardim:
         sorte = [random.randrange(len(PLANTAS[g])) for _ in ms]
         for j, f in enumerate(PLANTAS[g]): carimba(f'canteiro_{g}{j}', [em_pe(m) for m, s in zip(ms, sorte) if s == j], f)
     print('plantas nos canteiros', {g: len(ms) for g, ms in jardim.items()})
+for j, (x, z, base, alto_) in enumerate(vasos):
+    tam = 'dcdd'[j]; f = arvore(f'vaso_{j}', 'pachira_aquatica_01', lambda n: n in (f'pachira_aquatica_01_leaves_{tam}', f'pachira_aquatica_01_bark_{tam}'), alto_ * 1.05); carimba(f'vaso_{j}_p', [C @ Matrix.Translation((x, base, z)) @ C.inverted() @ Matrix.Rotation(j * 2.1, 4, 'Z')], f)
 def ramos(lista, filhos, tam, limite=60):
     sai = [[] for _ in filhos]
     for ms, (a, b, c), viz in lista:
