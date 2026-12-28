@@ -73,7 +73,7 @@ function fazerCeu() {
       void main(){ vec3 n=normalize(v); float ny=linear>.5?n.y:n.y+desce, y=min(max(ny,0.)*(linear>.5?1.:abre),1.), h=pow(y,linear>.5?.55:.55+(abre-1.)*.15), s=max(dot(n,normalize(d)),0.), az=atan(n.z,n.x)/6.28318; vec3 c=h<.5?mix(hor,med,h*2.):mix(med,zen,h*2.-1.);
       vec2 q=vec2(az+.18+t*.00012,clamp(asin(y)/1.5708,.004,.996)*.5); float a=texture2D(foto,q+vec2(0.,.5)).r, l=texture2D(foto,q).r;
       c+=sol*pow(s,24.)*.16; c=mix(c,mix(mix(base,hor,.35*(1.-h)),nuvem,smoothstep(.05,.85,l))+sol*pow(s,10.)*.12,a*.94); c+=sol*pow(s,900.)*.9*(1.-a*.8);
-      if(ny<0.) c=hor; if(linear>.5){ c=pow(c,vec3(2.2)); c=mix(vec3(dot(c,vec3(.33))),c,.34)*1.35; c=mix(vec3(.3,.288,.262),c,smoothstep(-.16,.12,n.y)); c+=sol*pow(s,300.)*12.;
+      if(ny<0.) c=hor; if(linear>.5){ c=pow(c,vec3(2.2)); c=mix(vec3(dot(c,vec3(.33))),c,mata>.5?.8:.34)*1.35; c=mix(vec3(.3,.288,.262),c,smoothstep(-.16,.12,n.y)); c+=sol*pow(s,300.)*12.;
         if(mata>.5){ float al=.035+.12*ru(vec2(az*60.,3.))+.05*ru(vec2(az*210.,7.)); vec3 ar=mix(vec3(.045,.07,.028),hor*hor*.55,.16); c=mix(c,ar*(.7+.9*ru(n.xz*40.+n.y*60.)),smoothstep(al+.012,al-.012,n.y)); c=mix(c,vec3(.17,.17,.13),smoothstep(-.03,-.09,n.y)); } } gl_FragColor=vec4(c,1.);}` });
   new THREE.TextureLoader().load('assets/ceu/nuvens.webp', (f) => { f.format = THREE.RedFormat; f.wrapS = THREE.RepeatWrapping; f.generateMipmaps = false; f.minFilter = THREE.LinearFilter; mat.uniforms.foto.value = f; refletir(); }, undefined, () => console.warn('Nuvens não carregaram; fica o céu limpo.'));
   return new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), mat);
@@ -157,7 +157,7 @@ function leque() { // palmeira azulada da planta: folhas em leque, pregueadas, c
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setY(i, Math.abs(n.getY(i)) + .15); return g;
 }
 function florida(g) { // ipê-amarelo: flores com um pouco de folha, tufo a tufo
-  const c = new THREE.Color(), l = []; for (let i = 0; i < g.attributes.position.count / 4; i++) { c.set(al() < .86 ? '#ffd21f' : '#8fa03c').multiplyScalar(.88 + al() * .24); for (let k = 0; k < 4; k++) l.push(c.r, c.g, c.b); }
+  const c = new THREE.Color(), l = []; for (let i = 0; i < g.attributes.position.count / 4; i++) { c.set(al() < .86 ? '#ffd21f' : '#e8a916').multiplyScalar(.88 + al() * .24); for (let k = 0; k < 4; k++) l.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(l, 3)); return g;
 }
 let plantas = []; // { malhas, itens: [{x, z, m}] }

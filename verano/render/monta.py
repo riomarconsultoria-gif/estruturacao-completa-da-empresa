@@ -1,7 +1,7 @@
 # Monta no Blender a mesma cena do site, com materiais fotografados, e salva um .blend.
 # python monta.py <base exportada, sem extensão> <saida.blend> <dia|tarde> <pasta dos materiais>
 # A base (.json + .bin) sai do exporta.js: posições, UV, cores e nomes de material, em metros, no eixo do Three.js.
-import bpy, json, sys, os, math, base64, random, numpy as np
+import bpy, bmesh, json, sys, os, math, base64, random, numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 BASE, SAIDA, HORA, MAT = sys.argv[-4:]
@@ -227,6 +227,13 @@ def chao(ob, i, grama):
         q.liga(cam('clean_asphalt', 2.7, 'cor', True), hs.inputs['Color']); hs.inputs['Saturation'].default_value = .3; hs.inputs['Value'].default_value = .62; alt = cam('clean_asphalt', 2.7, 'alt'); q.liga(hs.outputs[0], m.inputs[6]); m.inputs[7].default_value = (.55, .54, .5, 1); q.liga(cam('clean_asphalt', 2.7, 'rug'), p.inputs['Roughness'])
     q.liga(m.outputs[2], p.inputs['Base Color']); q.liga(x.outputs[1], p.inputs['Alpha']); b = q.n('Bump'); b.inputs['Strength'].default_value = .7; b.inputs['Distance'].default_value = .012; q.liga(alt, b.inputs['Height']); q.liga(b.outputs[0], p.inputs['Normal']); ob.data.materials.clear(); ob.data.materials.append(q.fim(p.outputs[0]))
 idc = next(p['mat'] for p in d['partes'] if p['nome'] == 'chao'); ida = next(p['mat'] for p in d['partes'] if p['nome'] == 'asfalto')
+bm = bmesh.new(); bm.from_mesh(chao_ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.normal_update(); anda = {}  # a borda do gramado recua 6 cm: passava por cima da quina da guia
+for e in bm.edges:
+    if len(e.link_faces) == 1:
+        a, b = (v.co for v in e.verts); t = (b - a).normalized(); lado = e.link_faces[0].normal.cross(t); lado *= 1 if lado.dot(e.link_faces[0].calc_center_median() - a) > 0 else -1
+        for v in e.verts: anda.setdefault(v, []).append(lado)
+for v, ls in anda.items(): v.co += sum(ls, Vector()).normalized() * .06
+bm.to_mesh(chao_ob.data); bm.free()
 chao(chao_ob, nomes[idc], True); chao(bpy.data.objects['asfalto'], nomes[ida], False)
 
 # ---------- grama de verdade perto da câmera ----------
