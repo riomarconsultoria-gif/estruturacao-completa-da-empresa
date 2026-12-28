@@ -5,7 +5,7 @@ A cena do site vira foto aqui. Tudo é gratuito e roda na nuvem; o aparelho de q
 1. `python baixa.py ph` baixa texturas, plantas e céus.
 2. `node exporta.js q3-l11-sobrado l11` despeja a cena do site (precisa do site na porta 8124 e de `verano/testes/three.js`).
 3. `VISTAS="x,y,z x,y,z" python monta.py l11 l11.blend dia ph` monta a cena no Blender (`pip install bpy`).
-4. `PANO=1 POS=x,y,z ROT=0,0 SOLDE=x,y,z python fotografa.py l11.blend p-sala.png 5120 2560 16` tira a foto; com `MASCARA=1` sai o recorte da água (`m-sala.png`).
+4. `bash fotos.sh <pasta> sala jantar suite quintal chao chao-pe suite-pe capa-pc capa-pe` tira as fotos e o recorte da água, com a luz de cada ponto. Para uma prova rápida, chame `fotografa.py` com tamanho menor e `CORTE=x0,x1,y0,y1`.
 5. `python vistas.py . ../site/assets/vistas` junta os dois e grava as imagens do site.
 
 `texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`).

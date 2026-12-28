@@ -58,7 +58,7 @@ def rampa(q, cor_, tons):
     bw = q.n('RGBToBW'); q.liga(cor_, bw.inputs[0]); r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb(tons[0]), rgb(tons[1]); e[0].position, e[1].position = .01, tons[2]; q.liga(bw.outputs[0], r.inputs[0]); return r.outputs[0]
 def vidro(nome, cor='#f6faf8', ior=1.45, passa=.99):
     q = No(nome); tr = q.n('BsdfTransparent'); tr.inputs[0].default_value = tuple(c * passa for c in rgb(cor)[:3]) + (1,); gl = q.n('BsdfGlossy'); gl.inputs['Roughness'].default_value = .0; fr = q.n('Fresnel'); ge = q.n('NewGeometry'); io = q.n('MapRange'); io.inputs[3].default_value = ior; io.inputs[4].default_value = 1 / ior; q.liga(ge.outputs['Backfacing'], io.inputs[0]); q.liga(io.outputs[0], fr.inputs[0])  # lâmina fina: por trás, sem o inverso, o vidro virava espelho além de 44 graus
-    lp = q.n('LightPath'); sem = q.n('Math', operation='SUBTRACT'); sem.inputs[0].default_value = 1; q.liga(lp.outputs['Is Shadow Ray'], sem.inputs[1]); f = q.n('Math', operation='MULTIPLY'); q.liga(fr.outputs[0], f.inputs[0]); q.liga(sem.outputs[0], f.inputs[1])
+    lp = q.n('LightPath'); sem = q.n('Math', operation='SUBTRACT'); sem.inputs[0].default_value = 1; q.liga(lp.outputs['Is Shadow Ray'], sem.inputs[1]); fo = q.n('Value'); fo.name = 'reflexo'; fo.outputs[0].default_value = 1; rf = q.n('Math', operation='MULTIPLY'); q.liga(fr.outputs[0], rf.inputs[0]); q.liga(fo.outputs[0], rf.inputs[1]); f = q.n('Math', operation='MULTIPLY', use_clamp=True); q.liga(rf.outputs[0], f.inputs[0]); q.liga(sem.outputs[0], f.inputs[1])
     mx = q.n('MixShader'); q.liga(f.outputs[0], mx.inputs[0]); q.liga(tr.outputs[0], mx.inputs[1]); q.liga(gl.outputs[0], mx.inputs[2]); return q.fim(mx.outputs[0])
 def desenho(q, i):
     """Imagem que o próprio site desenhou (planta, calçada, quadros), com a repetição original."""
@@ -94,14 +94,15 @@ def material(i):
         branco=lambda: foto(k, 'painted_plaster_wall', 2.4, '#f6f1e8', relevo=.18, prof=.004, rug=(.6, .9), sat=.12, val=2.05, var=.06),
         int=lambda: foto(k, 'painted_plaster_wall', 3.4, '#f4ece0', mistura=1, relevo=.05, prof=.002, rug=(.75, .95), sat=.05, val=2.2, var=.03, contraste=.25),
         forro=lambda: liso(k, '#f4efe6', .9), concreto=lambda: foto(k, 'concrete_wall_008', 2.4, '#e4dfd6', sat=.3, val=1.8), passo=lambda: foto(k, 'concrete_wall_008', 2.2, '#f2ece1', sat=.25, val=2.0),
-        conc=lambda: foto(k, 'concrete_wall_008', 2.6, '#dfdad2', sat=.3, val=1.0), piso=lambda: foto(k, 'large_floor_tiles_02', 3.2, '#efe7da', sat=.25, val=2.7, relevo=.25, prof=.004, rug=(.3, .6), var=.1),
+        conc=lambda: foto(k, 'concrete_wall_008', 2.6, '#dfdad2', sat=.3, val=1.0), piso=lambda: foto(k, 'large_floor_tiles_02', 3.2, '#efe7da', sat=.25, val=1.9, relevo=.25, prof=.004, rug=(.3, .6), var=.1),
         mad=lambda: foto(k, 'oak_wood_planks', 1.9, '#e8d6bd', sat=.6, val=.8, relevo=.3, prof=.004, rug=(.35, .6)), madE=lambda: foto(k, 'oak_wood_planks', 1.9, '#e8d6bd', sat=.6, val=.8, relevo=.3, prof=.004, rug=(.35, .6)),
-        deck=lambda: foto(k, 'plank_flooring_04', 1.7, '#ffd9b8', sat=.85, val=2.0, relevo=.5, prof=.008, rug=(.4, .75)), assoalho=lambda: foto(k, 'laminate_floor_02', 2.4, '#f2e2c8', sat=.7, val=.95, relevo=.15, prof=.002, rug=(.22, .5)),
+        deck=lambda: foto(k, 'plank_flooring_04', 1.7, '#ffdfa8', sat=.8, val=2.35, relevo=.5, prof=.008, rug=(.4, .75)), assoalho=lambda: foto(k, 'laminate_floor_02', 2.4, '#f2e2c8', sat=.7, val=.95, relevo=.15, prof=.002, rug=(.22, .5)),
         pedra=lambda: foto(k, 'castle_wall_slates', 2.2, '#f3e6d6', sat=.6, val=1.15, relevo=1, prof=.05, rug=(.75, 1), canto=0), preto=lambda: liso(k, '#17150f', .38, .4), tronco=lambda: foto(k, 'bark_brown_02', .9, '#e8d6c2', sat=.7, val=1.3, relevo=1, prof=.02),
         sofa=lambda: tecido(k, i['cor'], .8), almofada=lambda: tecido(k, i['cor']), coral=lambda: tecido(k, i['cor']), tecido=lambda: tecido(k, '#d9d0c1'), pano=lambda: cortina(k),
         tapete=lambda: com_desenho(k, i, 'wool_boucle', .7, 1, .6, .008, .5), armario=lambda: liso(k, i['cor'], .42, canto=.003), aro=lambda: liso(k, '#c9ccce', .22, .9), brita=lambda: foto(k, 'concrete_wall_008', 1, '#a39c8f'), solar=lambda: liso(k, '#0c1420', .12, .3, verniz=1), corten=lambda: foto(k, 'concrete_wall_008', 1.6, '#a5522c', sat=.6, val=1),
         telha=lambda: com_desenho(k, i), luz=lambda: lampada(k, 9 if NOITE else 5, 90 if NOITE else 45), lanterna=lambda: liso(k, '#7d1512', .2, verniz=1), brasa=lambda: liso(k, '#4a1808', .9, luz=6, corluz='#ff5a1a'), azul=lambda: liso(k, '#7cc4c9', .4), agua=lambda: agua(k), raso=lambda: agua(k),
-        janela=lambda: com_desenho(k, i, 'rough_linen', .5, .15, acesa=2.2 if NOITE else .15), sebe=lambda: liso(k, '#1a260e', 1, canto=0), cobogo=lambda: com_desenho(k, i), ripado=lambda: com_desenho(k, i, 'oak_wood_planks', 1.5))
+        janela=lambda: janela(k, i), campo=lambda: campo(k, i), sebe=lambda: liso(k, '#1a260e', 1, canto=0), cobogo=lambda: com_desenho(k, i), ripado=lambda: com_desenho(k, i, 'oak_wood_planks', 1.5))
+    if i['cor'] == '#776c5a' and i.get('vc'): return com_desenho(k, {**i, 'cor': '#a07a55'}, metros=1.4, rug=1, vc=True)  # rua de terra vizinha: no céu azul do render, o tom do site lia como asfalto
     if n.startswith('vidro'): return vidro(k)
     if n.startswith('quadro'): return com_desenho(k, i, 'rough_linen', .35, .8, .3, .002, .15)
     if n in F: return F[n]()
@@ -112,11 +113,22 @@ def material(i):
     if i.get('met', 0) > .9 and i.get('transp'): return vidro(k)
     if i.get('rug', 1) < .2 and not i.get('map'): return vidro(k, '#5f6b6c', 1.5, .5)
     return com_desenho(k, i, vc=i.get('vc'))
-def tecido(k, cor, metros=.5): return foto(k, 'rough_linen', metros, cor, sat=0, val=2.4, relevo=.6, prof=.003, rug=(.8, 1), canto=.012, var=.05)
+def tecido(k, cor, metros=.5):
+    m = foto(k, 'rough_linen', metros, cor, sat=0, val=2.0, relevo=.6, prof=.003, rug=(.8, 1), canto=.012, var=.05, contraste=.35); t = m.node_tree; b = next(n for n in t.nodes if n.type == 'BUMP')  # vincos largos: sem eles o estofado parece inflado
+    c = t.nodes.new('ShaderNodeBump'); r = t.nodes.new('ShaderNodeTexNoise'); g = t.nodes.new('ShaderNodeNewGeometry'); r.inputs['Scale'].default_value = 5; r.inputs['Detail'].default_value = 3; r.inputs['Distortion'].default_value = 1.2; c.inputs['Strength'].default_value = .45; c.inputs['Distance'].default_value = .02
+    t.links.new(g.outputs['Position'], r.inputs['Vector']); t.links.new(r.outputs[0], c.inputs['Height']); t.links.new(b.inputs['Normal'].links[0].from_socket, c.inputs['Normal']); t.links.new(c.outputs[0], b.inputs['Normal']); return m
+def janela(k, i):
+    m = com_desenho(k, i, 'rough_linen', .5, .03, 0, 0, .15, acesa=2.2 if NOITE else 0); p = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); p.inputs['IOR'].default_value = 1.9; return m  # vidro duplo de dia: reflete o quintal
+def campo(k, i):
+    """Terreno vizinho: o satélite dá os tons e a grama fotografada dá o grão; brilho baixo, senão de longe o campo parece água."""
+    q = No(k); x = desenho(q, i); pos = q.n('NewGeometry'); mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (1 / 2.6,) * 3; q.liga(pos.outputs['Position'], mp.inputs[0]); g = q.n('TexImage', image=img(arq('leafy_grass', 'cor'), True)); q.liga(mp.outputs[0], g.inputs[0])
+    r = q.n('TexNoise'); r.inputs['Scale'].default_value = .09; r.inputs['Detail'].default_value = 9; q.liga(pos.outputs['Position'], r.inputs['Vector']); s = q.n('MapRange'); s.inputs[1].default_value = .42; s.inputs[2].default_value = .62; q.liga(r.outputs[0], s.inputs[0])
+    a = q.n('Mix', data_type='RGBA'); q.liga(s.outputs[0], a.inputs[0]); q.liga(rampa(q, g.outputs[0], ('#2c3a14', '#7f9142', .5)), a.inputs[6]); q.liga(rampa(q, g.outputs[0], ('#54492a', '#ac9a60', .5)), a.inputs[7]); b = q.n('Mix', data_type='RGBA'); b.inputs[0].default_value = .35; q.liga(a.outputs[2], b.inputs[6]); q.liga(x.outputs[0], b.inputs[7])
+    p = q.n('BsdfPrincipled'); q.liga(b.outputs[2], p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .05; return q.fim(p.outputs[0])
 def cortina(k):
     q = No(k); a = q.n('BsdfDiffuse'); b = q.n('BsdfTranslucent'); a.inputs[0].default_value = b.inputs[0].default_value = rgb('#f3ece0'); m = q.n('MixShader'); m.inputs[0].default_value = .45; q.liga(a.outputs[0], m.inputs[1]); q.liga(b.outputs[0], m.inputs[2]); return q.fim(m.outputs[0])
 def lampada(k, ve, joga):
-    q = No(k); e = q.n('Emission'); e.inputs[0].default_value = rgb('#ffd9ab'); lp = q.n('LightPath'); m = q.n('MapRange'); m.inputs[3].default_value = joga; m.inputs[4].default_value = ve; q.liga(lp.outputs['Is Camera Ray'], m.inputs[0]); q.liga(m.outputs[0], e.inputs[1]); return q.fim(e.outputs[0])
+    q = No(k); e = q.n('Emission'); e.inputs[0].default_value = rgb('#ffd9ab' if NOITE else '#ffeedb'); lp = q.n('LightPath'); m = q.n('MapRange'); m.inputs[3].default_value = joga; m.inputs[4].default_value = ve; q.liga(lp.outputs['Is Camera Ray'], m.inputs[0]); q.liga(m.outputs[0], e.inputs[1]); return q.fim(e.outputs[0])
 def agua(k):
     q = No(k); g = q.n('BsdfGlass'); g.inputs['IOR'].default_value = 1.33; g.inputs['Roughness'].default_value = 0; g.inputs[0].default_value = (.86, .97, .98, 1); pos = q.n('NewGeometry'); alt = []
     for e, f in ((1.1, 1), (3.1, .45), (8, .16)): r = q.n('TexNoise'); r.inputs['Scale'].default_value = e; r.inputs['Detail'].default_value = 2; q.liga(pos.outputs['Position'], r.inputs['Vector']); v = q.n('Math', operation='MULTIPLY'); v.inputs[1].default_value = f; q.liga(r.outputs[0], v.inputs[0]); alt.append(v.outputs[0])
@@ -215,16 +227,19 @@ for p in d['partes']:
 bpy.context.view_layer.update()
 
 # ---------- chão: gramado e asfalto ----------
+_r = [p for p in d['partes'] if p['nome'] == 'riodoce']; RIO_DOCE = float(tab(_r[0]['pos'], _r[0]['nv'] * 3)[2::3].min()) if _r else 1e6  # z do site onde começa a rua de terra
 def chao(ob, i, grama):
     q = No('gramado' if grama else 'asfalto'); x = desenho(q, i); uv = q.n('UVMap', uv_map='foto')
     def cam(tex, metros, k, cor=False): mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (1 / metros,) * 3; q.liga(uv.outputs[0], mp.inputs[0]); t = q.n('TexImage', image=img(arq(tex, k), cor)); q.liga(mp.outputs[0], t.inputs[0]); return t.outputs[0]
     s = q.n('SeparateColor'); q.liga(x.outputs[0], s.inputs[0]); p = q.n('BsdfPrincipled'); m = q.n('Mix', data_type='RGBA'); hs = q.n('HueSaturation')
     if grama:
         dif = q.n('Math', operation='SUBTRACT'); q.liga(s.outputs[1], dif.inputs[0]); q.liga(s.outputs[2], dif.inputs[1]); mr = q.n('MapRange'); mr.inputs[1].default_value = .02; mr.inputs[2].default_value = .08; q.liga(dif.outputs[0], mr.inputs[0]); q.liga(mr.outputs[0], m.inputs[0])
-        q.liga(rampa(q, cam('leafy_grass', 1.6, 'cor', True), ('#28390f', '#83a040', .5)), hs.inputs['Color']); alt = cam('leafy_grass', 1.6, 'alt'); q.liga(x.outputs[0], m.inputs[6]); q.liga(hs.outputs[0], m.inputs[7]); p.inputs['Roughness'].default_value = .95
+        po = q.n('NewGeometry'); ru = q.n('TexNoise'); ru.inputs['Scale'].default_value = .35; ru.inputs['Detail'].default_value = 9; q.liga(po.outputs['Position'], ru.inputs['Vector']); se = q.n('MapRange'); se.inputs[1].default_value = .4; se.inputs[2].default_value = .68; se.inputs[4].default_value = .6; q.liga(ru.outputs[0], se.inputs[0]); va = q.n('Mix', data_type='RGBA'); q.liga(se.outputs[0], va.inputs[0]); folha_ = cam('leafy_grass', 1.6, 'cor', True)  # trechos mais secos, e pouco brilho: ao sol o gramado lia como tinta
+        q.liga(rampa(q, folha_, ('#28390f', '#789338', .5)), va.inputs[6]); q.liga(rampa(q, folha_, ('#3b3f17', '#98964c', .5)), va.inputs[7]); q.liga(va.outputs[2], hs.inputs['Color']); alt = cam('leafy_grass', 1.6, 'alt'); q.liga(x.outputs[0], m.inputs[6]); q.liga(hs.outputs[0], m.inputs[7]); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .08
     else:
         bw = q.n('RGBToBW'); q.liga(x.outputs[0], bw.inputs[0]); mr = q.n('MapRange'); mr.inputs[1].default_value = .42; mr.inputs[2].default_value = .62; q.liga(bw.outputs[0], mr.inputs[0]); q.liga(mr.outputs[0], m.inputs[0])
-        q.liga(cam('clean_asphalt', 2.7, 'cor', True), hs.inputs['Color']); hs.inputs['Saturation'].default_value = .3; hs.inputs['Value'].default_value = .62; alt = cam('clean_asphalt', 2.7, 'alt'); q.liga(hs.outputs[0], m.inputs[6]); m.inputs[7].default_value = (.55, .54, .5, 1); q.liga(cam('clean_asphalt', 2.7, 'rug'), p.inputs['Roughness'])
+        q.liga(cam('clean_asphalt', 2.7, 'cor', True), hs.inputs['Color']); hs.inputs['Saturation'].default_value = .3; hs.inputs['Value'].default_value = .62; alt = cam('clean_asphalt', 2.7, 'alt'); q.liga(hs.outputs[0], m.inputs[6]); m.inputs[7].default_value = (.55, .54, .5, 1); po = q.n('NewGeometry'); sx = q.n('SeparateXYZ'); q.liga(po.outputs['Position'], sx.inputs[0]); lg = q.n('Math', operation='LESS_THAN'); lg.inputs[1].default_value = -RIO_DOCE; q.liga(sx.outputs[1], lg.inputs[0]); te = q.n('Mix', data_type='RGBA'); q.liga(lg.outputs[0], te.inputs[0]); q.liga(m.outputs[2], te.inputs[6]); q.liga(rampa(q, cam('concrete_wall_008', 1.4, 'cor', True), ('#6f4f33', '#b08a63', .6)), te.inputs[7]); m = te  # Rio Doce: rua de terra
+        q.liga(cam('clean_asphalt', 2.7, 'rug'), p.inputs['Roughness'])
     q.liga(m.outputs[2], p.inputs['Base Color']); q.liga(x.outputs[1], p.inputs['Alpha']); b = q.n('Bump'); b.inputs['Strength'].default_value = .7; b.inputs['Distance'].default_value = .012; q.liga(alt, b.inputs['Height']); q.liga(b.outputs[0], p.inputs['Normal']); ob.data.materials.clear(); ob.data.materials.append(q.fim(p.outputs[0]))
 idc = next(p['mat'] for p in d['partes'] if p['nome'] == 'chao'); ida = next(p['mat'] for p in d['partes'] if p['nome'] == 'asfalto')
 bm = bmesh.new(); bm.from_mesh(chao_ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.normal_update(); anda = {}  # a borda do gramado recua 6 cm: passava por cima da quina da guia
@@ -396,7 +411,7 @@ for o in [o for o in solidos if o.data.name.startswith(('casa_forro', 'casa_madE
     bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; x0_, x1_, y0_, y1_, z_ = min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb), (min if o.data.name.startswith('casa_forro') else max)(v.z for v in bb) - .06
     for a in range(nx := max(1, round((x1_ - x0_) / 2.4))):
         for b_ in range(ny := max(1, round((y1_ - y0_) / 2.6))):
-            l = bpy.data.lights.new('spot', 'AREA'); l.shape = 'DISK'; l.size = .14; l.spread = math.radians(130); l.energy = 26 if NOITE else 15; l.color = (1, .78, .55); q_ = bpy.data.objects.new('spot', l); q_.location = (x0_ + (a + .5) * (x1_ - x0_) / nx, y0_ + (b_ + .5) * (y1_ - y0_) / ny, z_); raiz.objects.link(q_); q_.visible_camera = False
+            l = bpy.data.lights.new('spot', 'AREA'); l.shape = 'DISK'; l.size = .14; l.spread = math.radians(130); l.energy = 26 if NOITE else 15; l.color = (1, .78, .55) if NOITE else (1, .9, .78); q_ = bpy.data.objects.new('spot', l); q_.location = (x0_ + (a + .5) * (x1_ - x0_) / nx, y0_ + (b_ + .5) * (y1_ - y0_) / ny, z_); raiz.objects.link(q_); q_.visible_camera = False
 # ---------- câmera (o céu entra na hora da foto) ----------
 v = C.to_3x3() @ (Vector(d['luz']['de']) - Vector(d['luz']['para'])); cena['sol'] = math.atan2(v.y, v.x); cena['noite'] = NOITE; cena['mat'] = MAT
 cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); raiz.objects.link(cam); cena.camera = cam; cd.sensor_fit = 'VERTICAL'; cd.angle = math.radians(d['cam']['fov']); qx, qy, qz, qw = d['cam']['q']

@@ -12,6 +12,8 @@ if os.environ.get('SOL'): # força,altura em graus,cor: último sol da tarde, no
     f, al, cor = os.environ['SOL'].split(','); s = bpy.data.lights.new('sol', 'SUN'); s.energy = float(f); s.angle = math.radians(1.2); s.color = tuple((int(cor[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)); o = bpy.data.objects.new('sol', s); c.collection.objects.link(o); a, h = c['sol'], math.radians(float(al)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((math.cos(a) * math.cos(h), math.sin(a) * math.cos(h), math.sin(h))).to_track_quat('Z', 'Y')
 if os.environ.get('BRANCO'): c.view_settings.use_white_balance = True; c.view_settings.white_balance_temperature = float(os.environ['BRANCO'])
 for l in [l for l in bpy.data.lights if l.type == 'AREA']: l.energy *= float(os.environ.get('LUZ', 1))
+for m in bpy.data.materials: # reflexo do vidro: fraco de dentro para fora, forte na fachada
+    if m.use_nodes and 'reflexo' in m.node_tree.nodes: m.node_tree.nodes['reflexo'].outputs[0].default_value = float(os.environ.get('VIDRO', 1))
 c.view_settings.exposure = float(os.environ.get('EXPO', 0)); cam = c.camera
 if 'POS' in os.environ: x, y, z = map(float, os.environ['POS'].split(',')); ru, inc = map(float, os.environ.get('ROT', '0,0').split(',')); cam.matrix_world = Matrix.Translation((x, -z, y)) @ Euler((math.radians(90 + inc), 0, math.radians(-ru)), 'XYZ').to_matrix().to_4x4()
 if 'SHIFT' in os.environ: cam.data.shift_y = float(os.environ['SHIFT'])
