@@ -144,7 +144,7 @@ def relevos(q, p, lista):
     q.liga(n, p.inputs['Normal'])
 def borracha(k, cor_):
     """Piso de parquinho: grão de borracha prensado, cada um com seu tom, e a marca de quem pisa."""
-    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0045); c = q.n('RGB'); c.outputs[0].default_value = rgb(cor_); c = tinge(q, c.outputs[0], '#20261a', conta(q, 'MULTIPLY', s_[0], .5)); c = tinge(q, c, '#e4dfc4', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[1], .86), .5)); c = tinge(q, c, '#5b5444', conta(q, 'MULTIPLY', ruido(q, P, 1.3, 8, .45, .72), .35), 'MULTIPLY')
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; s_, alto_ = grao(q, P, .0045); c = q.n('RGB'); c.outputs[0].default_value = rgb(cor_); c = tinge(q, c.outputs[0], '#20261a', conta(q, 'MULTIPLY', s_[0], .5)); c = tinge(q, c, '#cfd0a8', conta(q, 'MULTIPLY', conta(q, 'GREATER_THAN', s_[1], .9), .28)); c = tinge(q, c, '#5b5444', conta(q, 'MULTIPLY', ruido(q, P, 1.3, 8, .45, .72), .35), 'MULTIPLY')
     r_ = q.n('Value'); r_.outputs[0].default_value = .82; c, r_ = desgaste(q, c, r_.outputs[0], 'piso'); p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); q.liga(r_, p.inputs['Roughness']); relevos(q, p, ((ruido(q, P, 3, 4, .3, .7), .004, .5), (alto_, .0016, .8))); return q.fim(p.outputs[0])
 def quadra(k, cor_):
     """Piso acrílico: tinta com areia fina, passada em faixas de rodo, gasta onde se joga."""
