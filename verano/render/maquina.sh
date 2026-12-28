@@ -9,7 +9,7 @@ case $C in # as três vistas de perto: quintal, jantar e sala de fotos.sh
 [ -e ok-py ] || { python3 -m venv venv; $PY -m pip install -q bpy==5.3.1 numpy pillow; $PY -c 'import bpy'; touch ok-py; diz blender; }
 [ -s "$V/testes/three.js" ] || { curl -sSfL https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js -o three.js; confere 08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7 three.js; cp three.js "$V/testes/three.js"; }
 [ -s carro/CarConcept.glb ] || { mkdir -p carro; curl -sSfL https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb -o carro/x; confere c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b carro/x; mv carro/x carro/CarConcept.glb; }
-[ -e ok-ph ] || { $PY "$R/baixa.py" ph | tee baixa.log; ! grep -q FALHA baixa.log; touch ok-ph; diz materiais; }
+[ ok-ph -nt "$R/baixa.py" ] || { $PY "$R/baixa.py" ph | tee baixa.log; ! grep -q FALHA baixa.log; touch ok-ph; diz materiais; }
 [ -e $C.pronta ] || {
   curl -sf -o /dev/null http://localhost:8124/ || { (cd "$V/site" && exec python3 -m http.server 8124 >/dev/null 2>&1) & S=$!; trap 'kill $S 2>/dev/null' EXIT; sleep 2; }
   node "$R/exporta.js" "$H" "$T/cena-$C"; diz exportada
