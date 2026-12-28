@@ -1,6 +1,6 @@
 # Carro do 3D ao vivo: reduz o modelo "CarConcept" (Khronos glTF Sample Assets, CC-BY 4.0) e salva num arquivo pequeno.
-# python carro.py <CarConcept.glb> <site>/assets/material/carro.bin [triângulos]. Logotipos e emblemas ficam de fora.
-import bpy, sys, json, struct, numpy as np, math
+# python carro.py <CarConcept.glb> <site>/assets/material/carro.json [triângulos]. Logotipos e emblemas ficam de fora.
+import base64, bpy, sys, json, struct, numpy as np, math
 from mathutils import Matrix, Vector
 GLB, SAIDA = sys.argv[1:3]; ALVO = int(sys.argv[3]) if len(sys.argv) > 3 else 11000; LONGE = ALVO < 6000 # de longe, sem o interior
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=GLB)
@@ -30,4 +30,4 @@ for k, tri in por.items():
     for t in g.loop_triangles:
         for li, vi in zip(t.loops, t.vertices): p, n = g.vertices[vi].co, g.corner_normals[li].vector; idx.append(v.setdefault((*(round(c * 10000) for c in (p.y + MEIO, p.z - CHAO, p.x)), *(round(c * 127) for c in (n.y, n.z, n.x))), len(v)))
     a = np.array(list(v)); partes.append([k, len(a), len(idx)]); bruto += a[:, :3].astype('<i2').tobytes() + a[:, 3:].astype('i1').tobytes() + b'\0' * (-len(a) * 3 % 2) + np.array(idx, '<u2').tobytes()
-c = json.dumps(partes).encode(); c += b' ' * (len(c) % 2); open(SAIDA, 'wb').write(struct.pack('<I', len(c)) + c + bruto); print(partes, len(bruto))
+c = json.dumps(partes).encode(); c += b' ' * (len(c) % 2); json.dump(base64.b64encode(struct.pack('<I', len(c)) + c + bruto).decode(), open(SAIDA, 'w')); print(partes, len(bruto))

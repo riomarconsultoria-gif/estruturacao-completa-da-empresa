@@ -6,8 +6,8 @@ const PASTA = 'assets/material/', IMG = {}, CARRO = {}, FEITAS = {};
 const NOMES = ['madeira', 'deck', 'assoalho', 'pedra', 'reboco', 'concreto', 'porcelanato', 'asfalto', 'grama', 'linho'];
 const pega = async (nome) => { const r = await fetch(PASTA + nome); if (!r.ok) throw new Error(`${nome}: ${r.status}`); return r; };
 export async function carregarFotos() {
-  const uma = (k) => pega(`${k}.webp`).then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: 'flipY' })).then((i) => { IMG[k] = i; }), um = (k, f) => pega(f).then((r) => r.arrayBuffer()).then((b) => { CARRO[k] = abrirCarro(b); });
-  const feitos = await Promise.allSettled([...NOMES.flatMap((k) => [uma(k), uma(`${k}-relevo`)]), um('perto', 'carro.bin'), um('longe', 'carro-longe.bin')]);
+  const uma = (k) => pega(`${k}.webp`).then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: 'flipY' })).then((i) => { IMG[k] = i; }), um = (k, f) => pega(f).then((r) => r.json()).then((t) => { CARRO[k] = abrirCarro(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer); });
+  const feitos = await Promise.allSettled([...NOMES.flatMap((k) => [uma(k), uma(`${k}-relevo`)]), um('perto', 'carro.json'), um('longe', 'carro-longe.json')]);
   feitos.forEach((f) => f.status === 'rejected' && console.warn('Material não carregou:', f.reason));
 }
 function textura(k, metros, cor) { return (FEITAS[`${k}|${metros}`] ??= (() => { const t = new THREE.Texture(IMG[k]); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(1 / metros); t.anisotropy = 8; if (cor) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; })()); }
