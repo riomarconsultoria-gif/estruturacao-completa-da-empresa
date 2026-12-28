@@ -1,7 +1,7 @@
-# CASA=terrea bash fotos.sh <pasta com terrea.blend> <nomes...> : calcula as fotos da casa no lote 11 em <pasta>/terrea, uma por vez (cada uma usa ~7 GB de memória)
+# CASA=terrea bash fotos.sh <pasta com terrea.blend> <nomes...> : calcula as fotos da casa no lote 11 em <pasta>/terrea, uma por vez (cada uma usa ~7 GB de memória). Clube e portaria: CASA=lazer bash fotos.sh <pasta com lazer.blend> clube portaria
 # Capas: precisam de capa.blend na pasta. LARG e AMOSTRAS menores servem para prova rápida.
 # Interior: branco em 5900 K, senão o lado de fora azula (campo vira lago e terra vira asfalto); VIDRO baixo tira o reflexo das lâmpadas.
-set -o pipefail; P=$1; shift; R=$(cd "$(dirname "$0")" && pwd); PY=${PY:-python}; S1=.6935,.6444,.3222; S2=.5054,.6409,-.5778
+set -o pipefail; P=$1; shift; R=$(cd "$(dirname "$0")" && pwd); PY=${PY:-python}; S1=.6935,.6444,.3222; S2=.5054,.6409,-.5778; S3=.7983,.4261,.4254
 case ${CASA:=sobrado} in # quintal, jantar, sala, suíte e suíte em pé: as mesmas posições de site/src/revelar.js
   sobrado) Q=-14.5095,1.95,11.9786 J=-19.7095,1.95,26.4786 L=-19.6095,1.95,31.7786 Y=-22.8895,5.21,26.1786 YP=-23.4095,5.21,31.3786;;
   terrea) Q=-14.5095,1.95,12.9786 J=-18.9095,1.95,22.5786 L=-18.7095,1.95,32.2786 Y=-22.8595,1.96,27.6286 YP=-24.1095,1.96,23.4786;;
@@ -16,5 +16,6 @@ for k in "$@"; do case $k in
   sala) f sala $L $S1 1.25 .5 5900 .15 5120 20;; jantar) f jantar $J $S2 1.05 .5 5900 .15 5120 20;; quintal) f quintal $Q $S2 .95 .45 "" 1.25 5120 16;;
   suite) f suite $Y $S1 1.25 .5 5900 .15 5120 20;; suite-pe) f suite-pe $YP $S1 1.25 .5 5900 .15 4096 20;;
   chao) f chao -20.8095,1.65,49.1786 $S1 .8 .4 "" 1.25 5120 16;; chao-pe) f chao-pe -20.8095,1.65,52.1786 $S1 .8 .4 "" 1.25 4096 16;;
+  clube) f clube -96.5381,1.65,-2.669 $S3 .8 .4 "" 1.25 5120 16;; portaria) f portaria -97.2619,1.65,71.6119 $S3 .8 .4 "" 1.25 5120 16;;
   capa-pc) capa capa-final -59.6,1.65,49.8 57 -.01 1920 1080;; capa-pe) capa capa-pe-final -61,1.65,50.4 86 -.04 960 1560;;
 esac || exit 1; done

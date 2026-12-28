@@ -11,7 +11,7 @@ import { ASFALTO, mobiliario, montarRua, pintar, terreno } from './rua.js';
 import { montarPredios } from './predios.js';
 import { carregarFotos, foto, soCor } from './fotos.js';
 import { carregarArvore, corDaCopa, criarArvores, folhaViva } from './arvores.js';
-import { criarRevelar, servePara } from './revelar.js';
+import { criarRevelar, pastaDe } from './revelar.js';
 import { criarImagem } from './imagem.js';
 import { CAMADA, criarEspelho } from './espelho.js';
 import { criarAr } from './ar.js';
@@ -469,7 +469,7 @@ function desenhar(voa = false) {
   arvores?.distribuir(cam);
   ar(R, cam, luz, dirCeu, vento.value, arvores?.floridas() ?? [], !imagem.simples && !revelar.cheia && !parado);
   if (!luz.shadow.needsUpdate) { let agua = null; if (!imagem.simples && casa?.pronta()) casa.grupo.traverse((o) => { if (o.material?.userData?.bacia?.z > 1) agua = o; }); for (const o of [luz, hemi]) o.layers.enable(CAMADA); espelhoDagua(cena, cam, agua, [ceu, casa?.grupo, ...(arvores?.malhas ?? [])], noite + azul * 3 + dirCeu.y * 7 + acesa * 11); }
-  const cheia = revelar.cheia && !luz.shadow.needsUpdate; if (cheia) { casa.grupo.traverse((o) => { if (o.material?.userData?.bacia) o.layers.enable(1); }); cam.layers.set(1); }
+  const cheia = revelar.cheia && !luz.shadow.needsUpdate; if (cheia) { casa?.grupo.traverse((o) => { if (o.material?.userData?.bacia) o.layers.enable(1); }); cam.layers.set(1); }
   imagem.pintar(cena, cam, { cheia, foto: revelar.u, voa: voa && !parado, dirSol: dirCeu, corSol: luz.color, raios: (.35 + dourado() * .5 + noite * .5) * (1 - azul), vivo: !parado }); cam.layers.set(0);
 }
 function quadroNovo(t) {
@@ -487,7 +487,7 @@ function quadroNovo(t) {
   const dentro = DENTRO.has(recinto) || lugar?.id === 'salao' ? 1 : 0; if (olho !== dentro) { olho = parado ? dentro : clamp(olho + Math.sign(dentro - olho) * dt * .8, 0, 1); } expor();
   if (dia) passarDia(dt); else if (noite !== noiteAlvo) { noite = clamp(noite + Math.sign(noiteAlvo - noite) * dt / 1.6, 0, 1); sombra(); pintarCeu(); if (noite === noiteAlvo) refletir(); }
   cena.fog.near = 130 + cam.position.y * 1.5; cena.fog.far = cena.fog.near + 860; // do alto, a névoa recua com a câmera
-  ceu.position.copy(cam.position); ceu.material.uniforms.abre.value = 1 + 2.4 * clamp((cam.position.y - 30) / 50, 0, 1); ceu.material.uniforms.desce.value = cam.position.y / 900; /* do alto só se vê a beirada do céu: ela desce até onde o chão acaba, e traz o azul e as nuvens */ revelar.quadro(dt, cam.position, casa && servePara(estado()) && modelo, R, parado); desenhar(voo ? voo.arco > 1.5 : !!viagem); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
+  ceu.position.copy(cam.position); ceu.material.uniforms.abre.value = 1 + 2.4 * clamp((cam.position.y - 30) / 50, 0, 1); ceu.material.uniforms.desce.value = cam.position.y / 900; /* do alto só se vê a beirada do céu: ela desce até onde o chão acaba, e traz o azul e as nuvens */ revelar.quadro(dt, cam.position, (casa || lugar) && pastaDe(estado(), lugar && casa?.grupo.position.distanceTo(cam.position) < 60), R, parado); desenhar(voo ? voo.arco > 1.5 : !!viagem); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
 }
 let tufosMax = Infinity, lentos = 0; // aparelho não acompanha: baixa a resolução em vez de travar
 function medir(ms) { lentos = ms > 38 && ms < 500 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 25 && !imagem.simples) { imagem.simples = true; lentos = 0; } if (lentos > 25 && R.getPixelRatio() <= 1.2 && grama?.count > 16000) { tufosMax = grama.count = 16000; lentos = 0; } if (lentos > 25 && R.getPixelRatio() > .75) { R.setPixelRatio(R.getPixelRatio() * .8); tamanho(); lentos = 0; } }

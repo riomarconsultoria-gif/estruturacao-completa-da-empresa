@@ -30,9 +30,9 @@ def arq(t, k):
     for e in ('jpg', 'png'):
         p = f'{MAT}/tex/{t}/{k}.{e}'
         if os.path.exists(p): return p
-def foto(nome, tex, metros, tom='#ffffff', mistura=1, relevo=.4, prof=.012, rug=(.35, .95), sat=1, val=1, canto=.006, verniz=0, metal=0, var=.12, contraste=1):
+def foto(nome, tex, metros, tom='#ffffff', mistura=1, relevo=.4, prof=.012, rug=(.35, .95), sat=1, val=1, canto=.006, verniz=0, metal=0, var=.12, contraste=1, plano='foto'):
     """Material de foto em escala real: usa a UV 'foto' (metros), relevo da foto e canto levemente arredondado."""
-    q = No(nome); uv = q.n('UVMap', uv_map='foto'); mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (1 / metros,) * 3; q.liga(uv.outputs[0], mp.inputs[0])
+    q = No(nome); uv = q.n('UVMap', uv_map=plano); mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (1 / metros,) * 3; q.liga(uv.outputs[0], mp.inputs[0])
     def t(k, cor=False): x = q.n('TexImage', image=img(arq(tex, k), cor)); q.liga(mp.outputs[0], x.inputs[0]); return x.outputs[0]
     hs = q.n('HueSaturation'); hs.inputs['Saturation'].default_value = sat; hs.inputs['Value'].default_value = val; fonte = t('cor', True)
     if contraste < 1: bc = q.n('Mix', data_type='RGBA'); bc.inputs[0].default_value = contraste; bc.inputs[6].default_value = (.4, .39, .38, 1); q.liga(fonte, bc.inputs[7]); fonte = bc.outputs[2]  # parede pintada: quase lisa
@@ -87,7 +87,33 @@ def com_desenho(nome, i, grao='concrete_wall_008', metros=2.2, rug=.85, relevo=.
         elif i.get('op') is not None: p.inputs['Alpha'].default_value = i['op']
     return q.fim(p.outputs[0])
 NOITE = HORA != 'dia'
+def pedra_irregular(k, i, prof=.04):
+    """Pedra assentada: o desenho de cada pedra é o do site; as manchas e a aspereza são calculadas, senão cada pedra fica lisa como azulejo."""
+    q = No(k); x = desenho(q, i); pos = q.n('NewGeometry'); alt = []
+    for e in (3.5, 26): r = q.n('TexNoise'); r.inputs['Scale'].default_value = e; r.inputs['Detail'].default_value = 9; r.inputs['Roughness'].default_value = .68; q.liga(pos.outputs['Position'], r.inputs['Vector']); alt.append(r.outputs[0])
+    cor_ = x.outputs[0]
+    for h, a, b in ((alt[0], .72, 1.2), (alt[1], .7, 1.25)): mr = q.n('MapRange'); mr.inputs[1].default_value = .3; mr.inputs[2].default_value = .7; mr.inputs[3].default_value = a; mr.inputs[4].default_value = b; q.liga(h, mr.inputs[0]); m = q.n('Mix', data_type='RGBA', blend_type='MULTIPLY'); m.inputs[0].default_value = 1; q.liga(cor_, m.inputs[6]); q.liga(mr.outputs[0], m.inputs[7]); cor_ = m.outputs[2]
+    m = q.n('Mix', data_type='RGBA', blend_type='MULTIPLY'); m.inputs[0].default_value = 1; q.liga(cor_, m.inputs[6]); m.inputs[7].default_value = rgb(i['cor']); p = q.n('BsdfPrincipled'); q.liga(m.outputs[2], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .92; n = None
+    for h, f in ((x.outputs[0], prof), (alt[0], prof * .8), (alt[1], prof * .3)): b = q.n('Bump'); b.inputs['Strength'].default_value = .9; b.inputs['Distance'].default_value = f; q.liga(h, b.inputs['Height']); n and q.liga(n, b.inputs['Normal']); n = b.outputs[0]
+    q.liga(n, p.inputs['Normal']); return q.fim(p.outputs[0])
+def tabua(k, i, tom, val, sat=.75):
+    """Fiadas de madeira: a foto dá o veio e o desenho do site abre a junta escura entre as réguas."""
+    m = foto(k, 'oak_wood_planks', 1.2, tom, sat=sat, val=val, relevo=.3, prof=.004, rug=(.38, .68), plano='site'); q = No.__new__(No); q.m, q.t = m, m.node_tree; x = desenho(q, i); p = next(n for n in q.t.nodes if n.type == 'BSDF_PRINCIPLED')
+    bw = q.n('RGBToBW'); q.liga(x.outputs[0], bw.inputs[0]); mr = q.n('MapRange'); mr.inputs[1].default_value = .02; mr.inputs[2].default_value = .07; mr.inputs[3].default_value = .22; q.liga(bw.outputs[0], mr.inputs[0])
+    c = q.n('Mix', data_type='RGBA', blend_type='MULTIPLY'); c.inputs[0].default_value = 1; q.liga(p.inputs['Base Color'].links[0].from_socket, c.inputs[6]); q.liga(mr.outputs[0], c.inputs[7]); b = q.n('Bump'); b.inputs['Strength'].default_value = .8; b.inputs['Distance'].default_value = .012; q.liga(mr.outputs[0], b.inputs['Height']); q.liga(p.inputs['Normal'].links[0].from_socket, b.inputs['Normal']); q.liga(c.outputs[2], p.inputs['Base Color']); q.liga(b.outputs[0], p.inputs['Normal']); return m
+def predio(n, i):
+    """Portaria, clube e pisos do lazer (nomes de src/predios.js)."""
+    k = f'{n}_{i["id"]}'; c = i['cor']; massa = lambda tom=c: foto(k, 'painted_plaster_wall', 2.4, tom, relevo=.18, prof=.004, rug=(.6, .9), sat=.12, val=2.05, var=.06); piso = lambda grao, metros, relevo, prof, forca: com_desenho(k, i, grao, metros, .9, relevo, prof, forca)
+    F = dict(pedra=lambda: pedra_irregular(k, i), pedraClube=lambda: pedra_irregular(k, i), pisoPedra=lambda: pedra_irregular(k, i, .012), ripado=lambda: tabua(k, i, '#f0d2ac', .8), madeira=lambda: tabua(k, i, '#f0d2ac', .8), forro=lambda: tabua(k, i, '#e0b288', .6),
+        nogueira=lambda: foto(k, 'walnut_veneer_02', 1.6, '#8f6c52', relevo=.1, prof=.002, rug=(.35, .6)), pergola=lambda: foto(k, 'oak_veneer_05', 1.2, '#e6bd90', relevo=.3, prof=.003, rug=(.5, .8)), viga=lambda: foto(k, 'oak_veneer_05', 1.2, '#e6bd90', relevo=.3, prof=.003, rug=(.5, .8)),
+        concreto=lambda: foto(k, 'concrete_wall_008', 2.4, '#e4dfd6', sat=.3, val=1.8), reboco=massa, gesso=massa, branco=massa, forroS=massa, claro=massa, int=lambda: massa('#f4ece0'), terracota=lambda: massa('#b8603f'), terra=lambda: foto(k, 'bark_brown_02', .5, '#a9826a', relevo=1, prof=.03, canto=0),
+        porcelana=lambda: foto(k, 'large_floor_tiles_02', 3.2, c, sat=.2, val=1.9, relevo=.2, prof=.003, rug=(.28, .5)), chapa=lambda: com_desenho(k, i, rug=.45, relevo=.6, prof=.02, forca=.15), vidro=lambda: vidro(k), luz=lambda: lampada(k, 9 if NOITE else 5, 90 if NOITE else 45), led=lambda: lampada(k, 6, 14), fogo=lambda: liso(k, c, .9, luz=5, corluz='#ff7a24'),
+        linho=lambda: tecido(k, c), cru=lambda: tecido(k, c), verdeOliva=lambda: tecido(k, c), tapete=lambda: tecido(k, c, .8), musgo=lambda: tecido(k, '#48532f'), sofa=lambda: tecido(k, '#525d38', .8), tecido=lambda: tecido(k, '#cfc3ae'), sebe=lambda: liso(k, '#1a260e', 1, canto=0),
+        pisoClaro=lambda: piso('concrete_wall_008', 1.7, .4, .008, .9), vagas=lambda: piso('concrete_wall_008', 1.6, .5, .008, .8), gramado=lambda: piso('leafy_grass', 1.4, .8, .02, .9), forracao=lambda: piso('leafy_grass', 1.4, .8, .03, .9), brita=lambda: piso('asphalt_02', .9, 1, .04, .8), areia=lambda: piso('concrete_wall_008', 1.6, .8, .02, .3),
+        **{x: (lambda: liso(k, '#10171a', .05, verniz=1)) for x in ('guarita', 'visor', 'janela', 'janelao')}, **{x: (lambda: piso('asphalt_02', 1.2, .5, .006, .5)) for x in ('saibro', 'quadraAzul', 'quadraVerde', 'borrachaEscura', 'borrachaClara')})
+    return F[n]() if n in F else com_desenho(k, i, forca=.3) if i.get('map') else liso(k, c, i['rug'], i['met'])
 def material(i):
+    if (i['nome'] or '').startswith(('predio_', 'piso_')): return predio(i['nome'].split('_', 1)[1], i)
     n = i['nome'].replace('casa_', '') if i['nome'] else ''; id_ = i['id']; k = f'{n or "m"}_{id_}'
     if n.startswith('lata'): return None
     F = dict(
@@ -146,7 +172,7 @@ def uv_foto(co, tri, veio):
         L = np.stack([b - a, c - b, a - c], 1); t = np.linalg.norm(L, axis=2); o = np.argsort(t, axis=1)[:, 1]; e = L[np.arange(len(L)), o]; e = e / np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9); s = np.sign(e[np.arange(len(e)), np.argmax(np.abs(e), 1)]); u = e * s[:, None]
     v = np.cross(n, u); s = np.where(np.abs(v[:, 1]) > .3, np.sign(v[:, 1]), 1); v *= s[:, None]
     return np.stack([np.stack([(p * u).sum(1), (p * v).sum(1)], 1) for p in (a, b, c)], 1).reshape(-1, 2)
-VEIO = {'casa_mad', 'casa_madE', 'casa_deck', 'casa_assoalho', 'casa_tronco'}
+VEIO = {'predio_nogueira', 'predio_pergola', 'predio_viga', 'casa_mad', 'casa_madE', 'casa_deck', 'casa_assoalho', 'casa_tronco'}
 nomes = {i['id']: i for i in d['mats']}; feitos = {}
 def mat(i):
     if i not in feitos: feitos[i] = material(nomes[i])
@@ -185,7 +211,7 @@ def une(nome, objs, manter=False):
     o = cop[0]; o.name = nome; raiz.children.unlink(c); return o
 
 # ---------- o que sai do site e é trocado ----------
-frente = Vector(d['lote']['frente']); camera = Vector(d['cam']['pos'])
+camera = Vector(d['cam']['pos'])
 carros, folhas, sebes, troncos, sol_alvo = [], [], [], {}, None
 grupos_carro = [p for p in d['partes'] if any((nomes[x]['nome'] or '').startswith('casa_lata') for x in (p['mat'] if isinstance(p['mat'], list) else [p['mat']])) and p['nv'] > 40]
 caixas = []  # onde está o carro antigo: (primeira matriz, min, max)
@@ -198,14 +224,16 @@ def sem_carro(p, co, tri):
     for k, m, lo, hi in caixas:
         if k == n and m == ms0: tri = tri[~((co[tri] >= lo) & (co[tri] <= hi)).all(axis=(1, 2))]
     return tri
+PALMA = ('copa:leque', 'copa:palma', 'tronco:leque', 'tronco:palma'); jardim = {}  # palmeiras: não há modelo pronto, vão com o desenho do site
 FORA_ = ('copa:', 'moita:', 'mata', 'grama')
 chao_ob = None; solidos = []; piscinas = []
 for p in d['partes']:
     ids = p['mat'] if isinstance(p['mat'], list) else [p['mat']]; nm = nomes[ids[0]]['nome'] or ''
-    if p['nome'].startswith('tronco:'): troncos[p['nome'][7:]] = instancias(p); continue
+    if p['nome'] in ('jardim:0', 'jardim:1', 'jardim:3'): jardim.setdefault(p['nome'][7:], []).extend(instancias(p)); continue
+    if p['nome'].startswith('tronco:') and p['nome'] not in PALMA: troncos[p['nome'][7:]] = instancias(p); continue
     if p['nome'] == 'mata': troncos['mata'] = instancias(p); continue
     if p['nome'] == 'moita:longe': troncos['moita'] = instancias(p); continue
-    if p['nome'].startswith(FORA_) or nm.startswith('casa_lata') or nm in ('casa_halo',): continue
+    if p['nome'].startswith(FORA_) and p['nome'] not in PALMA or nm.startswith('casa_lata') or nm in ('casa_halo',): continue
     co, tri, uv, cor, nor = carrega(p); tri = sem_carro(p, co, tri) if nm.startswith('casa_') else tri
     if not len(tri): continue
     ms = instancias(p) if p['inst'] else [matriz(p['M'])]
@@ -223,7 +251,7 @@ for p in d['partes']:
     for k, m in enumerate(ms):
         o = objeto(p['nome'] or nm or 'peca', me, C @ m); o.color = (*(tons[k] if tons else (1, 1, 1)), 1)
         if p['nome'] == 'chao': chao_ob = o
-        elif nm.startswith(('casa_', 'guia', 'calcada')) and not nm.startswith('casa_vidro') and (m.translation - camera).length < 90: solidos.append(o)
+        elif nm.startswith(('predio_', 'piso_')) and nm not in ('predio_vidro', 'piso_gramado') or nm.startswith(('casa_', 'guia', 'calcada')) and not nm.startswith('casa_vidro') and (m.translation - camera).length < 90: solidos.append(o)
 bpy.context.view_layer.update()
 
 # ---------- chão: gramado e asfalto ----------
@@ -278,8 +306,8 @@ for o in solidos:
     t = np.empty(len(me.polygons) * 3, np.int32); me.loops.foreach_get('vertex_index', t); arv.append(BVHTree.FromPolygons(v.tolist(), t.reshape(-1, 3).tolist()))
 cb = C @ camera; pos = [[], [], []]; alcance = 30
 VISTAS = [C @ Vector(tuple(map(float, v.split(',')))) for v in os.environ.get('VISTAS', '').split()]  # outros pontos de vista (eixos do site): também ganham grama e cerca de perto
-def perto(x, y): return math.hypot(x - cb.x, y - cb.y) <= alcance and y >= cb.y - 6 or any(math.hypot(x - v.x, y - v.y) <= 20 for v in VISTAS)
-gy0, gy1 = min([cb.y - 6] + [v.y - 20 for v in VISTAS]), max([cb.y + alcance + 6] + [v.y + 20 for v in VISTAS])
+def perto(x, y): return math.hypot(x - cb.x, y - cb.y) <= alcance and (y >= cb.y - 6 or not d['lote']) or any(math.hypot(x - v.x, y - v.y) <= 20 for v in VISTAS)
+gy0, gy1 = min([cb.y - (6 if d['lote'] else alcance)] + [v.y - 20 for v in VISTAS]), max([cb.y + alcance + 6] + [v.y + 20 for v in VISTAS])
 for gx in np.arange(cb.x - alcance, cb.x + alcance, .2):
     for gy in np.arange(gy0, gy1, .2):
         x, y = gx + random.uniform(-.06, .06), gy + random.uniform(-.06, .06)
@@ -306,6 +334,17 @@ carimba('arv_verde', [em_pe(m) for k in ('verde', 'longe') for m in troncos.get(
 mata = [(m, m.to_scale().y) for m in troncos.get('mata', [])]; carimba('arv_mata', [C @ Matrix.Translation(m.translation * 1 + Vector((0, -m.translation.y, 0))) @ C.inverted() @ Matrix.Rotation(random.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(s * 1.05, 4) for m, s in mata if s > .7], fl['verde'])
 arb = une('arbusto', traz('searsia_lucida', lambda n: n == 'searsia_lucida_c_LOD1')); folha_viva(arb, ('#18280c', '#7f9a45', .3), so=('leaves',))
 carimba('arv_moita', [em_pe(m, e=1.6) for m in troncos.get('moita', [])] + [C @ Matrix.Translation(Vector((m.translation.x, 0, m.translation.z))) @ C.inverted() @ Matrix.Rotation(random.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(s * 3.2, 4) for m, s in mata if s <= .7], arb)
+# canteiros do clube e da portaria: folha larga, folha fina e forração, no lugar e no tamanho de cada planta do site
+def moita(nome, mod, pecas, altura, n=1, raio=0, val=1):
+    fs = traz(mod, lambda x: x in pecas); objs = []
+    for j in range(n): f = fs[j % len(fs)]; x = f.copy(); a, r = random.uniform(0, 6.3), raio * math.sqrt(random.random()); s = random.uniform(.8, 1.2) if n > 1 else 1; x.matrix_world = Matrix.Translation((math.cos(a) * r, math.sin(a) * r, 0)) @ Matrix.Rotation(random.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(s, 4); objs.append(x)
+    o = une(nome, objs, True); z = max(v.co.z for v in o.data.vertices); o['base'] = [x for l in Matrix.Scale(altura / z, 4) for x in l]; return folha_viva(o, val=val)
+if jardim:
+    PLANTAS = {'0': [moita(f'folha_larga_{x}', 'calathea_orbifolia_01', [f'calathea_orbifolia_01_{x}'], .95) for x in 'abc'], '1': [moita(f'folha_fina_{x}', 'fern_02', [f'fern_02_{x}'], .7) for x in 'bc'], '3': [moita(f'forracao_{j}', 'shrub_04', [f'shrub_04_{x}_LOD2' for x in 'abcd'], .42, 14, .34) for j in range(2)]}
+    for g, ms in jardim.items():
+        sorte = [random.randrange(len(PLANTAS[g])) for _ in ms]
+        for j, f in enumerate(PLANTAS[g]): carimba(f'canteiro_{g}{j}', [em_pe(m) for m, s in zip(ms, sorte) if s == j], f)
+    print('plantas nos canteiros', {g: len(ms) for g, ms in jardim.items()})
 def ramos(lista, filhos, tam, limite=60):
     sai = [[] for _ in filhos]
     for ms, (a, b, c), viz in lista:
