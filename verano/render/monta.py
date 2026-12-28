@@ -9,7 +9,7 @@ d = json.load(open(BASE + '.json')); bruto = open(BASE + '.bin', 'rb').read()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cena = bpy.context.scene; raiz = cena.collection
 C = Matrix.Rotation(math.pi / 2, 4, 'X')  # y para cima (site) -> z para cima (Blender)
-random.seed(7); rng = np.random.default_rng(7)
+random.seed(7); rng = np.random.default_rng(7); ALTO = d['cam']['pos'][1] > 30  # câmera de drone
 def tab(o, n, t=np.float32): return np.frombuffer(bruto, t, n, o)
 
 # ---------- materiais ----------
@@ -36,6 +36,7 @@ def ruido(q, vec, escala, det=6, a=.35, b=.65, x=0, y=1, estica=None):
     r = q.n('TexNoise'); r.inputs['Scale'].default_value = escala; r.inputs['Detail'].default_value = det; r.inputs['Roughness'].default_value = .62; q.liga(vec, r.inputs['Vector']); return faixa(q, r.outputs[0], a, b, x, y)
 def faixa(q, v, a, b, x=0, y=1): m = q.n('MapRange', interpolation_type='SMOOTHSTEP'); m.inputs[1].default_value, m.inputs[2].default_value, m.inputs[3].default_value, m.inputs[4].default_value = a, b, x, y; q.liga(v, m.inputs[0]); return m.outputs[0]
 def conta(q, op, a, b): m = q.n('Math', operation=op); [q.liga(v, m.inputs[i]) if hasattr(v, 'node') else setattr(m.inputs[i], 'default_value', v) for i, v in enumerate((a, b))]; return m.outputs[0]
+def lava(q, cor_, sat, val): h = q.n('HueSaturation'); h.inputs['Saturation'].default_value = sat; h.inputs['Value'].default_value = val; q.liga(cor_, h.inputs['Color']); return h.outputs[0]
 def tinge(q, cor_, tom, quanto, modo='MIX'): m = q.n('Mix', data_type='RGBA', blend_type=modo); q.liga(quanto, m.inputs[0]); q.liga(cor_, m.inputs[6]); m.inputs[7].default_value = rgb(tom); return m.outputs[2]
 def desgaste(q, cor_, rug_, uso):
     """Marcas de uso (surface imperfections), no lugar em que aparecem de verdade: chuva escorrida e respingo na parede, pó no que é deitado, brilho gasto no piso, poeira na rua. Sem trinca nem remendo: o condomínio é novo."""
@@ -51,6 +52,7 @@ def desgaste(q, cor_, rug_, uso):
         risco = conta(q, 'MAXIMUM', ruido(q, P, 1, 2, .66, .72, estica=(2.2, 150, 1)), ruido(q, P, 1, 2, .67, .73, estica=(120, 3, 1))); rug_ = conta(q, 'ADD', rug_, conta(q, 'ADD', ruido(q, P, 1.7, 9, .3, .7, -.07, .13), conta(q, 'MULTIPLY', risco, .07)))
     if uso == 'gramado':  # de longe não há folha por folha: manchas em três tamanhos fazem o papel
         cor_ = tinge(q, cor_, '#c9c27a', conta(q, 'MULTIPLY', ruido(q, P, .11, 9, .42, .68), .5), 'MULTIPLY'); cor_ = tinge(q, cor_, '#8f9a5a', conta(q, 'MULTIPLY', ruido(q, P, .9, 8, .45, .68), .55), 'MULTIPLY'); cor_ = tinge(q, cor_, '#6d7d48', conta(q, 'MULTIPLY', ruido(q, P, 5, 6, .5, .7), .6), 'MULTIPLY')
+        if ALTO: cor_ = lava(q, tinge(q, tinge(q, cor_, '#a08e58', conta(q, 'MULTIPLY', ruido(q, P, .035, 10, .45, .66), .45)), '#3f4a22', conta(q, 'MULTIPLY', ruido(q, P, 1.6, 7, .52, .7), .5)), .86, .92)  # do alto, relva verde-limão lê como tinta
     if uso == 'rua':
         cor_ = tinge(q, cor_, '#8a8378', conta(q, 'MULTIPLY', ruido(q, P, .8, 9, .45, .7), .2), 'MULTIPLY'); cor_ = tinge(q, cor_, '#8d7b64', conta(q, 'MULTIPLY', ruido(q, P, .3, 9, .5, .75), .1))  # mancha forte lia como carpete
     if uso == 'movel':
@@ -183,6 +185,7 @@ def terra(k, meio=74.3, borda=7.6):
     pista = conta(q, 'ABSOLUTE', conta(q, 'SUBTRACT', conta(q, 'ABSOLUTE', z, 0), 2), 0); sulco = conta(q, 'MULTIPLY', faixa(q, conta(q, 'ABSOLUTE', conta(q, 'SUBTRACT', pista, .75), 0), .1, .42, 1, 0), ruido(q, P, .5, 5, .3, .55, .45, 1))
     r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb('#94654a'), rgb('#b58a69'); e[0].position, e[1].position = .1, .9; q.liga(ruido(q, P, .7, 12, .2, .8), r.inputs[0]); c = tinge(q, r.outputs[0], '#c79c76', conta(q, 'MULTIPLY', sulco, .55)); c = tinge(q, c, '#5f3a27', conta(q, 'MULTIPLY', ruido(q, P, 9, 8, .5, .8), .3))
     v = q.n('TexVoronoi'); v.inputs['Scale'].default_value = 26; q.liga(P, v.inputs['Vector']); sv = q.n('SeparateColor'); q.liga(v.outputs['Color'], sv.inputs[0]); pedra = conta(q, 'MULTIPLY', conta(q, 'MULTIPLY', faixa(q, v.outputs['Distance'], .2, .38, 1, 0), conta(q, 'GREATER_THAN', sv.outputs[0], .72)), conta(q, 'SUBTRACT', 1, conta(q, 'MULTIPLY', sulco, .8))); c = tinge(q, c, '#b9a590', conta(q, 'MULTIPLY', pedra, .75))
+    if ALTO: c = lava(q, tinge(q, c, '#a3896a', conta(q, 'MULTIPLY', ruido(q, P, .09, 9, .4, .65, estica=(.35, 1, 1)), .7)), .82, .82)
     p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .1; n = None
     for h, f in ((conta(q, 'MULTIPLY', sulco, -1), .06), (ruido(q, P, 2.2, 8, .25, .75), .05), (ruido(q, P, 30, 6, .3, .7), .008), (pedra, .012)): b = q.n('Bump'); b.inputs['Strength'].default_value = .9; b.inputs['Distance'].default_value = f; q.liga(h, b.inputs['Height']); n and q.liga(n, b.inputs['Normal']); n = b.outputs[0]
     q.liga(n, p.inputs['Normal']); a = faixa(q, conta(q, 'ADD', conta(q, 'ABSOLUTE', z, 0), ruido(q, P, 2.5, 6, .3, .7, -.4, .4)), borda - .45, borda, 1, 0); m = q.n('MixShader'); q.liga(a, m.inputs[0]); q.liga(q.n('BsdfTransparent').outputs[0], m.inputs[1]); q.liga(p.outputs[0], m.inputs[2]); return q.fim(m.outputs[0])
@@ -197,7 +200,10 @@ def campo(k, i):
     q = No(k); x = desenho(q, i); pos = q.n('NewGeometry'); mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (1 / 2.6,) * 3; q.liga(pos.outputs['Position'], mp.inputs[0]); g = q.n('TexImage', image=img(arq('leafy_grass', 'cor'), True)); q.liga(mp.outputs[0], g.inputs[0])
     r = q.n('TexNoise'); r.inputs['Scale'].default_value = .09; r.inputs['Detail'].default_value = 9; q.liga(pos.outputs['Position'], r.inputs['Vector']); s = q.n('MapRange'); s.inputs[1].default_value = .42; s.inputs[2].default_value = .62; q.liga(r.outputs[0], s.inputs[0])
     a = q.n('Mix', data_type='RGBA'); q.liga(s.outputs[0], a.inputs[0]); q.liga(rampa(q, g.outputs[0], ('#2c3a14', '#7f9142', .5)), a.inputs[6]); q.liga(rampa(q, g.outputs[0], ('#54492a', '#ac9a60', .5)), a.inputs[7]); b = q.n('Mix', data_type='RGBA'); b.inputs[0].default_value = .35; q.liga(a.outputs[2], b.inputs[6]); q.liga(x.outputs[0], b.inputs[7])
-    p = q.n('BsdfPrincipled'); q.liga(b.outputs[2], p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .05; return q.fim(p.outputs[0])
+    co = b.outputs[2]
+    if ALTO:  # pasto visto do alto: touceiras, capim seco e terra aparecendo
+        P = pos.outputs['Position']; co = tinge(q, co, '#a5925f', conta(q, 'MULTIPLY', ruido(q, P, .05, 12, .47, .62), .6)); co = tinge(q, co, '#333d1b', conta(q, 'MULTIPLY', conta(q, 'MULTIPLY', ruido(q, P, .55, 6, .52, .6), ruido(q, P, .06, 5, .35, .6)), .75)); co = lava(q, tinge(q, co, '#2e371a', conta(q, 'MULTIPLY', ruido(q, P, 2.4, 5, .55, .68), .5)), .76, .82)
+    p = q.n('BsdfPrincipled'); q.liga(co, p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .05; return q.fim(p.outputs[0])
 def cortina(k):
     q = No(k); a = q.n('BsdfDiffuse'); b = q.n('BsdfTranslucent'); a.inputs[0].default_value = b.inputs[0].default_value = rgb('#f3ece0'); m = q.n('MixShader'); m.inputs[0].default_value = .45; g = q.n('NewGeometry'); bu = q.n('Bump'); bu.inputs['Strength'].default_value = .5; bu.inputs['Distance'].default_value = .012; q.liga(conta(q, 'ADD', ruido(q, g.outputs['Position'], 7, 4, .3, .7), ruido(q, g.outputs['Position'], 1, 2, .3, .7, 0, .12, estica=(260, 260, 90))), bu.inputs['Height']); q.liga(bu.outputs[0], a.inputs['Normal']); q.liga(bu.outputs[0], b.inputs['Normal']); q.liga(a.outputs[0], m.inputs[1]); q.liga(b.outputs[0], m.inputs[2]); return q.fim(m.outputs[0])
 def chama(k):
@@ -619,7 +625,10 @@ for o in [o for o in solidos if o.data.name.startswith(('casa_forro', 'casa_madE
             l = bpy.data.lights.new('spot', 'AREA'); l.shape = 'DISK'; l.size = .14; l.spread = math.radians(130); l.energy = 26 if NOITE else 15; l.color = (1, .78, .55) if NOITE else (1, .9, .78); q_ = bpy.data.objects.new('spot', l); q_.location = (x0_ + (a + .5) * (x1_ - x0_) / nx, y0_ + (b_ + .5) * (y1_ - y0_) / ny, z_); raiz.objects.link(q_); q_.visible_camera = False
 # ---------- câmera (o céu entra na hora da foto) ----------
 v = C.to_3x3() @ (Vector(d['luz']['de']) - Vector(d['luz']['para'])); cena['sol'] = math.atan2(v.y, v.x); cena['noite'] = NOITE; cena['mat'] = MAT
-cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); raiz.objects.link(cam); cena.camera = cam; cd.sensor_fit = 'VERTICAL'; cd.angle = math.radians(d['cam']['fov']); qx, qy, qz, qw = d['cam']['q']
+if ALTO:  # o terreno do site acaba a 1 km e o céu de baixo aparecia como mar: pasto e mata até o horizonte
+    q = No('longe'); P = q.n('NewGeometry').outputs['Position']; b = q.n('RGB'); b.outputs[0].default_value = rgb('#68703f'); c = tinge(q, b.outputs[0], '#a08f62', ruido(q, P, .004, 9, .42, .6)); c = tinge(q, c, '#2f3a1c', conta(q, 'MULTIPLY', ruido(q, P, .0025, 10, .5, .58), .85))
+    p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = 0; me = bpy.data.meshes.new('longe'); me.from_pydata([(x * 4e5, y * 4e5, -1.5) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)]); me.materials.append(q.fim(p.outputs[0])); objeto('longe', me, Matrix())
+cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); raiz.objects.link(cam); cena.camera = cam; cd.clip_end = 8e5; cd.sensor_fit = 'VERTICAL'; cd.angle = math.radians(d['cam']['fov']); qx, qy, qz, qw = d['cam']['q']
 from mathutils import Quaternion
 cam.matrix_world = C @ (Matrix.Translation(d['cam']['pos']) @ Quaternion((qw, qx, qy, qz)).to_matrix().to_4x4())
 cena.render.engine = 'CYCLES'; cena.cycles.device = 'CPU'; cena.cycles.use_denoising = True; cena.cycles.max_bounces = 10; cena.cycles.transparent_max_bounces = 24; cena.cycles.caustics_reflective = False; cena.cycles.caustics_refractive = False; cena.cycles.sample_clamp_indirect = 6; cena.view_settings.view_transform = 'AgX'; cena.view_settings.look = 'AgX - Medium High Contrast'

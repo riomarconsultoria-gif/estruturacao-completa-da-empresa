@@ -5,7 +5,7 @@ confere() { echo "$1  $2" | sha256sum -c --quiet; }
 case $C in # as três vistas de perto: quintal, jantar e sala de fotos.sh
   sobrado) W="-14.5095,1.95,11.9786 -19.7095,1.95,26.4786 -19.6095,1.95,31.7786" H="#q3-l11-$C";; terrea) W="-14.5095,1.95,12.9786 -18.9095,1.95,22.5786 -18.7095,1.95,32.2786" H="#q3-l11-$C";;
   chale) W="-14.5095,1.95,13.9786 -19.8095,1.96,26.5786 -20.3095,1.95,33.2786" H="#q3-l11-$C";; concreto) W="-14.5095,1.95,12.9786 -19.8095,1.96,26.5786 -20.1095,1.95,30.9786" H="#q3-l11-$C";;
-  lazer) W="-97.2619,1.65,71.6119" H="#clube";; *) echo "casa desconhecida: $C"; exit 1;; esac
+  lazer) W="-97.2619,1.65,71.6119" H="#clube";; alto) W= H="#condominio";; *) echo "casa desconhecida: $C"; exit 1;; esac
 [ -e ok-py ] || { python3 -m venv venv; $PY -m pip install -q bpy==5.3.1 numpy pillow; $PY -c 'import bpy'; touch ok-py; diz blender; }
 [ -s "$V/testes/three.js" ] || { curl -sSfL https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js -o three.js; confere 08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7 three.js; cp three.js "$V/testes/three.js"; }
 [ -s carro/CarConcept.glb ] || { mkdir -p carro; curl -sSfL https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb -o carro/x; confere c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b carro/x; mv carro/x carro/CarConcept.glb; }
