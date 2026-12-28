@@ -94,7 +94,7 @@ def vidro(nome, cor='#f6faf8', ior=1.45, passa=.99):
 def desenho(q, i):
     """Imagem que o próprio site desenhou (planta, calçada, quadros), com a repetição original."""
     p = f'/tmp/claude-0/desenho_{os.path.basename(BASE)}_{i["id"]}.png' if not os.path.isdir(os.path.dirname(SAIDA)) else os.path.join(os.path.dirname(SAIDA), f'desenho_{os.path.basename(BASE)}_{i["id"]}.png')
-    if not os.path.exists(p): open(p, 'wb').write(base64.b64decode(i['map']['png'].split(',')[1]))
+    with open(p, 'wb') as f: f.write(base64.b64decode(i['map']['png'].split(',')[1]))  # sempre: a numeração muda a cada exportação
     uv = q.n('UVMap', uv_map='site'); mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (*i['map']['rep'], 1); mp.inputs['Location'].default_value = (*i['map']['off'], 0); q.liga(uv.outputs[0], mp.inputs[0]); x = q.n('TexImage', image=img(p, True)); q.liga(mp.outputs[0], x.inputs[0]); return x
 def com_desenho(nome, i, grao='concrete_wall_008', metros=2.2, rug=.85, relevo=.35, prof=.01, forca=.75, vc=False, acesa=0, uso=None, volume=0):
     """Desenho do site por cima do grão de uma foto: guarda a paginação certa e tira a cara de pintura chapada."""
