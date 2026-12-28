@@ -10,6 +10,8 @@ A cena do site vira foto aqui. Tudo é gratuito e roda na nuvem; o aparelho de q
 
 Clube e portaria cabem numa cena só: `node exporta.js '#clube' lazer`, `VISTAS=-97.2619,1.65,71.6119 python monta.py lazer lazer.blend dia ph` e `CASA=lazer bash fotos.sh <pasta> clube portaria`. Pasta nova de fotos só aparece no site depois de entrar em `PRONTAS`, em `src/revelar.js`.
 
+Para dividir o trabalho entre várias máquinas, `bash maquina.sh <pasta> <casa> <fotos…>` faz os cinco passos numa máquina limpa e manda cada foto pronta para o ramo `fotos/<casa>`.
+
 `texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`). Mais dois preparos do 3D ao vivo:
 
 - **Árvores** (`site/assets/arvore`): `python arvore.py malha <jacaranda_tree.blend> jacaranda_tree_LOD1 <pasta>/jacaranda` faz a árvore de perto; `python arvore.py vistas … <pasta>/jac` fotografa as 64 vistas da árvore de longe (2 minutos); `python fronde.py <texturas do modelo> ../site/assets/arvore/fronde.webp <pasta>/jac` recorta as folhas e grava as imagens.
