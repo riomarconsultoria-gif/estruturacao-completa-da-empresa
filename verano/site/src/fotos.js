@@ -15,12 +15,12 @@ function textura(k, metros, cor) { return (FEITAS[`${k}|${metros}`] ??= (() => {
 export const foto = (k, metros, relevo = 1) => (IMG[k] && IMG[`${k}-relevo`] ? { map: textura(k, metros, true), normalMap: textura(`${k}-relevo`, metros), normalScale: new THREE.Vector2(relevo, relevo), ...(IMG[`${k}-face`] && { roughnessMap: textura(`${k}-face`, metros), aoMap: textura(`${k}-face`, metros) }) } : null);
 /** A imagem de rugosidade tem média .75: `r` é a rugosidade média que se quer. */ export const aspero = (f, r) => (f?.roughnessMap ? r / .75 : r);
 
-// Luz do céu calculada fora do aparelho para cada casa (verano/render/luz.py): dois pixels por ponto de uma grade de 36 x 16 x 52.
-const LUZES = {}, GRADE = [36, 16, 52], volume = (b, g, f) => { const t = new THREE.Data3DTexture(b, ...g); t.format = f; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+// Luz do céu calculada fora do aparelho para cada casa (verano/render/luz.py): dois pixels por ponto de uma grade de 36 x 16 x 52, ou o dobro em cada lado, conforme a largura da imagem.
+const LUZES = {}, volume = (b, g, f) => { const t = new THREE.Data3DTexture(b, ...g); t.format = f; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 /** Campo aberto: vale até a da casa chegar. */ export const ceuAberto = [volume(new Uint8Array([128, 128, 128, 128]), [1, 1, 1], THREE.RGBAFormat), volume(new Uint8Array([128, 128]), [1, 1, 1], THREE.RGFormat)];
 /** [luz e direção, tom] da casa; promessa. */
 export const luzDaCasa = (casa) => (LUZES[casa] ??= fetch(`assets/luz/${casa}.webp`).then((r) => { if (!r.ok) throw new Error(`luz ${casa}: ${r.status}`); return r.blob(); }).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then((i) => {
-  const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data, n = GRADE[0] * GRADE[1] * GRADE[2], a = new Uint8Array(n * 4), t = new Uint8Array(n * 2);
+  const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data, GRADE = [36, 16, 52].map((l) => l * i.width / 312), n = GRADE[0] * GRADE[1] * GRADE[2], a = new Uint8Array(n * 4), t = new Uint8Array(n * 2);
   for (let k = 0; k < n; k++) { const p = k * 8; a.set([d[p], d[p + 1], d[p + 2], d[p + 4]], k * 4); t.set([d[p + 5], d[p + 6]], k * 2); } return [volume(a, GRADE, THREE.RGBAFormat), volume(t, GRADE, THREE.RGFormat)]; }).catch((e) => { console.warn('Luz da casa não carregou; fica a do campo aberto:', e); LUZES[casa] = null; return ceuAberto; }));
 
 function abrirCarro(b) { // cabeçalho com [material, vértices, índices]; depois posição (décimos de milímetro), normal e índices
