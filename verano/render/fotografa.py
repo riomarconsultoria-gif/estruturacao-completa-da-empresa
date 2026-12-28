@@ -2,7 +2,9 @@
 # CEU=nome do HDRI, FORCA=força do céu, LUZ=força das luzes da casa, SHIFT=sobe o quadro sem inclinar a câmera (linhas verticais retas)
 import bpy, sys, os, math, numpy as np
 from mathutils import Matrix, Euler, Vector
-b, saida, W, H, n = sys.argv[-5:]; bpy.ops.wm.open_mainfile(filepath=b); c = bpy.context.scene; r = c.render; r.resolution_x, r.resolution_y, r.resolution_percentage = int(W), int(H), 100; c.cycles.samples = int(n); c.cycles.use_adaptive_sampling = True; c.cycles.adaptive_threshold = .02
+b, saida, W, H, n = sys.argv[-5:]; bpy.ops.wm.open_mainfile(filepath=b); falta = [i.filepath for i in bpy.data.images if i.source == 'FILE' and not i.packed_file and not os.path.exists(bpy.path.abspath(i.filepath))]
+if falta: sys.exit(f'Error: {len(falta)} texturas fora do lugar, a foto sairia rosa: {falta[:3]}')
+c = bpy.context.scene; r = c.render; r.resolution_x, r.resolution_y, r.resolution_percentage = int(W), int(H), 100; c.cycles.samples = int(n); c.cycles.use_adaptive_sampling = True; c.cycles.adaptive_threshold = .02
 ceu = os.environ.get('CEU') or ('evening_road_01_puresky' if c['noite'] else 'kloofendal_48d_partly_cloudy_puresky')
 w = bpy.data.worlds.new('ceu'); c.world = w; w.use_nodes = True; t = w.node_tree; bg = t.nodes['Background']; env = t.nodes.new('ShaderNodeTexEnvironment'); mp = t.nodes.new('ShaderNodeMapping'); tc = t.nodes.new('ShaderNodeTexCoord'); env.image = bpy.data.images.load(f"{c['mat']}/hdr/{ceu}.hdr"); t.links.new(tc.outputs['Generated'], mp.inputs[0]); t.links.new(mp.outputs[0], env.inputs[0]); t.links.new(env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = float(os.environ.get('FORCA', 1))
 if 'SOLDE' in os.environ: v = Vector(tuple(map(float, os.environ['SOLDE'].split(',')))); c['sol'] = math.atan2(-v.z, v.x) # direção do sol nos eixos do site

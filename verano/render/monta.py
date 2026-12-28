@@ -419,4 +419,4 @@ from mathutils import Quaternion
 cam.matrix_world = C @ (Matrix.Translation(d['cam']['pos']) @ Quaternion((qw, qx, qy, qz)).to_matrix().to_4x4())
 cena.render.engine = 'CYCLES'; cena.cycles.device = 'CPU'; cena.cycles.use_denoising = True; cena.cycles.max_bounces = 10; cena.cycles.transparent_max_bounces = 24; cena.cycles.caustics_reflective = False; cena.cycles.caustics_refractive = False; cena.cycles.sample_clamp_indirect = 6; cena.view_settings.view_transform = 'AgX'; cena.view_settings.look = 'AgX - Medium High Contrast'
 cena['lote'] = json.dumps(d['lote'])
-bpy.ops.file.make_paths_absolute(); bpy.ops.wm.save_as_mainfile(filepath=SAIDA, compress=False); print('salvo', SAIDA)
+bpy.ops.file.make_paths_absolute(); bpy.ops.wm.save_as_mainfile(filepath=SAIDA, compress=False, relative_remap=False); print('salvo', SAIDA)
