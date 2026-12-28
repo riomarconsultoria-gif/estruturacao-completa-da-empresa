@@ -33,7 +33,7 @@ for (const k of ['standard', 'physical', 'lambert']) THREE.ShaderLib[k].uniforms
 K.lights_pars_begin += `
 uniform vec3 nuvens; float acasoN(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float manchaN(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(acasoN(i), acasoN(i + vec2(1, 0)), f.x), mix(acasoN(i + vec2(0, 1)), acasoN(i + 1.), f.x), f.y); }
-float sobNuvem(vec3 vista) { if (nuvens.z <= 0.) return 1.; vec2 q = ((vec4(vista, 0.) * viewMatrix).xz + cameraPosition.xz + nuvens.xy) / 170.; float n = manchaN(q) * .56 + manchaN(q * 2.3 + 7.) * .28 + manchaN(q * 5.9 + 3.) * .16; return 1. - nuvens.z * smoothstep(.53, .62, n); }`;
+float sobNuvem(vec3 vista) { if (nuvens.z <= 0.) return 1.; vec2 q = ((vec4(vista, 0.) * viewMatrix).xz + cameraPosition.xz + nuvens.xy) / 170.; float n = manchaN(q) * .64 + manchaN(q * 3.1 + 7.) * .36; return 1. - nuvens.z * smoothstep(.53, .62, n); }`;
 K.lights_fragment_begin = K.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', '$& directLight.color *= sobNuvem( geometryPosition );');
 // Perspectiva aérea: com a distância o ar tira primeiro o azul do que se vê e devolve o azul do céu; só depois vem a névoa do horizonte.
 K.fog_fragment = K.fog_fragment.replace('gl_FragColor.rgb = mix(', 'vec3 passa = exp( - max( vFogDepth - 230., 0. ) * vec3( .0002, .0004, .0007 ) ); gl_FragColor.rgb = gl_FragColor.rgb * passa + fogColor * vec3( .7, .8, .92 ) * ( 1. - passa );\n\tgl_FragColor.rgb = mix(');

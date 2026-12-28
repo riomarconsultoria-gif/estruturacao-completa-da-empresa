@@ -251,7 +251,7 @@ const LAMPADAS = { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.V
 const LUZ_CEU = { luzCeu: { value: ceuAberto[0] }, luzTom: { value: ceuAberto[1] }, ondeCasa: { value: new THREE.Matrix4() } };
 const comLampada = (s) => { refletirComodo(s); s.uniforms.lampadas = LAMPADAS; Object.assign(s.uniforms, LUZ_CEU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 lampadas[3]; uniform mat4 ondeCasa; uniform highp sampler3D luzCeu, luzTom;')
   .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-  { vec3 nM = (vec4(normal, 0.) * viewMatrix).xyz, pM = (vec4(-vViewPosition, 0.) * viewMatrix).xyz + cameraPosition + nM * .32, nC = normalize(mat3(ondeCasa) * nM), pC = ((ondeCasa * vec4(pM, 1.)).xyz - vec3(-9.9, .15, -29.5)) / vec3(19.8, 8.25, 30.3);
+  { vec3 nM = (vec4(normal, 0.) * viewMatrix).xyz, pM = (vec4(-vViewPosition, 0.) * viewMatrix).xyz + cameraPosition + nM * .2, nC = normalize(mat3(ondeCasa) * nM), pC = ((ondeCasa * vec4(pM, 1.)).xyz - vec3(-9.9, .15, -29.5)) / vec3(19.8, 8.25, 30.3);
     vec3 borda = min(pC, 1. - pC); float dentro = smoothstep(0., .06, min(borda.x, min(borda.z, 1. - pC.y))); vec4 lc = texture(luzCeu, pC) * 2.; vec2 tom = texture(luzTom, pC).rg * 2.; float lz = max(lc.x + dot(lc.yzw - 1., nC) * .55, lc.x * .45) + .05; vec3 vem = mix(vec3(tom.x, 1., tom.y), vec3(1.), .7); vem *= pow(lz, .48) / dot(vem, vec3(.3, .59, .11));
     vem = mix(vec3(1.), vem, dentro); reflectedLight.indirectDiffuse *= vem; reflectedLight.indirectSpecular *= mix(vem, vec3(1.), max(.12, noQuarto));
   #ifdef USE_CLEARCOAT

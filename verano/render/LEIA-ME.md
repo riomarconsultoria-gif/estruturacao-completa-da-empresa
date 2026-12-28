@@ -37,3 +37,10 @@ As árvores das fotos são modelos parecidos (o ipê é um jacarandá recolorido
 - **Céu físico** (`fotografa.py`, quando há `SOLDE` e não há `CEU`): sol na altura exata da hora do site; do céu fotografado ficam só as nuvens.
 
 Exporte de novo (`exporta.js`) sempre que os nomes das árvores do site mudarem: cena antiga perde as árvores sem dar erro.
+
+## Técnicas do 3D ao vivo (aprovadas em 28/12/2026)
+- **6, foto projetada** (`site/src/revelar.js`, `imagem.js`): com a foto cheia na tela, o aparelho guarda até onde ela enxerga em volta (mapa de fundura); quando a câmera anda, a foto continua colada nas paredes e nos móveis até a do próximo ponto entrar. Onde ela não enxerga, aparece o 3D. Teste: `testes/cola.js`.
+- **7, luz pré-calculada** (`luz.py`): um ponto a cada 27 cm (antes, 55 cm).
+- **8, reflexo do cômodo** (`site/src/comodo.js`): vidro, piso e metal refletem o cômodo no lugar certo. Vale para superfícies com brilho; as foscas ficam de fora para não pesar. Teste: `testes/comodo.js`.
+- **9, gramado e asfalto sem repetição** (hex-tiling, `site/src/vivo.js`) e **10, ar à distância e sombra de nuvem** (`site/src/superficie.js`). Teste: `testes/alto.js`.
+- Peso: `testes/quadro.js <versão A> <versão B> <lugar>` compara o tempo por quadro de duas versões do site.

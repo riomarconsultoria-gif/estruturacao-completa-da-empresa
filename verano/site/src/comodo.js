@@ -10,8 +10,8 @@ export function refletirComodo(s) {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D quarto; uniform vec3 quartoDe, quartoAte, quartoMeio; uniform float quartoVale;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
   float noQuarto = 0.;
   #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
-  if (quartoVale > 0.) { vec3 pM = (vec4(-vViewPosition, 0.) * viewMatrix).xyz + cameraPosition, rM = normalize((vec4(reflect(-geometryViewDir, normal), 0.) * viewMatrix).xyz), rC = mat3(ondeCasa) * rM + 1e-4, pC = (ondeCasa * vec4(pM, 1.)).xyz + rC * .12, folga = min(pC - quartoDe, quartoAte - pC);
-    noQuarto = quartoVale * smoothstep(0., .1, min(folga.x, min(folga.y * .25, folga.z))); vec3 alem = (mix(quartoDe, quartoAte, step(0., rC)) - pC) / rC;
+  if (quartoVale > 0. && material.roughness < .6) { vec3 pM = (vec4(-vViewPosition, 0.) * viewMatrix).xyz + cameraPosition, rM = normalize((vec4(reflect(-geometryViewDir, normal), 0.) * viewMatrix).xyz), rC = mat3(ondeCasa) * rM + 1e-4, pC = (ondeCasa * vec4(pM, 1.)).xyz + rC * .12, folga = min(pC - quartoDe, quartoAte - pC);
+    noQuarto = quartoVale * smoothstep(.6, .5, material.roughness) * smoothstep(0., .1, min(folga.x, min(folga.y * .25, folga.z))); vec3 alem = (mix(quartoDe, quartoAte, step(0., rC)) - pC) / rC;
     if (noQuarto > 0.) radiance = mix(radiance, textureCubeUV(quarto, normalize(pM + rM * (min(alem.x, min(alem.y, alem.z)) + .12) - quartoMeio), material.roughness).rgb, noQuarto); }
   #endif`);
 }

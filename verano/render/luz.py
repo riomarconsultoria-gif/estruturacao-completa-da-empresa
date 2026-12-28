@@ -1,6 +1,6 @@
 # Quanta luz do céu (direta e rebatida) chega em cada ponto dentro e em volta da casa, comparada com o campo aberto. O 3D ao vivo multiplica a luz do ambiente por isto.
 # python luz.py <casa>.tri <site>/assets/luz/<casa>.webp [direções] ; precisa de numpy, pillow e embreex. A base vem de luz.js.
-# Saída: imagem sem perda, 624 x 768 (F = 2: um ponto a cada 27 cm; o site descobre F pela largura), dois pixels por ponto da GRADE (x corre mais rápido, depois y e z). Bytes 0-3: média e inclinação em x, y, z (v/127,5: média de 0 a 2; inclinação de -1 a 1); bytes 4-5: tom (vermelho/verde e azul/verde, de 0 a 2).
+# Saída: imagem sem perda, 624 x 768 (F = 2: um ponto a cada 27 cm; o site descobre F pela largura), dois pixels por ponto da GRADE (x corre mais rápido, depois y e z). Bytes 0-3: média e inclinação em x, y, z (v/127,5: média de 0 a 2; inclinação de -1 a 1); bytes 4-5: tom (vermelho/verde e azul/verde, de 0 a 2). Passos de 2 e de 4 em 255: o arquivo cai pela metade e a diferença não se vê.
 import sys, numpy as np
 from PIL import Image
 from embreex import rtcore_scene as rtcs
@@ -50,5 +50,5 @@ while R.any():  # ponto dentro de parede ou móvel: recebe a média dos vizinhos
     for e in range(3):
         for u in (-1, 1): bom = ~np.roll(R, u, e); s += np.roll(G, u, e) * bom[..., None]; w += bom
     novo = R & (w > 0); G[novo] = (s / np.maximum(w, 1)[..., None])[novo]; R &= ~novo
-B = np.clip(np.concatenate([G[..., :1] * 127.5, G[..., 1:4] * 127.5 + 127.5, G[..., 4:] * 127.5], -1).round(), 0, 255).astype(np.uint8); Image.fromarray(B.transpose(2, 1, 0, 3).reshape(192 * F * F, 312 * F, 3)).save(saida, lossless=True, quality=100, method=6)
+B = np.clip(np.concatenate([G[..., :1] * 127.5, G[..., 1:4] * 127.5 + 127.5, G[..., 4:] * 127.5], -1).round(), 0, 255).astype(np.uint8); B[..., 0] = B[..., 0] // 2 * 2; B[..., 1:] = np.minimum(B[..., 1:] + 2, 255) // 4 * 4; Image.fromarray(B.transpose(2, 1, 0, 3).reshape(192 * F * F, 312 * F, 3)).save(saida, lossless=True, quality=100, method=6)
 print(saida, B.shape, 'média', G[..., 0].min().round(2), G[..., 0].mean().round(2), G[..., 0].max().round(2), 'dentro de peça', int(ruim.sum()))
