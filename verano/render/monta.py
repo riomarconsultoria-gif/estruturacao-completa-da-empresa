@@ -256,12 +256,12 @@ def capa(L, W, H, jeito):
     """Capa costurada: a borda franze, o meio sobra. Peças iguais usam a mesma conta."""
     k = (*(round(x, 2) for x in (L, W, H)), jeito)
     if k in CAPAS: return CAPAS[k]
-    murcho, franze, sobra, pressao, raio = dict(solta=(.62, .035, .06, 2.2, .045), justa=(.93, .01, .025, .8, .03), almofada=(.05, .04, .04, 9, .03), cama=(.9, .015, .045, .25, .05))[jeito]
+    murcho, franze, sobra, pressao, raio = dict(solta=(.92, .006, .03, .5, .07), justa=(.97, .003, .012, .35, .022), almofada=(.45, 0, .03, 2, .10), cama=(.9, .015, .045, .25, .05), manta=(1, 0, .015, .1, .03))[jeito]
     v, f, uv, ix, (nx, ny, nz) = caixa(L, W, H, max(.012, min(.03, max(L, W) / 40))); q = v.copy(); raio = min(raio, W * .3); a = np.array([L / 2 - raio, W / 2 - raio]); d = np.maximum(np.abs(q[:, :2]) - a, 0); n = np.linalg.norm(d, axis=1)
     q[:, :2] = np.where(d.min(1)[:, None] > 0, np.sign(q[:, :2]) * (a + d * (d.max(1) / np.maximum(n, 1e-9))[:, None]), q[:, :2]); q[:, 2] *= murcho  # quina redonda, vista de cima
     face = np.abs(np.abs(v[:, 2]) - H / 2) < 1e-6; pano = np.where(face, np.clip(np.minimum(L / 2 - np.abs(v[:, 0]), W / 2 - np.abs(v[:, 1])) / .035, 0, 1), np.clip((H / 2 - np.abs(v[:, 2])) / .035, 0, 1))
     w = simula(q + rng.normal(0, .0012, q.shape), f, pano, franze, sobra, pressao); lo, hi = w.min(0), w.max(0); w = (w - (lo + hi) / 2) * np.array([L, W, H]) / (hi - lo)
-    if jeito != 'cama':  # vivo: o cordãozinho da costura
+    if jeito not in ('cama', 'manta'):  # vivo: o cordãozinho da costura
         w, uv = list(map(tuple, w)), list(uv)
         for z in ((nz // 2,) if jeito == 'almofada' else (0, nz)):
             l = [ix[i, 0, z] for i in range(nx)] + [ix[nx, j, z] for j in range(ny)] + [ix[i, ny, z] for i in range(nx, 0, -1)] + [ix[0, j, z] for j in range(ny, 0, -1)]; P = np.array([w[i] for i in l]); P = (P + np.roll(P, 1, 0) + np.roll(P, -1, 0)) / 3; t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.linalg.norm(t, axis=1, keepdims=True); a = np.cross(t, [0, 0, 1.]); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(t, a); r = .004; P += a * r * .8 * np.sign((a * P).sum(1, keepdims=True)); b0, m = len(w), len(l)
@@ -291,7 +291,8 @@ def estofa(nm, co, tri, M, m):
         if len(ts) != 108 or nm == 'casa_pano': continue
         n = np.cross(pt[:, 1] - pt[:, 0], pt[:, 2] - pt[:, 0]); ar = np.linalg.norm(n, axis=1); n /= np.maximum(ar[:, None], 1e-9); a = n[ar.argmax()]; b = n[np.where(np.abs(n @ a) < .1, ar, 0).argmax()]; R = np.stack([a, b, np.cross(a, b)]); p = q @ R.T; lo, hi = p.min(0), p.max(0); tam = hi - lo; o = np.argsort(-tam); L, W, H = tam[o]
         if H < .05: continue
-        jeito = 'cama' if W > 1.1 else 'almofada' if nm == 'casa_almofada' or H > .2 and W < .5 and L > .7 and nm == 'casa_tecido' else 'justa' if W > .9 or L > 1.5 or H < .12 or W / L < .75 and nm == 'casa_sofa' and L > .9 else 'solta'
+        jeito = 'cama' if W > 1.1 else 'manta' if nm == 'casa_sofa' and L > 1.9 and W < .65 and H < .3 else 'almofada' if nm == 'casa_almofada' or H > .2 and W < .5 and L > .7 and nm == 'casa_tecido' else 'justa' if W > .9 or L > 1.5 or H < .12 or W / L < .75 and nm == 'casa_sofa' and L > .9 else 'solta'
+        if jeito == 'manta': L += .03; H += .032  # por cima do edredom, que estufa
         w, f, uv = capa(L, W, H, jeito); E = R[o]; E[2] *= np.sign(np.linalg.det(E)); gira = np.diag(random.choice([(1, 1, 1), (-1, -1, 1), (1, -1, -1), (-1, 1, -1)])); junta(w @ gira @ E + ((lo + hi) / 2) @ R, f, uv); fica[ts] = False
     if V: me = bpy.data.meshes.new(nm + '_pano'); me.from_pydata(np.concatenate(V).tolist(), [], F); me.uv_layers.new(name='foto').data.foreach_set('uv', np.array(U, np.float32).ravel()); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.materials.append(m); objeto(nm + '_pano', me, C @ M)
     return tri[fica]
