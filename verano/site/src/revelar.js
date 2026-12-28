@@ -10,7 +10,7 @@ const INTEIRA = [0, 0, 1, 1], VISTAS = { // casa: arquivo, posição da câmera 
   terrea: [...RUA, ['sala', -18.7095, 1.95, 32.2786], ['jantar', -18.9095, 1.95, 22.5786], ['suite', -22.8595, 1.96, 27.6286], ['suite-pe', -24.1095, 1.96, 23.4786], ['quintal', -14.5095, 1.95, 12.9786]],
   chale: [...RUA, ['sala', -20.3095, 1.95, 33.2786], ['jantar', -19.8095, 1.96, 26.5786], ['suite', -20.6095, 4.85, 26.9286], ['quintal', -14.5095, 1.95, 13.9786]],
   concreto: [...RUA, ['sala', -20.1095, 1.95, 30.9786], ['jantar', -19.8095, 1.96, 26.5786], ['suite', -22.3895, 5.25, 27.3786], ['suite-pe', -22.7595, 5.25, 31.3786], ['quintal', -14.5095, 1.95, 12.9786]],
-  lazer: [['portaria', -97.2619, 1.65, 71.6119], ['clube', -96.5381, 1.65, -2.669]],
+  lazer: [['portaria', -97.2619, 1.65, 71.6119], ['clube', -96.5381, 1.65, -2.669], ['fogo', -94.0048, 1.65, 3.3024], ['quadras', -103.4143, 1.65, -39.2214], ['playground', -102.9619, 1.65, -1.1309]],
   alto: [['alto', ...MIRANTE[0], [.32222, .18889, .35556, .4]], ['alto-pe', ...MIRANTE[1], [.61667, .05556, .26667, .34444]]] }; // do alto a foto é só o pedaço do 360° que a tela alcança: começo e tamanho, de 0 a 1
 /** Pastas com as fotos já calculadas; o resto fica no 3D. */ const PRONTAS = ['sobrado', 'terrea', 'chale', 'concreto', 'lazer', 'alto'];
 /** Pasta das fotos que valem agora, ou nada. De dia e sem vizinhas; na casa, só neste lote, com pintura clara e sem medidas. Em portaria e clube, 'perto' avisa que há casa de pé à vista: ela não está na foto. */
