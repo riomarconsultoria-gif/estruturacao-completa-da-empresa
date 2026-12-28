@@ -25,7 +25,7 @@ export const luzDaCasa = (casa) => (LUZES[casa] ??= fetch(`assets/luz/${casa}.we
 
 function abrirCarro(b) { // cabeçalho com [material, vértices, índices]; depois posição (décimos de milímetro), normal e índices
   const n = new DataView(b).getUint32(0, true), partes = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n;
-  return partes.map(([m, v, i]) => { const pos = Float32Array.from(new Int16Array(b, o, v * 3), (x) => x / 10000); o += v * 6; const nor = Float32Array.from(new Int8Array(b, o, v * 3), (x) => x / 127); o += v * 3 + (v * 3) % 2; const idx = new Uint16Array(b, o, i); o += i * 2;
+  return partes.map(([m, v, i]) => { const pos = Float32Array.from(new Int16Array(b, o, v * 3), (x) => x / 10000); o += v * 6; const nor = Float32Array.from(new Int16Array(b, o, v * 3), (x) => x / 32767); o += v * 6; const idx = new Uint16Array(b, o, i); o += i * 2;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(v * 2), 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return [g, m]; });
 }
 /** Relevo que se desloca de verdade quando a pessoa anda (paralaxe): até 9 m, desce o olhar pela altura guardada no azul da imagem de rugosidade. `fundo` e `metros` em metros. */
