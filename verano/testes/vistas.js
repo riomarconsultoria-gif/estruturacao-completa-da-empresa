@@ -7,7 +7,7 @@ await p.goto('http://localhost:'+(process.env.PORTA||8124)+'/#'+(casa=='alto'?'c
 const vivo=(f,...a)=>p.evaluate(async([f,a])=>{const m=await import('./src/vivo.js');m[f](...a)},[f,a]),ok=t=>console.log(cel?'cel':'pc','ok',t);
 await calmo();await cheia();ok('foto na frente');
 if(casa=='alto'){await vivo('alternarHora');await some();ok('some ao anoitecer');await vivo('alternarHora');await cheia();ok('volta de dia');
-await p.mouse.move(400,300);await p.mouse.down();await p.mouse.move(460,300,{steps:6});await p.mouse.up();await some();await p.waitForTimeout(1500);A(!await p.evaluate(()=>window._rev.cheia),'foto fora do lugar');ok('arrastou, volta o 3D');A.deepEqual(erros,[]);ok('sem erros');return b.close();}
+await p.mouse.move(200,300);await p.mouse.down();await p.mouse.move(260,300,{steps:6});await p.mouse.up();await some();await p.waitForTimeout(1500);A(!await p.evaluate(()=>window._rev.cheia),'foto fora do lugar');ok('arrastou, volta o 3D');A.deepEqual(erros,[]);ok('sem erros');return b.close();}
 if(casa=='lazer'){await vivo('irLugar','clube');await some();await calmo();await cheia();ok('foto do clube');await vivo('alternarHora');await some();ok('some ao anoitecer');await vivo('alternarHora');await cheia();ok('volta de dia');
 const [longe,perto,festas]=await p.evaluate(async()=>{const {pastaDe:f}=await import('./src/revelar.js'),e=verano.vivo();return [f(e,false),f(e,true),f({...e,lugarId:null},false)]});A.deepEqual([longe,perto,festas],['lazer',null,null]);ok('com casa de pé por perto fica o 3D');
 await vivo('irLugar','fogo');await some();await calmo();await p.waitForTimeout(1500);A(!await p.evaluate(()=>window._rev.cheia),'foto onde não há');ok('fire pit segue em 3D');A.deepEqual(erros,[]);ok('sem erros');return b.close();}
