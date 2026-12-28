@@ -379,7 +379,7 @@ def sem_carro(p, co, tri):
         if k == n and m == ms0: tri = tri[~((co[tri] >= lo) & (co[tri] <= hi)).all(axis=(1, 2))]
     return tri
 PALMA = ('copa:leque', 'copa:palma', 'tronco:leque', 'tronco:palma'); jardim = {}  # palmeiras: não há modelo pronto, vão com o desenho do site
-FORA_ = ('copa:', 'moita:', 'mata', 'grama')
+FORA_ = ('copa:', 'moita:', 'mata', 'grama'); AREIA = (-89.03, -38.14, 5.2, 9.1)  # quadra de areia no site: meio (x, z) e meias medidas
 chao_ob = None; solidos = []; piscinas = []; vasos = []; QUADRO_LADO = liso('quadro_lado', '#17150f', .5)
 for p in d['partes']:
     ids = p['mat'] if isinstance(p['mat'], list) else [p['mat']]; nm = nomes[ids[0]]['nome'] or ''
@@ -395,6 +395,7 @@ for p in d['partes']:
     if not nm and not p['nome'] and p['nv'] == 4 and p['inst'] and nomes[ids[0]]['tipo'] == 'MeshStandardMaterial' and nomes[ids[0]].get('transp') and nomes[ids[0]].get('map'): continue  # placa de pétalas do site: aqui as flores caem uma a uma
     co, tri, uv, cor, nor = carrega(p); tri = sem_carro(p, co, tri) if nm.startswith('casa_') else tri
     if not len(tri): continue
+    if nm == 'predio_linha': na = (abs(co[:, 0] - AREIA[0]) < AREIA[2]) & (abs(co[:, 2] - AREIA[1]) < AREIA[3]); co[na, 1] += .042  # a fita da quadra fica em cima da areia, que aqui tem altura
     ms = instancias(p) if p['inst'] else [matriz(p['M'])]
     if nm == 'casa_agua' and not p['inst']: v = np.array([ms[0] @ Vector(x) for x in co[np.unique(tri)]]); piscinas.append((v.min(0), v.max(0))); continue  # vira bacia de verdade, no fim
     if nm in ('casa_verde', 'casa_viva'):  # cada cartão de folha vira um ramo de verdade
