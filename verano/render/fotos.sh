@@ -12,13 +12,13 @@ esac
 D=$P/$CASA; mkdir -p $D
 f() { m $1 $2 && PANO=1 POS=$2 ROT=0,0 SOLDE=$3 EXPO=$4 LUZ=$5 BRANCO=$6 VIDRO=$7 $PY $R/fotografa.py $P/$CASA.blend $D/p-$1.png ${LARG:-$8} $((${LARG:-$8} / 2)) ${AMOSTRAS:-$9} 2>&1 | grep -iE "Trace|Error|Saved"; }
 m() { [ -s "$D/m-$1.png" ] || MASCARA=1 PANO=1 POS=$2 ROT=0,0 $PY $R/fotografa.py $P/$CASA.blend $D/m-$1.png 2560 1280 6 2>&1 | grep -iE "Trace|Error|Saved"; }
-a() { PANO=1 POS=$2 ROT=0,0 CORTE=$3 SOLDE=.7917,.4472,.4161 EXPO=.45 BRUMA=260,1700,cfd9e2 LUZ=.8 VIDRO=1.25 $PY $R/fotografa.py $P/$CASA.blend $D/p-$1.png ${LARG:-10800} $((${LARG:-10800} / 2)) ${AMOSTRAS:-16} 2>&1 | grep -iE "Trace|Error|Saved"; } # só o pedaço do 360° que a tela alcança, com mais pontos: 3840 x 2160
+a() { PANO=1 POS=$2 ROT=0,0 CORTE=$3 SOLDE=.7917,.4472,.4161 EXPO=.45 BRUMA=$4,1700,cfd9e2 LUZ=.8 VIDRO=1.25 $PY $R/fotografa.py $P/$CASA.blend $D/p-$1.png ${LARG:-10800} $((${LARG:-10800} / 2)) ${AMOSTRAS:-16} 2>&1 | grep -iE "Trace|Error|Saved"; } # só o pedaço do 360° que a tela alcança, com mais pontos: 3840 x 2160
 capa() { ROT=0,0 CEU=kloppenheim_06_puresky GIRO=36 LUZ=2.4 EXPO=.55 BRANCO=7700 SOL=2.5,9,ffa860 POS=$2 FOV=$3 SHIFT=$4 $PY $R/fotografa.py $P/capa.blend $P/$1.png $5 $6 64 2>&1 | grep -iE "Trace|Error|Saved"; }
 for k in "$@"; do case $k in
   sala) f sala $L $S1 1.1 .5 5900 .15 5120 20;; jantar) f jantar $J $S2 .95 .5 5900 .15 5120 20;; quintal) f quintal $Q $S2 .85 .45 "" 1.25 5120 16;;
   suite) f suite $Y $S1 1.1 .5 5900 .15 5120 20;; suite-pe) f suite-pe $YP $S1 1.1 .5 5900 .15 4096 20;;
   chao) f chao -20.8095,1.65,49.1786 $S1 .8 .4 "" 1.25 5120 16;; chao-pe) f chao-pe -20.8095,1.65,52.1786 $S1 .8 .4 "" 1.25 4096 16;;
   clube) f clube -96.5381,1.65,-2.669 $S3 .8 .4 "" 1.25 5120 16;; portaria) f portaria -97.2619,1.65,71.6119 $S3 .8 .4 "" 1.25 5120 16;;
-  alto) a alto 0,79.916,173.8815 .32222,.67778,.18889,.58889;; alto-pe) a alto-pe -276.242,291.863,0 .57222,.92778,.03333,.43333;;
+  alto) a alto 0,79.916,173.8815 .32222,.67778,.18889,.58889 260;; alto-pe) LARG=${LARG:-14400} a alto-pe -276.242,291.863,0 .61667,.88333,.05556,.4 480;;
   capa-pc) capa capa-final -59.6,1.65,49.8 57 -.01 1920 1080;; capa-pe) capa capa-pe-final -61,1.65,50.4 86 -.04 960 1560;;
 esac || exit 1; done
