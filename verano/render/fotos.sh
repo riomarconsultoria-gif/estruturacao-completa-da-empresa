@@ -17,7 +17,7 @@ a() { PANO=1 POS=$2 ROT=0,0 CORTE=$3 SOLDE=.7917,.4472,.4161 EXPO=.45 BRUMA=$4,1
 capa() { ROT=0,0 CEU=kloppenheim_06_puresky GIRO=36 LUZ=2.4 EXPO=.55 BRANCO=7700 SOL=2.5,9,ffa860 POS=$2 FOV=$3 SHIFT=$4 $PY $R/fotografa.py $P/capa.blend $P/$1.png $5 $6 64 2>&1 | grep -iE "Trace|Error|Saved"; }
 for k in "$@"; do case $k in
   sala) f sala $L $S1 1.1 .5 5900 .15 5120 20;; jantar) f jantar $J $S2 .95 .5 5900 .15 5120 20;; quintal) f quintal $Q $S2 .85 .45 "" 1.25 5120 16;;
-  suite) f suite $Y $S1 1.1 .5 5900 .15 5120 20;; suite-pe) f suite-pe $YP $S1 1.1 .5 5900 .15 4096 20;;
+  suite) f suite $Y $S1 1.5 .6 5900 .15 5120 20;; suite-pe) f suite-pe $YP $S1 1.5 .6 5900 .15 4096 20;;
   chao) f chao -20.8095,1.65,49.1786 $S1 .8 .4 "" 1.25 5120 16;; chao-pe) f chao-pe -20.8095,1.65,52.1786 $S1 .8 .4 "" 1.25 4096 16;;
   clube) l clube -96.5381,1.65,-2.669;; portaria) l portaria -97.2619,1.65,71.6119;;
   salao) f salao -103.9571,1.77,25.1976 $S3 1.1 .5 5900 .15 5120 20;; fogo) l fogo -94.0048,1.65,3.3024;; playground) l playground -102.9619,1.65,-1.1309;; poliesportiva) l poliesportiva -100.3381,1.65,-10.3595;;
