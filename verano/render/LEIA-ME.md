@@ -10,6 +10,8 @@ A cena do site vira foto aqui. Tudo é gratuito e roda na nuvem; o aparelho de q
 
 Clube e portaria cabem numa cena só: `node exporta.js '#clube' lazer`, `VISTAS=-97.2619,1.65,71.6119 python monta.py lazer lazer.blend dia ph` e `CASA=lazer bash fotos.sh <pasta> clube portaria`. Pasta nova de fotos só aparece no site depois de entrar em `PRONTAS`, em `src/revelar.js`.
 
+Vista do alto: `node exporta.js '#condominio' alto`, `python monta.py alto alto.blend dia ph` e `CASA=alto bash fotos.sh <pasta> alto alto-pe` (uma foto para tela deitada, outra para o celular em pé; 6 e 11 minutos com 4 núcleos). `BRUMA=começo,alcance,cor` em `fotografa.py` põe o ar da distância. A câmera é fixa: posição em `MIRANTE` e pedaço da imagem em `VISTAS.alto`, em `src/revelar.js`; mudou um, refaça a foto. A foto só vale com a câmera parada, e o celular deitado fica no 3D. Teste: `node vistas.js pc|cel alto`.
+
 Para dividir o trabalho entre várias máquinas, `bash maquina.sh <pasta> <casa> <fotos…>` faz os cinco passos numa máquina limpa e manda cada foto pronta para o ramo `fotos/<casa>`.
 
 `texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`). Mais dois preparos do 3D ao vivo:
