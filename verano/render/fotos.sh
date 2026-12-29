@@ -1,6 +1,6 @@
 # CASA=terrea bash fotos.sh <pasta com terrea.blend> <nomes...> : calcula as fotos da casa no lote 11 em <pasta>/terrea, uma por vez (cada uma usa ~7 GB de memória). Clube e portaria: CASA=lazer bash fotos.sh <pasta com lazer.blend> clube portaria salao fogo playground poliesportiva quadras padel areia
 # Capas: precisam de capa.blend na pasta. LARG e AMOSTRAS menores servem para prova rápida.
-# Interior: branco em 5900 K, senão o lado de fora azula (campo vira lago e terra vira asfalto); VIDRO baixo tira o reflexo das lâmpadas.
+# Interior: branco em 5900 K, senão o lado de fora azula (campo vira lago e terra vira asfalto); VIDRO baixo tira o reflexo das lâmpadas; no salão é 0, porque a fita de luz do teto riscava a árvore lá fora.
 set -o pipefail; P=$1; shift; R=$(cd "$(dirname "$0")" && pwd); PY=${PY:-python}; S1=.6935,.6444,.3222; S2=.5054,.6409,-.5778; S3=.7983,.4261,.4254
 case ${CASA:=sobrado} in # quintal, jantar, sala, suíte e suíte em pé: as mesmas posições de site/src/revelar.js
   sobrado) Q=-14.5095,1.95,11.9786 J=-19.7095,1.95,26.4786 L=-19.6095,1.95,31.7786 Y=-22.8895,5.21,26.1786 YP=-23.4095,5.21,31.3786;;
@@ -20,7 +20,7 @@ for k in "$@"; do case $k in
   suite) f suite $Y $S1 1.5 .6 5900 .15 5120 20;; suite-pe) f suite-pe $YP $S1 1.5 .6 5900 .15 4096 20;;
   chao) f chao -20.8095,1.65,49.1786 $S1 .8 .4 "" 1.25 5120 16;; chao-pe) f chao-pe -20.8095,1.65,52.1786 $S1 .8 .4 "" 1.25 4096 16;;
   clube) l clube -96.5381,1.65,-2.669;; portaria) BRUMA=120,2600,cfd9e2 l portaria -97.2619,1.65,71.6119;;
-  salao) f salao -103.9571,1.77,25.1976 $S3 1.1 .5 5900 .15 5120 20;; fogo) l fogo -94.0048,1.65,3.3024;; playground) l playground -102.9619,1.65,-1.1309;; poliesportiva) l poliesportiva -100.3381,1.65,-10.3595;;
+  salao) f salao -103.9571,1.77,25.1976 $S3 1.1 .5 5900 0 5120 20;; fogo) l fogo -94.0048,1.65,3.3024;; playground) l playground -102.9619,1.65,-1.1309;; poliesportiva) l poliesportiva -100.3381,1.65,-10.3595;;
   quadras) l quadras -103.4143,1.65,-39.2214;; padel) l padel -88.9833,1.65,-71.069;; areia) l areia -86.0429,1.65,-29.8118;;
   alto) a alto 0,79.916,173.8815 .32222,.67778,.18889,.58889 260;; alto-pe) LARG=${LARG:-14400} a alto-pe -276.242,291.863,0 .61667,.88333,.05556,.4 480;;
   capa-pc) capa capa-final -59.6,1.65,49.8 57 -.01 1920 1080;; capa-pe) capa capa-pe-final -61,1.65,50.4 86 -.04 960 1560;;
