@@ -12,7 +12,7 @@ import { ASFALTO, mobiliario, montarRua, pintar, terreno } from './rua.js';
 import { montarPredios } from './predios.js';
 import { carregarFotos, foto, soCor } from './fotos.js';
 import { carregarArvore, corDaCopa, criarArvores, folhaViva } from './arvores.js';
-import { criarRevelar, pastaDe } from './revelar.js';
+import { criarRevelar, pastaDe, MIRANTE } from './revelar.js';
 import { criarImagem } from './imagem.js';
 import { CAMADA, criarEspelho } from './espelho.js';
 import { criarAr } from './ar.js';
@@ -50,7 +50,7 @@ let R, cena, cam, host, luz, hemi, ceu, chao, fora, entorno, grama, selo, alto =
 let rodando = false, quadro = 0, tAnt = 0, pixels, avisar = () => {}, cv = null, dirCeu;
 let obra = 0, deriva = 0, derivaV = 0; /** Giro lento da câmera parada, em graus por segundo. */ export const derivar = (g) => { deriva = parado ? 0 : g; };
 let revelar = null, imagem = null, espelhoDagua = null, ar = null, lote = null, modelo = 'sobrado', rua, predios, modo = 'geral', medidasSim = null, noite = 0, azul = 0, noiteAlvo = 0, girar = false;
-const orb = { alvo: new THREE.Vector3(), dist: 150, az: 0, el: 1 }, pe = { pos: new THREE.Vector3(), yaw: 0, pitch: 0 };
+const orb = { alvo: new THREE.Vector3(), dist: 150, az: 0, el: 1, fov: 45 }, pe = { pos: new THREE.Vector3(), yaw: 0, pitch: 0 };
 const comMedidas = () => medidasSim ?? !casa; // no lote vazio aparecem; com a casa de pé, só se a pessoa pedir
 const giro = new THREE.Euler();
 let voo = null; // { de, para, t, dur }
@@ -333,7 +333,7 @@ function marcar() { // contorno luminoso, medidas e pessoa em escala no lote esc
 }
 
 // ---------- câmera ----------
-const poseOrb = (o = orb) => { const p = new THREE.Vector3(Math.sin(o.az) * Math.cos(o.el), Math.sin(o.el), Math.cos(o.az) * Math.cos(o.el)).multiplyScalar(o.dist).add(o.alvo); return { pos: p, q: olhar(p, o.alvo), fov: 45 }; };
+const poseOrb = (o = orb) => { const p = new THREE.Vector3(Math.sin(o.az) * Math.cos(o.el), Math.sin(o.el), Math.cos(o.az) * Math.cos(o.el)).multiplyScalar(o.dist).add(o.alvo); return { pos: p, q: olhar(p, o.alvo), fov: o.fov }; };
 const olhar = (de, para) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(de, para, THREE.Object3D.DEFAULT_UP));
 const retrato = () => host.clientWidth / host.clientHeight < 1;
 const posePe = () => ({ pos: pe.pos.clone(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(pe.pitch, pe.yaw, 0, 'YXZ')), fov: retrato() ? 78 : DENTRO.has(recinto) ? casa.olhares[recinto][6] ?? 54 : lugar?.fov ?? 62 });
@@ -372,17 +372,19 @@ function sombra() { // sol real do lugar, em data e hora nas quais ele bate na f
   luz.target.position.copy(c); luz.position.copy(c).addScaledVector(v.copy(dirCeu).setY(Math.max(.07, dirCeu.y)), 160); Object.assign(luz.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); luz.shadow.camera.updateProjectionMatrix(); luz.shadow.normalBias = r > 100 ? .25 : .05; luz.shadow.radius = luz.shadow.mapSize.x / (2 * r); luz.shadow.needsUpdate = true;
 }
 let longe = 360;
-function caber() { // afasta e centraliza até os quatro cantos ficarem entre o título e os botões
+function caber() { // abre a lente e centraliza até os quatro cantos ficarem entre o título e os botões; no celular deitado, a câmera se afasta
   medirBarra(); const c = cam.clone(), h = host.clientHeight, alto = retrato() ? 1 - 140 / h : h < 500 ? .5 : .3, baixo = 2 * barra / h - 1, cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * M.largura * K / 2, b * 1410 * K / 2 - 11]);
-  for (; orb.dist < 700; orb.dist += 3) { const p = poseOrb(); c.position.copy(p.pos); c.quaternion.copy(p.q); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
+  const fixa = (retrato() || h >= 500) && MIRANTE[+retrato()], mirar = () => { orb.dist = fixa[1] / Math.sin(orb.el); const l = Math.cos(orb.el) * orb.dist; orb.alvo.set(fixa[0] - Math.sin(orb.az) * l, 0, fixa[2] - Math.cos(orb.az) * l); };
+  if (fixa) mirar(); for (let n = 0; fixa ? n < 400 : orb.dist < 700; fixa ? n++ : orb.dist += 3) { const p = poseOrb(); c.position.copy(p.pos); c.quaternion.copy(p.q); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
     const q = cantos.map(([x, z]) => v.set(x, 0, z).project(c).toArray()), ys = q.map((p) => p[1]), sobra = (Math.max(...ys) + Math.min(...ys) - alto - baixo) / 2;
     if (Math.abs(sobra) < .03 && q.every(([x, y]) => Math.abs(x) < .95 && y < alto + .02 && y > baixo - .02)) break;
+    if (fixa) { if (Math.abs(sobra) > .02) orb.el = clamp(orb.el - sobra * Math.tan(rad(p.fov / 2)), rad(8), rad(80)); else orb.fov++; mirar(); continue; }
     const d = sobra * orb.dist * Math.tan(rad(p.fov / 2)) / Math.sin(orb.el); orb.alvo.x -= Math.sin(orb.az) * d; orb.alvo.z -= Math.cos(orb.az) * d; }
   longe = Math.max(360, orb.dist * 1.15);
 }
 function enquadrar() {
-  if (modo === 'geral') { const r = retrato(); orb.alvo.set(0, 0, 0); orb.az = r ? -Math.PI / 2 : 0; orb.el = rad(r ? 50 : host.clientHeight < 500 ? 39 : 21); orb.dist = r ? 150 : 205; caber(); } // deitada, a vista mostra o céu
-  else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(casa ? 206 : 34); orb.el = rad(38); } // com a casa, abre pelos fundos: é onde se vê a piscina
+  if (modo === 'geral') { const r = retrato(); orb.alvo.set(0, 0, 0); orb.az = r ? -Math.PI / 2 : 0; orb.el = rad(r ? 50 : host.clientHeight < 500 ? 39 : 21); orb.dist = r ? 150 : 205; orb.fov = r || host.clientHeight >= 500 ? 25 : 45; caber(); } // deitada, a vista mostra o céu
+  else if (modo === 'aereo') { orb.alvo.set(lote.cx, 1, lote.cz); orb.dist = 52 * (retrato() ? 1.45 : 1); orb.az = -rad(lote.norte) + rad(casa ? 206 : 34); orb.el = rad(38); orb.fov = 45; } // com a casa, abre pelos fundos: é onde se vê a piscina
   else if (lugar) { const r = retrato(); pe.pos.set(X(lugar.de[0]), OLHO + (lugar.piso ?? 0), Z(lugar.de[1])); pe.yaw = -rad((retrato() && lugar.emPe) || lugar.rumo); pe.pitch = rad(lugar.inclina - (r ? 7 : host.clientHeight < 500 ? 5 : 0)); } // de pé ou deitado, os botões cobrem a parte de baixo
   else if (recinto) { const [u, d, largo, i, estreito = largo] = casa.olhares[recinto], [r, eu = u, ed = d, ei = i] = retrato() ? [estreito].flat() : [largo]; pe.pos.copy(noLoteEm(eu, ed, OLHO + pisoAqui())); pe.yaw = -rad(lote.norte + r); pe.pitch = rad(ei - (retrato() ? 11 : 0)); } // de pé, os botões cobrem a parte de baixo
   else { recuar(); pe.yaw = -rad(lote.norte); pe.pitch = casa ? (host.clientHeight < 500 ? .05 : .09) : retrato() ? -.13 : .02; }
@@ -491,7 +493,7 @@ function quadroNovo(t) {
   const dentro = DENTRO.has(recinto) || lugar?.id === 'salao' ? 1 : 0; if (olho !== dentro) { olho = parado ? dentro : clamp(olho + Math.sign(dentro - olho) * dt * .8, 0, 1); } expor();
   if (dia) passarDia(dt); else if (noite !== noiteAlvo) { noite = clamp(noite + Math.sign(noiteAlvo - noite) * dt / 1.6, 0, 1); sombra(); pintarCeu(); if (noite === noiteAlvo) refletir(); }
   cena.fog.near = 130 + cam.position.y * 1.5; cena.fog.far = cena.fog.near + 860; // do alto, a névoa recua com a câmera
-  ceu.position.copy(cam.position); ceu.material.uniforms.abre.value = 1 + 2.4 * clamp((cam.position.y - 30) / 50, 0, 1); ceu.material.uniforms.desce.value = cam.position.y / 900; /* do alto só se vê a beirada do céu: ela desce até onde o chão acaba, e traz o azul e as nuvens */ { const pasta = (casa || lugar) && pastaDe({ ...estado(), voando: false }, lugar && casa?.grupo.position.distanceTo(cam.position) < 60); revelar.quadro(dt, cam.position, pasta, R, parado, voo?.para.pos); if (pasta && revelar.cheia && !parado && !luz.shadow.needsUpdate && ++folga % 3 === 0) revelar.mapear(R, cena, pasta); }
+  ceu.position.copy(cam.position); ceu.material.uniforms.abre.value = 1 + 2.4 * clamp((cam.position.y - 30) / 50, 0, 1); ceu.material.uniforms.desce.value = cam.position.y / 900; /* do alto só se vê a beirada do céu: ela desce até onde o chão acaba, e traz o azul e as nuvens */ { const pasta = (casa || lugar || modo === 'geral') && pastaDe({ ...estado(), voando: false }, lugar && casa?.grupo.position.distanceTo(cam.position) < 60); revelar.quadro(dt, cam.position, pasta, R, parado, voo?.para.pos); if (pasta && revelar.cheia && !parado && !luz.shadow.needsUpdate && ++folga % 3 === 0) revelar.mapear(R, cena, pasta); }
   if (imagem.simples) comodo.esquecer(); else if (casa?.pronta() && !parado && !voo && !luz.shadow.needsUpdate) comodo.quadro(dt, cena, casa, DENTRO.has(recinto) && (dia ? !dia.anda : noite === noiteAlvo) && !acendendo && [lote.id, modelo, recinto, noite, azul, acesa, pintura].join(), pe.pos, pisoAqui()); desenhar(voo ? voo.arco > 1.5 : !!viagem); posicionar(); cv?.(); quadro = requestAnimationFrame(quadroNovo);
 }
 let folga = 0, tufosMax = Infinity, lentos = 0; // aparelho não acompanha: baixa a resolução em vez de travar
