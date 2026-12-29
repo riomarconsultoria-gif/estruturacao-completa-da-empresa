@@ -418,7 +418,7 @@ def sem_carro(p, co, tri):
     for k, m, lo, hi in caixas:
         if k == n and m == ms0: tri = tri[~((co[tri] >= lo) & (co[tri] <= hi)).all(axis=(1, 2))]
     return tri
-PALMA = ('copa:leque', 'tronco:leque'); jardim = {}  # palmeira em leque: vai com o desenho do site; a alta é feita aqui, folíolo por folíolo
+jardim = {}
 FORA_ = ('copa:', 'moita:', 'mata', 'grama'); POLI = (-105.7, -21.3, 7.9, 13.2)  # poliesportiva: x, z, meia largura, meio fundo
 QUADRAS = [tuple((v - m) * 19 / 210 for v, m in zip(q, (1289, 829.5) * 2)) for q in ((46.7, 38, 216.7, 450), (250, 30, 361.7, 252), (249, 309, 361, 507), (46.7, 452, 204.5, 726))]  # x0, z0, x1, z1 no site: as mesmas medidas de BEDS em predios.js
 AREIA = (-89.03, -38.14, 5.2, 9.1)  # quadra de areia no site: meio (x, z) e meias medidas
@@ -433,10 +433,10 @@ for p in d['partes']:
     if p['nome'] in ('jardim:0', 'jardim:1', 'jardim:3'): jardim.setdefault(p['nome'][7:], []).extend(instancias(p)); continue
     if p['nome'] == 'copa:palma': troncos['palma'] = instancias(p); continue
     if p['nome'] == 'tronco:palma': continue
-    if p['nome'].startswith('tronco:') and p['nome'] not in PALMA: troncos[p['nome'][7:]] = instancias(p); continue
+    if p['nome'].startswith('tronco:'): troncos[p['nome'][7:]] = instancias(p); continue
     if p['nome'] == 'mata': troncos['mata'] = instancias(p); continue
     if p['nome'] == 'moita:longe': troncos['moita'] = instancias(p); continue
-    if p['nome'].startswith(FORA_) and p['nome'] not in PALMA or nm.startswith('casa_lata') or nm in ('casa_halo',): continue
+    if p['nome'].startswith(FORA_) or nm.startswith('casa_lata') or nm in ('casa_halo',): continue
     if not nm and not p['nome'] and p['nv'] == 4 and p['inst'] and nomes[ids[0]]['tipo'] == 'MeshStandardMaterial' and nomes[ids[0]].get('transp') and nomes[ids[0]].get('map'): continue  # placa de pétalas do site: aqui as flores caem uma a uma
     co, tri, uv, cor, nor = carrega(p); tri = sem_carro(p, co, tri) if nm.startswith('casa_') else tri
     if not len(tri): continue
@@ -580,17 +580,33 @@ PEQ = lambda n: 'tree_small_02' in n and 'LOD' not in n or n == 'tree_small_02_L
 print('tree_small_02:', [o.name for o in traz('tree_small_02', lambda n: True)][:12])
 fl = dict(amarelo=arvore('ipe_amarelo', 'jacaranda_tree', JAC, 6.2, ('#d6a200', '#fff04e', .07), luz=.45), ipe=arvore('ipe_roxo', 'jacaranda_tree', JAC, 6.2, ('#4a2a63', '#c79bdc', .1), luz=.45), verde=arvore('oiti', 'jacaranda_tree', JAC, 6.4, ('#16260a', '#7f9c3c', .14)))
 def em_pe(m, giro=True, e=1): t, r, s = m.decompose(); return C @ Matrix.Translation(t) @ (r.to_matrix().to_4x4() if giro else Matrix.Rotation(random.uniform(0, 6.3), 4, 'Y')) @ Matrix.Diagonal((s.x * e, s.y * e, s.z * e, 1)) @ C.inverted()
-def palmeira(semente, H=5.4):
-    """Palmeira alta: fuste com anéis, palmito verde e copa cheia, folíolo por folíolo; as folhas de baixo já secas."""
+def leque(g, u, p, az, v, f, tom, mi, K=46):
+    """Uma folha em leque: cabo largo na base e gomos dobrados em V, presos até 60% e soltos na ponta, onde caem. u vai da folha nova (0) à velha (1)."""
+    up = Vector((0, 0, 1)); e = math.radians(80 - 90 * u ** .9 + g.uniform(-6, 6)); seca = u > .93; t0 = 1 if seca else .3 + .3 * (1 - u) + g.uniform(-.1, .1); cabo = g.uniform(.72, 1.02); R = g.uniform(.92, 1.14); dirs, pts = [], [p.copy()]
+    for j in range(6): T = Vector((math.cos(az) * math.cos(e), math.sin(az) * math.cos(e), math.sin(e))); dirs.append(T); p = p + T * (cabo / 5); pts.append(p.copy()); e -= math.radians(2 + 3 * u)
+    for a in (0, 1):
+        for j in range(5):
+            w = [(dirs[q].cross(up).normalized() if a else dirs[q].cross(up).cross(dirs[q]).normalized()) * (.017 + .045 * (1 - q / 5) ** 3) for q in (j, j + 1)]; c = len(v); v.extend((pts[j] - w[0], pts[j] + w[0], pts[j + 1] + w[1], pts[j + 1] - w[1])); tom.extend([max(t0, .72)] * 4); f.append((c, c + 1, c + 2, c + 3)); mi.append(1)
+    T, o = dirs[5], pts[5]; S = T.cross(up).normalized(); Nn = S.cross(T); da = 2.5 / K
+    def pt(ang, q, alto, cai): r = q * R * (.8 + .2 * math.cos(ang)); return o + (T * math.cos(ang) + S * math.sin(ang)) * r + Nn * (alto - .2 * r * r - .16 * r * abs(math.sin(ang))) - up * cai
+    for k in range(K):
+        a = (2 * k + 1 - K) * da; mole = g.uniform(.05, .2) * (2 if seca else 1); torce = g.uniform(-.03, .03); fim = g.uniform(.93, 1.04); c = len(v); tt = min(1, max(0, t0 + g.uniform(-.09, .09)))
+        for q in (.02, .25, .45, .6, .72, .86, 1):
+            s_ = max(0, (q - .6) / .4); la = da * (1 - s_) ** .8 + .002; x = q if q <= .6 else .6 + (q - .6) * fim; cai = mole * s_ * s_; d = .024 * min(1, q / .6) * (1 - .7 * s_); v.extend((pt(a - la + torce * s_, x, -d, cai), pt(a + torce * s_, x, d, cai), pt(a + la + torce * s_, x, -d, cai))); tom.extend([tt, min(1, tt + .12), tt] if s_ < .9 else [min(1, tt + .2)] * 3)
+        for j in range(6): f.extend((c + 3 * j + b, c + 3 * j + b + 1, c + 3 * j + b + 4, c + 3 * j + b + 3) for b in (0, 1)); mi.extend([1] * 2)
+def palmeira(semente, H=5.4, azul=False):
+    """Palmeira alta: fuste com anéis, palmito verde e copa cheia, folíolo por folíolo; as folhas de baixo já secas. azul: a baixa, de folha em leque pregueada."""
     g = random.Random(semente); v, f, tom, mi = [], [], [], []
     def tubo(pts, raios, n, t, m):
         b = len(v)
         for (x, y, z), r in zip(pts, raios): v.extend((x + math.cos(6.2832 * j / n) * r, y + math.sin(6.2832 * j / n) * r, z) for j in range(n)); tom.extend([t] * n)
         for i in range(len(pts) - 1): f.extend((b + i * n + j, b + i * n + (j + 1) % n, b + (i + 1) * n + (j + 1) % n, b + (i + 1) * n + j) for j in range(n)); mi.extend([m] * n)
-    pende = g.uniform(-.16, .16); eixo = lambda z: (pende * (z / H) ** 2, 0, z); zs = [i * .045 for i in range(int((H - .7) / .045) + 1)]
-    tubo([eixo(z) for z in zs], [(.135 + .13 * math.exp(-z / .22) + .03 * math.sin(3.1 * z / H)) * (1.05 if i % 4 == 0 else 1) for i, z in enumerate(zs)], 18, 0, 0); tubo([eixo(H - .75 + i * .1) for i in range(10)], [.15 - .0085 * i for i in range(10)], 14, .72, 1)
+    pende = g.uniform(-.16, .16); eixo = lambda z: (pende * (z / H) ** 2, 0, z); zs = [i * .045 for i in range(int((H - (0 if azul else .7)) / .045) + 1)]
+    tubo([eixo(z) for z in zs], [((.19 if azul else .135) + .13 * math.exp(-z / .22) + .03 * math.sin(3.1 * z / H)) * (1.05 if i % 4 == 0 else 1) for i, z in enumerate(zs)], 18, 0, 0)
     N = 28; up = Vector((0, 0, 1))
-    for i in range(N):
+    if not azul: tubo([eixo(H - .75 + i * .1) for i in range(10)], [.15 - .0085 * i for i in range(10)], 14, .72, 1)
+    for i in range(26 if azul else 0): leque(g, i / 25, Vector(eixo(H - .3 * i / 25)), i * 2.39996 + g.uniform(-.2, .2), v, f, tom, mi)
+    for i in range(0 if azul else N):
         u = i / (N - 1); az = i * 2.39996 + g.uniform(-.25, .25); e = math.radians(84 - 104 * u ** .85 + g.uniform(-7, 7)); L = (1.9 + 1.1 * min(1, u * 2.4)) * g.uniform(.92, 1.08); seca = u > .93; n = 16; p = Vector(eixo(H + .12 - .3 * u)); pts, dirs = [p.copy()], []
         for j in range(n): e -= math.radians((3.2 + 3.4 * u) * (.45 + 1.1 * j / n) * (.6 if e < -1 else 1)); d_ = Vector((math.cos(az) * math.cos(e), math.sin(az) * math.cos(e), math.sin(e))); p = p + d_ * (L / n); pts.append(p.copy()); dirs.append(d_)
         dirs.append(dirs[-1]); t0 = 1 if seca else .35 + .3 * (1 - u) + g.uniform(-.08, .08)
@@ -606,15 +622,19 @@ def palmeira(semente, H=5.4):
     me = bpy.data.meshes.new('palmeira'); me.from_pydata([tuple(x) for x in v], [], f); me.attributes.new('tom', 'FLOAT', 'POINT').data.foreach_set('value', tom); me.polygons.foreach_set('material_index', mi); me.polygons.foreach_set('use_smooth', [True] * len(f))
     q = No('palmeira_tronco'); co = q.n('TexCoord').outputs['Object']; se = q.n('SeparateXYZ'); q.liga(co, se.inputs[0]); an = conta(q, 'SINE', conta(q, 'ADD', conta(q, 'MULTIPLY', se.outputs[2], 34.9), ruido(q, co, 5, 4, .3, .7, 0, 1.6)), 0); c = q.n('RGB'); c.outputs[0].default_value = rgb('#a1978a'); c = tinge(q, c.outputs[0], '#6a6055', ruido(q, co, 9, 9, .4, .65, 0, .8, estica=(1, 1, .25))); c = tinge(q, c, '#4d443b', conta(q, 'MULTIPLY', faixa(q, an, .72, 1), .6)); c = tinge(q, c, '#7a8468', ruido(q, co, 1.3, 6, .5, .7, 0, .35))
     p = q.n('BsdfPrincipled'); p.inputs['Roughness'].default_value = .95; q.liga(c, p.inputs['Base Color']); bu = q.n('Bump'); bu.inputs['Strength'].default_value = .7; bu.inputs['Distance'].default_value = .01; q.liga(conta(q, 'SUBTRACT', ruido(q, co, 30, 6, .3, .7), an), bu.inputs['Height']); q.liga(bu.outputs[0], p.inputs['Normal']); me.materials.append(q.fim(p.outputs[0]))
-    q = No('palmeira_folha'); r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb('#24400f'), rgb('#a08a55'); e.new(.45).color = rgb('#4f7a26'); e.new(.8).color = rgb('#8fa84a'); q.liga(q.n('Attribute', attribute_name='tom').outputs['Fac'], r.inputs[0]); p = q.n('BsdfPrincipled'); p.inputs['Roughness'].default_value = .42; q.liga(r.outputs[0], p.inputs['Base Color']); tl = q.n('BsdfTranslucent'); q.liga(r.outputs[0], tl.inputs[0]); mx = q.n('MixShader'); mx.inputs[0].default_value = .35; q.liga(p.outputs[0], mx.inputs[1]); q.liga(tl.outputs[0], mx.inputs[2]); me.materials.append(q.fim(mx.outputs[0]))
+    q = No('palmeira_folha'); r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb('#52665a' if azul else '#24400f'), rgb('#8f7a52' if azul else '#a08a55'); e.new(.45).color = rgb('#8a9b89' if azul else '#4f7a26'); e.new(.8).color = rgb('#b0b9a4' if azul else '#8fa84a'); q.liga(q.n('Attribute', attribute_name='tom').outputs['Fac'], r.inputs[0]); p = q.n('BsdfPrincipled'); p.inputs['Roughness'].default_value = .42; q.liga(r.outputs[0], p.inputs['Base Color']); tl = q.n('BsdfTranslucent'); q.liga(r.outputs[0], tl.inputs[0]); mx = q.n('MixShader'); mx.inputs[0].default_value = .18 if azul else .35; q.liga(p.outputs[0], mx.inputs[1]); q.liga(tl.outputs[0], mx.inputs[2]); me.materials.append(q.fim(mx.outputs[0]))
     o = bpy.data.objects.new(f'palmeira_{semente}', me); raiz.objects.link(o); o.location.z = -500; return o
 for j in range(3): carimba(f'arv_palma{j}', [em_pe(m) for m in troncos.get('palma', [])[j::3]], palmeira(j + 1))
-for k in ('amarelo', 'ipe'): carimba('arv_' + k, [em_pe(m) for m in troncos.get(k, [])], fl[k])
+carimba('arv_leque', [em_pe(m) for m in troncos.get('leque', [])], palmeira(4, 1.8, True))
+def formas(o):  # o mesmo ipê em três portes, dois deles espelhados; os dois primeiros, colados ao clube, ficam na forma original: espelhados, o galho entra no telhado
+    for e in ((1, 1, 1), (-1.1, .92, .92), (.9, -1.08, 1.06)): c = o.copy(); c['base'] = [x for l in Matrix(np.array(o['base']).reshape(4, 4).tolist()) @ Matrix.Diagonal((*e, 1)) for x in l]; yield c
+for k in ('amarelo', 'ipe'):
+    for j, f in enumerate(formas(fl[k])): carimba(f'arv_{k}{j}', [em_pe(m) for i, m in enumerate(troncos.get(k, [])) if max(0, i - 1) % 3 == j], f)
 copas = [(fl['verde'], .4), (arvore('copada_a', 'island_tree_01', lambda n: n == 'island_tree_01_LOD1', 6.5, ('#1b2b0d', '#6f8c3a', .14)), .35), (arvore('copada_b', 'island_tree_02', lambda n: n == 'island_tree_02_LOD1', 5.7, ('#22300f', '#8ea04a', .14)), .25)]; sorteio = random.Random(29)  # três formas de copa: uma só repetida denuncia o cenário; sorteio próprio, para não mexer nos canteiros
-def reparte(nome, ms):
-    qual = sorteio.choices(range(3), [p for _, p in copas], k=len(ms))
+def reparte(nome, ms, retas=False):  # retas: no jardim a de tronco deitado fica torta demais e dá lugar às outras duas
+    qual = [q if q < 2 or not retas else i % 2 for i, q in enumerate(sorteio.choices(range(3), [p for _, p in copas], k=len(ms)))]
     for j, (f, _) in enumerate(copas): carimba(f'{nome}{j}', [m for m, q in zip(ms, qual) if q == j], f)
-reparte('arv_verde', [em_pe(m) for k in ('verde', 'longe') for m in troncos.get(k, [])])
+reparte('arv_verde', [em_pe(m) for m in troncos.get('verde', [])], True); reparte('arv_longe', [em_pe(m) for m in troncos.get('longe', [])])
 mata = [(m, m.to_scale().y) for m in troncos.get('mata', [])]
 for m in bpy.data.materials:  # tronco cinza de oliveira vira casca parda, como a do Cerrado
     if m.name.startswith('island_tree') and 'leaves' not in m.name and m.node_tree:
