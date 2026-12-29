@@ -13,6 +13,13 @@ Clube e portaria cabem numa cena só: `node exporta.js '#clube' lazer`, `VISTAS=
 Vista do alto: `node exporta.js '#condominio' alto`, `python monta.py alto alto.blend dia ph` e `CASA=alto bash fotos.sh <pasta> alto alto-pe` (uma foto para tela deitada, outra para o celular em pé; 6 e 11 minutos com 4 núcleos). `BRUMA=começo,alcance,cor` em `fotografa.py` põe o ar da distância. A câmera é fixa: posição em `MIRANTE` e pedaço da imagem em `VISTAS.alto`, em `src/revelar.js`; mudou um, refaça a foto. A foto só vale com a câmera parada, e o celular deitado fica no 3D. Teste: `node vistas.js pc|cel alto`.
 
 Para dividir o trabalho entre várias máquinas, `bash maquina.sh <pasta> <casa> <fotos…>` faz os cinco passos numa máquina limpa e manda cada foto pronta para o ramo `fotos/<casa>`.
+`RAMO=lazer-a` na frente troca o ramo, para duas máquinas não disputarem o mesmo. Cada máquina precisa de uns 10 GB de memória: uma foto por vez em cada uma.
+
+Os outros sete lugares do lazer saem da mesma cena do clube: `bash maquina.sh <pasta> lazer salao fogo playground poliesportiva quadras padel areia` (uns 11 minutos por foto com 4 núcleos). As quatro posições de `VISTAS` do lazer em `maquina.sh` põem planta de verdade perto de cada câmera. Cuidados que já custaram refazer foto:
+
+- **Planta dentro da quadra:** `fora_da_quadra`, em `monta.py`, afasta as moitas pelo tamanho de cada uma. Mudou o jardim ou a medida de uma quadra (`QUADRAS`)? Olhe a foto no nível do piso.
+- **Canteiro invadindo a mureta:** `rente`, em `site/src/predios.js`, para a curva do canteiro no limite da quadra.
+- **Linha de jogo com sombra embaixo:** a altura das linhas em `quadra` é rente ao piso de cada quadra; subir, elas flutuam.
 
 `texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`). Mais dois preparos do 3D ao vivo:
 
