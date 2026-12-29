@@ -184,7 +184,7 @@ def material(i):
         int=lambda: foto(k, 'painted_plaster_wall', 3.4, '#f4ece0', mistura=1, relevo=.05, prof=.002, rug=(.75, .95), sat=.05, val=2.2, var=.03, contraste=.25),
         forro=lambda: liso(k, '#f4efe6', .9), concreto=lambda: foto(k, 'concrete_wall_008', 2.4, '#e4dfd6', sat=.3, val=1.8, uso='fora'), passo=lambda: foto(k, 'concrete_wall_008', 2.2, '#f2ece1', sat=.25, val=2.0, uso='piso'),
         conc=lambda: foto(k, 'concrete_wall_008', 2.6, '#dfdad2', sat=.3, val=1.0), piso=lambda: foto(k, 'large_floor_tiles_02', 3.2, '#efe7da', sat=.25, val=1.9, relevo=.25, prof=.004, rug=(.3, .6), var=.1, uso='piso'),
-        mad=lambda: foto(k, 'oak_wood_planks', 1.6, '#e8d6bd', sat=.6, val=.8, relevo=.3, prof=.004, rug=(.62, .86)), madE=lambda: foto(k, 'oak_wood_planks', 1.6, '#e8d6bd', sat=.6, val=.8, relevo=.3, prof=.004, rug=(.62, .86)),
+        mad=lambda: foto(k, 'oak_wood_planks', 1.9, '#e8d6bd', sat=.6, val=.8, relevo=.3, prof=.004, rug=(.62, .86)), madE=lambda: foto(k, 'oak_wood_planks', 1.9, '#e8d6bd', sat=.6, val=.8, relevo=.3, prof=.004, rug=(.62, .86)),
         deck=lambda: foto(k, 'plank_flooring_04', 1.7, '#ffdfa8', sat=.8, val=2.35, relevo=.5, prof=.008, rug=(.4, .75), uso='deque'), assoalho=lambda: foto(k, 'laminate_floor_02', 2.4, '#f2e2c8', sat=.7, val=.95, relevo=.15, prof=.002, rug=(.34, .58), uso='piso'),
         pedra=lambda: foto(k, 'castle_wall_slates', 2.2, '#f3e6d6', sat=.6, val=1.15, relevo=.5, prof=.03, rug=(.75, 1), canto=0, volume=.055), preto=lambda: liso(k, '#17150f', .38, .4, uso='movel'), tronco=lambda: foto(k, 'bark_brown_02', .9, '#e8d6c2', sat=.7, val=1.3, relevo=1, prof=.02),
         sofa=lambda: tecido(k, i['cor'], .8), almofada=lambda: tecido(k, i['cor']), coral=lambda: tecido(k, i['cor']), tecido=lambda: tecido(k, '#d9d0c1'), pano=lambda: cortina(k),
@@ -548,9 +548,9 @@ def moita(nome, mod, pecas, altura, n=1, raio=0, val=1):
 if jardim:
     PLANTAS = {'0': [moita(f'folha_larga_{x}', 'calathea_orbifolia_01', [f'calathea_orbifolia_01_{x}'], .95) for x in 'abc'], '1': [moita(f'folha_fina_{x}', 'fern_02', [f'fern_02_{x}'], .7) for x in 'bc'], '3': [moita(f'forracao_{j}', 'shrub_04', [f'shrub_04_{x}_LOD2' for x in 'abcd'], .42, 14, .34) for j in range(2)]}
     PLANTAS['2'] = [moita(f'pe_lavanda_{x}', 'fern_02', [f'fern_02_{x}'], .5, 3, .22, 1.5) for x in 'bc']
-    def fora_da_quadra(m):  # a moita tem uns 70 cm de raio: encostada na mureta, nascia dentro da quadra
+    def fora_da_quadra(m):  # a moita ocupa até 95 cm de raio, vezes o tamanho sorteado: perto da mureta, nascia dentro da quadra
         for x0, z0, x1, z1 in QUADRAS:
-            t = m.translation; d_ = (t.x - x0 + .7, x1 + .7 - t.x, t.z - z0 + .7, z1 + .7 - t.z)
+            t = m.translation; f_ = .95 * m.to_scale().x; d_ = (t.x - x0 + f_, x1 + f_ - t.x, t.z - z0 + f_, z1 + f_ - t.z)
             if t.y > -1 and min(d_) > 0: i_ = d_.index(min(d_)); m.translation = t + Vector(((-d_[0], 0, 0), (d_[1], 0, 0), (0, 0, -d_[2]), (0, 0, d_[3]))[i_])
         return m
     jardim = {g: [fora_da_quadra(m) for m in ms] for g, ms in jardim.items()}
