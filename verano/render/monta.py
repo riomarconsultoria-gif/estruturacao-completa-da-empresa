@@ -50,6 +50,7 @@ def desgaste(q, cor_, rug_, uso):
         if uso == 'deque': cor_ = tinge(q, cor_, '#a08b78', conta(q, 'MULTIPLY', ruido(q, P, .7, 5, .4, .75), .1))  # madeira queimada de sol
         if uso == 'calcada': cor_ = tinge(q, cor_, '#a98a66', conta(q, 'MULTIPLY', ruido(q, P, .45, 9, .52, .75), .3))  # terra trazida pela chuva
         risco = conta(q, 'MAXIMUM', ruido(q, P, 1, 2, .66, .72, estica=(2.2, 150, 1)), ruido(q, P, 1, 2, .67, .73, estica=(120, 3, 1))); rug_ = conta(q, 'ADD', rug_, conta(q, 'ADD', ruido(q, P, 1.7, 9, .3, .7, -.07, .13), conta(q, 'MULTIPLY', risco, .07)))
+    if uso == 'calcada' and not ALTO: cor_ = tinge(q, cor_, '#9c6446', conta(q, 'MULTIPLY', faixa(q, conta(q, 'MULTIPLY', zp.outputs[1], -1), 67.7, 68.75), ruido(q, P, 2.6, 8, .35, .7, .1, .85)))  # poeira vermelha da rua de terra na beira da portaria
     if uso == 'gramado':  # de longe não há folha por folha: manchas em três tamanhos fazem o papel
         cor_ = tinge(q, cor_, '#c9c27a', conta(q, 'MULTIPLY', ruido(q, P, .11, 9, .42, .68), .5), 'MULTIPLY'); cor_ = tinge(q, cor_, '#8f9a5a', conta(q, 'MULTIPLY', ruido(q, P, .9, 8, .45, .68), .55), 'MULTIPLY'); cor_ = tinge(q, cor_, '#6d7d48', conta(q, 'MULTIPLY', ruido(q, P, 5, 6, .5, .7), .6), 'MULTIPLY')
         if ALTO: cor_ = lava(q, tinge(q, tinge(q, cor_, '#a08e58', conta(q, 'MULTIPLY', ruido(q, P, .035, 10, .45, .66), .45)), '#3f4a22', conta(q, 'MULTIPLY', ruido(q, P, 1.6, 7, .52, .7), .5)), .86, .92)  # do alto, relva verde-limão lê como tinta
@@ -191,7 +192,7 @@ def material(i):
         tapete=lambda: com_desenho(k, i, 'wool_boucle', .7, 1, .6, .008, .5), armario=lambda: liso(k, i['cor'], .42, canto=.003, uso='movel'), aro=lambda: liso(k, '#c9ccce', .22, .9), brita=lambda: foto(k, 'concrete_wall_008', 1, '#a39c8f'), solar=lambda: liso(k, '#0c1420', .12, .3, verniz=1), corten=lambda: foto(k, 'concrete_wall_008', 1.6, '#a5522c', sat=.6, val=1),
         telha=lambda: com_desenho(k, i), luz=lambda: lampada(k, 9 if NOITE else 1.7, 90 if NOITE else 28), lanterna=lambda: liso(k, '#7d1512', .2, verniz=1), brasa=lambda: liso(k, '#4a1808', .9, luz=6, corluz='#ff5a1a'), azul=lambda: foto(k, 'concrete_wall_008', 1.1, '#93d3d6', sat=.1, val=1.7, relevo=.3, prof=.004, rug=(.45, .8), canto=.015), chama=lambda: chama(k), agua=lambda: agua(k), raso=lambda: agua(k),
         janela=lambda: janela(k, i), campo=lambda: campo(k, i), sebe=lambda: liso(k, '#1a260e', 1, canto=0), cobogo=lambda: com_desenho(k, i), ripado=lambda: com_desenho(k, i, 'oak_wood_planks', 1.5))
-    if i['cor'] == '#776c5a' and i.get('vc'): return terra(k)
+    if i['cor'] == '#776c5a' and i.get('vc'): return terra(k) if ALTO else terra_de_perto(k)
     if i.get('alfa') and i['cor'] == '#e8e2ea': return lavanda(k, i)
     if n.startswith('vidro'): return vidro(k)
     if n.startswith('quadro'): return com_desenho(k, i, 'rough_linen', .35, .8, .3, .002, .15)
@@ -218,6 +219,35 @@ def terra(k, meio=74.3, borda=7.6):
     p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .1; n = None
     for h, f in ((conta(q, 'MULTIPLY', sulco, -1), .06), (ruido(q, P, 2.2, 8, .25, .75), .05), (ruido(q, P, 30, 6, .3, .7), .008), (pedra, .012)): b = q.n('Bump'); b.inputs['Strength'].default_value = .9; b.inputs['Distance'].default_value = f; q.liga(h, b.inputs['Height']); n and q.liga(n, b.inputs['Normal']); n = b.outputs[0]
     q.liga(n, p.inputs['Normal']); a = faixa(q, conta(q, 'ADD', conta(q, 'ABSOLUTE', z, 0), ruido(q, P, 2.5, 6, .3, .7, -.4, .4)), borda - .45, borda, 1, 0); m = q.n('MixShader'); q.liga(a, m.inputs[0]); q.liga(q.n('BsdfTransparent').outputs[0], m.inputs[1]); q.liga(p.outputs[0], m.inputs[2]); return q.fim(m.outputs[0])
+def grumo(x, z, escala, semente):
+    """Ruído suave em numpy, de 0 a 1."""
+    r = np.random.default_rng(semente).random((256, 256)); u, v = np.asarray(x) * escala, np.asarray(z) * escala; i, j = np.floor(u).astype(int), np.floor(v).astype(int); a, b = u - i, v - j; a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+    return (r[i % 256, j % 256] * (1 - a) + r[(i + 1) % 256, j % 256] * a) * (1 - b) + (r[i % 256, (j + 1) % 256] * (1 - a) + r[(i + 1) % 256, (j + 1) % 256] * a) * b
+def relevo_rua(x, z, meio=74.3):
+    """Altura da rua de terra (eixos do site), marca dos pneus, distância ao meio da pista e pontos baixos."""
+    lado = z - meio + (grumo(x, z, .11, 1) - .5) * .9; a = np.abs(lado); sulco = sum(np.exp(-((a - t + (grumo(x, z, .3, s) - .5) * .28) / .19) ** 2) * (.35 + .65 * grumo(x, z, .16, s + 9)) for t, s in ((1.2, 2), (2.8, 3)))
+    buraco = np.clip((grumo(x, z, .42, 4) - .7) / .16, 0, 1) * np.clip((6 - a) / 1.5, 0, 1); h = .078 - .085 * sulco + .03 * np.exp(-((a - 2) / .32) ** 2) + .04 * (grumo(x, z, .9, 5) - .5) + .022 * (grumo(x, z, 3.1, 6) - .5) + .01 * (grumo(x, z, 7.5, 7) - .5) - .055 * buraco
+    return -.112 + np.clip(h * np.clip((z - 68.4) / 1.3, .08, 1), .004, None), np.clip(sulco, 0, 1), lado, np.clip(buraco + .3 * sulco, 0, 1)
+def leito(cx):
+    """Malha da rua de terra: fina perto de quem olha, larga ao longe."""
+    p = [0.]; d_ = .06
+    while p[-1] < 800: d_ = d_ if p[-1] < 14 else min(2.5, d_ * 1.05); p.append(p[-1] + d_)
+    p = np.array(p); x = cx + np.concatenate([-p[:0:-1], p]); x = x[(x > -400) & (x < 400)]; z = np.arange(66.45, 83, .07); X, Z = np.meshgrid(x, z); h, su, la, ba = relevo_rua(X, Z); nx, nz = len(x), len(z); i = np.arange(nx * nz).reshape(nz, nx)
+    me = bpy.data.meshes.new('riodoce'); me.from_pydata(np.stack([X, -Z, h], -1).reshape(-1, 3).tolist(), [], np.stack([i[1:, :-1], i[1:, 1:], i[:-1, 1:], i[:-1, :-1]], -1).reshape(-1, 4).tolist()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    for n, v in (('sulco', su), ('lado', la), ('baixo', ba)): me.attributes.new(n, 'FLOAT', 'POINT').data.foreach_set('value', v.ravel().astype(np.float32))
+    return me
+def terra_de_perto(k):
+    """Terra vermelha do Cerrado fotografada, em duas escalas para não repetir; poeira clara no sulco e barro escuro nos pontos baixos."""
+    q = No(k); P = q.n('NewGeometry').outputs['Position']; at = lambda n: q.n('Attribute', attribute_name=n).outputs['Fac']; su, ba, la = at('sulco'), at('baixo'), conta(q, 'ABSOLUTE', at('lado'), 0); onde = ruido(q, P, .8, 6, .42, .58)
+    def t(ch, cor=False):
+        r = []
+        for m, g in ((2, .3), (3.3, 1.25)): mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (1 / m,) * 3; mp.inputs['Rotation'].default_value = (0, 0, g); q.liga(P, mp.inputs[0]); x = q.n('TexImage', image=img(arq('red_laterite_soil_stones', ch), cor)); q.liga(mp.outputs[0], x.inputs[0]); r.append(x.outputs[0])
+        m = q.n('Mix', data_type='RGBA'); q.liga(onde, m.inputs[0]); q.liga(r[0], m.inputs[6]); q.liga(r[1], m.inputs[7]); return m.outputs[2]
+    c = lava(q, t('cor', True), .9, 1.6); c = tinge(q, c, '#b98a62', conta(q, 'MULTIPLY', conta(q, 'ADD', conta(q, 'MULTIPLY', su, .75), ruido(q, P, .33, 7, .45, .75, 0, .45)), .6)); c = tinge(q, c, '#5a2f20', conta(q, 'MULTIPLY', ba, ruido(q, P, 1.7, 7, .3, .6, .25, .7)))
+    c = tinge(q, c, '#8a7a4c', conta(q, 'MULTIPLY', faixa(q, la, 5.9, 7.4), ruido(q, P, 3.4, 8, .42, .62, 0, .6))); c = tinge(q, c, '#a3896a', ruido(q, P, .14, 5, .35, .7, 0, .6), 'MULTIPLY')
+    p = q.n('BsdfPrincipled'); q.liga(c, p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .1; n = None
+    for h, f in ((ruido(q, P, 13, 7, .3, .7), .012), (t('alt'), .03)): b = q.n('Bump'); b.inputs['Strength'].default_value = .9; b.inputs['Distance'].default_value = f; q.liga(h, b.inputs['Height']); n and q.liga(n, b.inputs['Normal']); n = b.outputs[0]
+    q.liga(n, p.inputs['Normal']); a = faixa(q, conta(q, 'ADD', la, conta(q, 'ADD', ruido(q, P, 1.1, 6, .3, .7, -.55, .55), ruido(q, P, 7, 5, .3, .7, -.2, .2))), 7.0, 7.35, 1, 0); m = q.n('MixShader'); q.liga(a, m.inputs[0]); q.liga(q.n('BsdfTransparent').outputs[0], m.inputs[1]); q.liga(p.outputs[0], m.inputs[2]); return q.fim(m.outputs[0])
 def tecido(k, cor, metros=.5):
     m = foto(k, 'rough_linen', metros, cor, sat=0, val=2.0, relevo=.6, prof=.003, rug=(.8, 1), canto=.012, var=.05, contraste=.35); t = m.node_tree; b = next(n for n in t.nodes if n.type == 'BUMP')  # vincos largos: sem eles o estofado parece inflado
     c = t.nodes.new('ShaderNodeBump'); r = t.nodes.new('ShaderNodeTexNoise'); g = t.nodes.new('ShaderNodeNewGeometry'); r.inputs['Scale'].default_value = 5; r.inputs['Detail'].default_value = 3; r.inputs['Distortion'].default_value = 1.2; c.inputs['Strength'].default_value = .45; c.inputs['Distance'].default_value = .02
@@ -229,9 +259,9 @@ def campo(k, i):
     q = No(k); x = desenho(q, i); pos = q.n('NewGeometry'); mp = q.n('Mapping'); mp.inputs['Scale'].default_value = (1 / 2.6,) * 3; q.liga(pos.outputs['Position'], mp.inputs[0]); g = q.n('TexImage', image=img(arq('leafy_grass', 'cor'), True)); q.liga(mp.outputs[0], g.inputs[0])
     r = q.n('TexNoise'); r.inputs['Scale'].default_value = .09; r.inputs['Detail'].default_value = 9; q.liga(pos.outputs['Position'], r.inputs['Vector']); s = q.n('MapRange'); s.inputs[1].default_value = .42; s.inputs[2].default_value = .62; q.liga(r.outputs[0], s.inputs[0])
     a = q.n('Mix', data_type='RGBA'); q.liga(s.outputs[0], a.inputs[0]); q.liga(rampa(q, g.outputs[0], ('#2c3a14', '#7f9142', .5)), a.inputs[6]); q.liga(rampa(q, g.outputs[0], ('#54492a', '#ac9a60', .5)), a.inputs[7]); b = q.n('Mix', data_type='RGBA'); b.inputs[0].default_value = .35; q.liga(a.outputs[2], b.inputs[6]); q.liga(x.outputs[0], b.inputs[7])
-    co = b.outputs[2]
-    if ALTO:  # pasto visto do alto: touceiras, capim seco e terra aparecendo
-        P = pos.outputs['Position']; co = tinge(q, co, '#a5925f', conta(q, 'MULTIPLY', ruido(q, P, .05, 12, .47, .62), .6)); co = tinge(q, co, '#333d1b', conta(q, 'MULTIPLY', conta(q, 'MULTIPLY', ruido(q, P, .55, 6, .52, .6), ruido(q, P, .06, 5, .35, .6)), .75)); co = lava(q, tinge(q, co, '#2e371a', conta(q, 'MULTIPLY', ruido(q, P, 2.4, 5, .55, .68), .5)), .76, .82)
+    co = b.outputs[2]  # touceiras, capim seco e terra aparecendo
+    P = pos.outputs['Position']; co = tinge(q, co, '#a5925f', conta(q, 'MULTIPLY', ruido(q, P, .05, 12, .47, .62), .6)); co = tinge(q, co, '#333d1b', conta(q, 'MULTIPLY', conta(q, 'MULTIPLY', ruido(q, P, .55, 6, .52, .6), ruido(q, P, .06, 5, .35, .6)), .75)); co = lava(q, tinge(q, co, '#2e371a', conta(q, 'MULTIPLY', ruido(q, P, 2.4, 5, .55, .68), .5)), .76, .82)
+    if not ALTO: co = lava(q, tinge(q, co, '#6b4a30', ruido(q, P, .5, 8, .4, .7, .25, .8)), .9, .8)  # do chão, o que aparece entre as touceiras é terra e palha
     p = q.n('BsdfPrincipled'); q.liga(co, p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1; p.inputs['Specular IOR Level'].default_value = .05; return q.fim(p.outputs[0])
 def cortina(k):
     q = No(k); a = q.n('BsdfDiffuse'); b = q.n('BsdfTranslucent'); a.inputs[0].default_value = b.inputs[0].default_value = rgb('#f3ece0'); m = q.n('MixShader'); m.inputs[0].default_value = .45; g = q.n('NewGeometry'); bu = q.n('Bump'); bu.inputs['Strength'].default_value = .5; bu.inputs['Distance'].default_value = .012; q.liga(conta(q, 'ADD', ruido(q, g.outputs['Position'], 7, 4, .3, .7), ruido(q, g.outputs['Position'], 1, 2, .3, .7, 0, .12, estica=(260, 260, 90))), bu.inputs['Height']); q.liga(bu.outputs[0], a.inputs['Normal']); q.liga(bu.outputs[0], b.inputs['Normal']); q.liga(a.outputs[0], m.inputs[1]); q.liga(b.outputs[0], m.inputs[2]); return q.fim(m.outputs[0])
@@ -367,7 +397,7 @@ def une(nome, objs, manter=False):
     o = cop[0]; o.name = nome; raiz.children.unlink(c); return o
 
 # ---------- o que sai do site e é trocado ----------
-camera = Vector(d['cam']['pos'])
+camera = Vector(d['cam']['pos']); olhos = [camera] + [Vector(tuple(map(float, v.split(',')))) for v in os.environ.get('VISTAS', '').split()]
 carros, folhas, sebes, troncos, sol_alvo = [], [], [], {}, None
 grupos_carro = [p for p in d['partes'] if any((nomes[x]['nome'] or '').startswith('casa_lata') for x in (p['mat'] if isinstance(p['mat'], list) else [p['mat']])) and p['nv'] > 40]
 caixas = []  # onde está o carro antigo: (primeira matriz, min, max)
@@ -380,7 +410,7 @@ def sem_carro(p, co, tri):
     for k, m, lo, hi in caixas:
         if k == n and m == ms0: tri = tri[~((co[tri] >= lo) & (co[tri] <= hi)).all(axis=(1, 2))]
     return tri
-PALMA = ('copa:leque', 'copa:palma', 'tronco:leque', 'tronco:palma'); jardim = {}  # palmeiras: não há modelo pronto, vão com o desenho do site
+PALMA = ('copa:leque', 'tronco:leque'); jardim = {}  # palmeira em leque: vai com o desenho do site; a alta é feita aqui, folíolo por folíolo
 FORA_ = ('copa:', 'moita:', 'mata', 'grama'); POLI = (-105.7, -21.3, 7.9, 13.2)  # poliesportiva: x, z, meia largura, meio fundo
 QUADRAS = [tuple((v - m) * 19 / 210 for v, m in zip(q, (1289, 829.5) * 2)) for q in ((46.7, 38, 216.7, 450), (250, 30, 361.7, 252), (249, 309, 361, 507), (46.7, 452, 204.5, 726))]  # x0, z0, x1, z1 no site: as mesmas medidas de BEDS em predios.js
 AREIA = (-89.03, -38.14, 5.2, 9.1)  # quadra de areia no site: meio (x, z) e meias medidas
@@ -389,9 +419,12 @@ for p in d['partes']:
     ids = p['mat'] if isinstance(p['mat'], list) else [p['mat']]; nm = nomes[ids[0]]['nome'] or ''
     if nm == 'predio_planta': co = carrega(p)[0].reshape(4, -1, 3); vasos = [(*co[j].mean(0)[[0, 2]], float(co[j][:, 1].min()), float(np.ptp(co[j][:, 1]))) for j in range(4)]; continue  # os quatro vasos do salão ganham planta de verdade
     if p['nome'] == 'riodoce':  # inteira, também por cima do trecho pintado na planta, para não ter emenda no meio da pista
+        if not ALTO: me = leito(min(olhos, key=lambda v: abs(v.z - 74.3)).x); me.materials.append(mat(ids[0])); objeto('riodoce', me, Matrix()); continue
         me = bpy.data.meshes.new('riodoce'); me.from_pydata([(-400, -83, -.112), (400, -83, -.112), (400, -66.45, -.112), (-400, -66.45, -.112)], [], [(0, 1, 2, 3)]); me.materials.append(mat(ids[0])); objeto('riodoce', me, Matrix()); continue
     if p['nome'] == 'jardim:2': jardim.setdefault('2', []).extend(instancias(p))  # a flor vai com o desenho do site, com folhagem verde por baixo
     if p['nome'] in ('jardim:0', 'jardim:1', 'jardim:3'): jardim.setdefault(p['nome'][7:], []).extend(instancias(p)); continue
+    if p['nome'] == 'copa:palma': troncos['palma'] = instancias(p); continue
+    if p['nome'] == 'tronco:palma': continue
     if p['nome'].startswith('tronco:') and p['nome'] not in PALMA: troncos[p['nome'][7:]] = instancias(p); continue
     if p['nome'] == 'mata': troncos['mata'] = instancias(p); continue
     if p['nome'] == 'moita:longe': troncos['moita'] = instancias(p); continue
@@ -421,7 +454,7 @@ for p in d['partes']:
     for k, m in enumerate(ms):
         o = objeto(p['nome'] or nm or 'peca', me, C @ m); o.color = (*(tons[k] if tons else (1, 1, 1)), 1)
         if p['nome'] == 'chao': chao_ob = o
-        elif nm.startswith(('predio_', 'piso_')) and nm not in ('predio_vidro', 'piso_gramado') or nm.startswith(('casa_', 'guia', 'calcada')) and not nm.startswith('casa_vidro') and (m.translation - camera).length < 90: solidos.append(o)
+        elif nm.startswith(('predio_', 'piso_')) and nm not in ('predio_vidro', 'piso_gramado') or nm.startswith(('guia', 'calcada')) or nm.startswith('casa_') and not nm.startswith('casa_vidro') and (m.translation - camera).length < 90: solidos.append(o)
 for me in {o.data for o in raiz.objects if o.type == 'MESH' and any(m and m.get('volume') for m in o.data.materials)}: [fina(o) for o in raiz.objects if o.data == me and not o.modifiers]
 bpy.context.view_layer.update()
 
@@ -476,7 +509,7 @@ for o in solidos:
     if v[:, 2].min() > .95: continue
     t = np.empty(len(me.polygons) * 3, np.int32); me.loops.foreach_get('vertex_index', t); arv.append(BVHTree.FromPolygons(v.tolist(), t.reshape(-1, 3).tolist()))
 cb = C @ camera; pos = [[], [], []]; alcance = 30
-VISTAS = [C @ Vector(tuple(map(float, v.split(',')))) for v in os.environ.get('VISTAS', '').split()]  # outros pontos de vista (eixos do site): também ganham grama e cerca de perto
+VISTAS = [C @ v for v in olhos[1:]]  # outros pontos de vista (eixos do site): também ganham grama e cerca de perto
 def perto(x, y): return math.hypot(x - cb.x, y - cb.y) <= alcance and (y >= cb.y - 6 or not d['lote']) or any(math.hypot(x - v.x, y - v.y) <= 20 for v in VISTAS)
 gy0, gy1 = min([cb.y - (6 if d['lote'] else alcance)] + [v.y - 20 for v in VISTAS]), max([cb.y + alcance + 6] + [v.y + 20 for v in VISTAS])
 for gx in np.arange(cb.x - alcance, cb.x + alcance, .2):
@@ -535,11 +568,68 @@ PEQ = lambda n: 'tree_small_02' in n and 'LOD' not in n or n == 'tree_small_02_L
 print('tree_small_02:', [o.name for o in traz('tree_small_02', lambda n: True)][:12])
 fl = dict(amarelo=arvore('ipe_amarelo', 'jacaranda_tree', JAC, 6.2, ('#c78c00', '#ffe338', .07), luz=.45), ipe=arvore('ipe_roxo', 'jacaranda_tree', JAC, 6.2, ('#4a2a63', '#c79bdc', .1), luz=.45), verde=arvore('oiti', 'jacaranda_tree', JAC, 6.4, ('#16260a', '#7f9c3c', .14)))
 def em_pe(m, giro=True, e=1): t, r, s = m.decompose(); return C @ Matrix.Translation(t) @ (r.to_matrix().to_4x4() if giro else Matrix.Rotation(random.uniform(0, 6.3), 4, 'Y')) @ Matrix.Diagonal((s.x * e, s.y * e, s.z * e, 1)) @ C.inverted()
+def palmeira(semente, H=5.4):
+    """Palmeira alta: fuste com anéis, palmito verde e copa cheia, folíolo por folíolo; as folhas de baixo já secas."""
+    g = random.Random(semente); v, f, tom, mi = [], [], [], []
+    def tubo(pts, raios, n, t, m):
+        b = len(v)
+        for (x, y, z), r in zip(pts, raios): v.extend((x + math.cos(6.2832 * j / n) * r, y + math.sin(6.2832 * j / n) * r, z) for j in range(n)); tom.extend([t] * n)
+        for i in range(len(pts) - 1): f.extend((b + i * n + j, b + i * n + (j + 1) % n, b + (i + 1) * n + (j + 1) % n, b + (i + 1) * n + j) for j in range(n)); mi.extend([m] * n)
+    pende = g.uniform(-.16, .16); eixo = lambda z: (pende * (z / H) ** 2, 0, z); zs = [i * .045 for i in range(int((H - .7) / .045) + 1)]
+    tubo([eixo(z) for z in zs], [(.135 + .13 * math.exp(-z / .22) + .03 * math.sin(3.1 * z / H)) * (1.05 if i % 4 == 0 else 1) for i, z in enumerate(zs)], 18, 0, 0); tubo([eixo(H - .75 + i * .1) for i in range(10)], [.15 - .0085 * i for i in range(10)], 14, .72, 1)
+    N = 28; up = Vector((0, 0, 1))
+    for i in range(N):
+        u = i / (N - 1); az = i * 2.39996 + g.uniform(-.25, .25); e = math.radians(84 - 104 * u ** .85 + g.uniform(-7, 7)); L = (1.9 + 1.1 * min(1, u * 2.4)) * g.uniform(.92, 1.08); seca = u > .93; n = 16; p = Vector(eixo(H + .12 - .3 * u)); pts, dirs = [p.copy()], []
+        for j in range(n): e -= math.radians((3.2 + 3.4 * u) * (.45 + 1.1 * j / n) * (.6 if e < -1 else 1)); d_ = Vector((math.cos(az) * math.cos(e), math.sin(az) * math.cos(e), math.sin(e))); p = p + d_ * (L / n); pts.append(p.copy()); dirs.append(d_)
+        dirs.append(dirs[-1]); t0 = 1 if seca else .35 + .3 * (1 - u) + g.uniform(-.08, .08)
+        for a, b in ((up, 0), (None, 1)):  # talo: duas fitas em cruz
+            for j in range(n):
+                w = [(dirs[q].cross(up).normalized() if a else dirs[q].cross(up).cross(dirs[q]).normalized()) * (.02 * (1 - q / (n + 1)) + .003) for q in (j, j + 1)]; c = len(v); v.extend((pts[j] - w[0], pts[j] + w[0], pts[j + 1] + w[1], pts[j + 1] - w[1])); tom.extend([max(t0, .62)] * 4); f.append((c, c + 1, c + 2, c + 3)); mi.append(1)
+        for q in range(66):
+            t = .1 + .9 * q / 65; k = min(n - 1, int(t * n)); b = pts[k].lerp(pts[k + 1], t * n - k); T = dirs[k]; S = T.cross(up).normalized(); Nn = S.cross(T); c_ = .62 * math.sin(math.pi * min(1, t * .84 + .12)) ** .55 * (.75 if u < .12 else 1)
+            for lado in (-1, 1):
+                ang = math.radians(62 - 34 * t + g.uniform(-6, 6)); d_ = (T * math.cos(ang) + (S * lado + Nn * g.uniform(-.1, .55)).normalized() * math.sin(ang)).normalized(); l = c_ * g.uniform(.86, 1.1); w = d_.cross(Nn).normalized(); x = b.copy(); c = len(v); tt = t0 if seca else min(.8, max(0, t0 + g.uniform(-.14, .14)))
+                for j, larg in enumerate((.007, .019, .015, .0015)): v.extend((x - w * larg, x + w * larg)); tom.extend([tt] * 2); d_ = (d_ - up * (.2 + .16 * j + (.5 if seca else 0))).normalized(); x = x + d_ * (l / 3)
+                f.extend((c + 2 * j, c + 2 * j + 1, c + 2 * j + 3, c + 2 * j + 2) for j in range(3)); mi.extend([1] * 3)
+    me = bpy.data.meshes.new('palmeira'); me.from_pydata([tuple(x) for x in v], [], f); me.attributes.new('tom', 'FLOAT', 'POINT').data.foreach_set('value', tom); me.polygons.foreach_set('material_index', mi); me.polygons.foreach_set('use_smooth', [True] * len(f))
+    q = No('palmeira_tronco'); co = q.n('TexCoord').outputs['Object']; se = q.n('SeparateXYZ'); q.liga(co, se.inputs[0]); an = conta(q, 'SINE', conta(q, 'ADD', conta(q, 'MULTIPLY', se.outputs[2], 34.9), ruido(q, co, 5, 4, .3, .7, 0, 1.6)), 0); c = q.n('RGB'); c.outputs[0].default_value = rgb('#a1978a'); c = tinge(q, c.outputs[0], '#6a6055', ruido(q, co, 9, 9, .4, .65, 0, .8, estica=(1, 1, .25))); c = tinge(q, c, '#4d443b', conta(q, 'MULTIPLY', faixa(q, an, .72, 1), .6)); c = tinge(q, c, '#7a8468', ruido(q, co, 1.3, 6, .5, .7, 0, .35))
+    p = q.n('BsdfPrincipled'); p.inputs['Roughness'].default_value = .95; q.liga(c, p.inputs['Base Color']); bu = q.n('Bump'); bu.inputs['Strength'].default_value = .7; bu.inputs['Distance'].default_value = .01; q.liga(conta(q, 'SUBTRACT', ruido(q, co, 30, 6, .3, .7), an), bu.inputs['Height']); q.liga(bu.outputs[0], p.inputs['Normal']); me.materials.append(q.fim(p.outputs[0]))
+    q = No('palmeira_folha'); r = q.n('ValToRGB'); e = r.color_ramp.elements; e[0].color, e[1].color = rgb('#24400f'), rgb('#a08a55'); e.new(.45).color = rgb('#4f7a26'); e.new(.8).color = rgb('#8fa84a'); q.liga(q.n('Attribute', attribute_name='tom').outputs['Fac'], r.inputs[0]); p = q.n('BsdfPrincipled'); p.inputs['Roughness'].default_value = .42; q.liga(r.outputs[0], p.inputs['Base Color']); tl = q.n('BsdfTranslucent'); q.liga(r.outputs[0], tl.inputs[0]); mx = q.n('MixShader'); mx.inputs[0].default_value = .35; q.liga(p.outputs[0], mx.inputs[1]); q.liga(tl.outputs[0], mx.inputs[2]); me.materials.append(q.fim(mx.outputs[0]))
+    o = bpy.data.objects.new(f'palmeira_{semente}', me); raiz.objects.link(o); o.location.z = -500; return o
+for j in range(3): carimba(f'arv_palma{j}', [em_pe(m) for m in troncos.get('palma', [])[j::3]], palmeira(j + 1))
 for k in ('amarelo', 'ipe'): carimba('arv_' + k, [em_pe(m) for m in troncos.get(k, [])], fl[k])
-carimba('arv_verde', [em_pe(m) for k in ('verde', 'longe') for m in troncos.get(k, [])], fl['verde'])
-mata = [(m, m.to_scale().y) for m in troncos.get('mata', [])]; carimba('arv_mata', [C @ Matrix.Translation(m.translation * 1 + Vector((0, -m.translation.y, 0))) @ C.inverted() @ Matrix.Rotation(random.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(s * 1.05, 4) for m, s in mata if s > .7], fl['verde'])
+copas = [(fl['verde'], .4), (arvore('copada_a', 'island_tree_01', lambda n: n == 'island_tree_01_LOD1', 6.5, ('#1b2b0d', '#6f8c3a', .14)), .35), (arvore('copada_b', 'island_tree_02', lambda n: n == 'island_tree_02_LOD1', 5.7, ('#22300f', '#8ea04a', .14)), .25)]; sorteio = random.Random(29)  # três formas de copa: uma só repetida denuncia o cenário; sorteio próprio, para não mexer nos canteiros
+def reparte(nome, ms):
+    qual = sorteio.choices(range(3), [p for _, p in copas], k=len(ms))
+    for j, (f, _) in enumerate(copas): carimba(f'{nome}{j}', [m for m, q in zip(ms, qual) if q == j], f)
+reparte('arv_verde', [em_pe(m) for k in ('verde', 'longe') for m in troncos.get(k, [])])
+mata = [(m, m.to_scale().y) for m in troncos.get('mata', [])]; PASTO = -.25  # altura do terreno vizinho
+def no_pasto(x, z, giro, e, xy=1): return C @ Matrix.Translation((x, PASTO, z)) @ C.inverted() @ Matrix.Rotation(giro, 4, 'Z') @ Matrix.Diagonal((e * xy, e * xy, e, 1))
+reparte('arv_mata', [no_pasto(m.translation.x, m.translation.z, random.uniform(0, 6.3), s * sorteio.uniform(.8, 1.35), sorteio.uniform(.9, 1.15)) for m, s in mata if s > .7])
 arb = une('arbusto', traz('searsia_lucida', lambda n: n == 'searsia_lucida_c_LOD1')); folha_viva(arb, ('#18280c', '#7f9a45', .3), so=('leaves',))
-carimba('arv_moita', [em_pe(m, e=1.6) for m in troncos.get('moita', [])] + [C @ Matrix.Translation(Vector((m.translation.x, 0, m.translation.z))) @ C.inverted() @ Matrix.Rotation(random.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(s * 3.2, 4) for m, s in mata if s <= .7], arb)
+carimba('arv_moita', [em_pe(m, e=1.6) for m in troncos.get('moita', [])] + [no_pasto(m.translation.x, m.translation.z, random.uniform(0, 6.3), s * 3.2) for m, s in mata if s <= .7] + [no_pasto(m.translation.x + sorteio.uniform(-2.6, 2.6), m.translation.z + sorteio.uniform(-2.6, 2.6), sorteio.uniform(0, 6.3), sorteio.uniform(.7, 1.7)) for m, s in mata if s > .7 and not ALTO for _ in range(sorteio.randrange(3))], arb)
+if not ALTO and min(abs(v.z - 74.3) for v in olhos) < 12:  # rua de terra perto: cascalho solto e touceiras de braquiária na beira e no pasto
+    olho = min(olhos, key=lambda v: abs(v.z - 74.3)); capim = traz('grass_medium_01', lambda n: 'geonodes' not in n and n.endswith('LOD1') and any(x in n for x in ('tall', 'mid', 'large')))
+    def touceira(j, tons):
+        objs = []
+        for _ in range(30): x = sorteio.choice(capim).copy(); a, r, e = sorteio.uniform(0, 6.3), .3 * math.sqrt(sorteio.random()), sorteio.uniform(1.1, 2.1); x.matrix_world = Matrix.Translation((math.cos(a) * r, math.sin(a) * r, -.01)) @ Matrix.Rotation(sorteio.uniform(0, 6.3), 4, 'Z') @ Matrix.Rotation(sorteio.gauss(0, .2), 4, 'X') @ Matrix.Scale(e, 4); objs.append(x)
+        return folha_viva(une(f'touceira_{j}', objs, True), tons, .35)
+    tuf = [touceira(j, t) for j, t in enumerate((('#33491a', '#a3bd58', .4), ('#33491a', '#b3bb63', .4), ('#5d5227', '#d2c080', .45), ('#6b5a30', '#dccb93', .45)))]; lug = [[] for _ in tuf]
+    rn = np.random.default_rng(29)
+    def espalha(n, alcance, exp):
+        r, a = alcance * rn.random(n) ** exp, rn.random(n) * 6.2832; x, z = olho.x + np.cos(a) * r, olho.z + np.sin(a) * r; return (x, z, r, *relevo_rua(x, z))
+    x, z, r, h, _, la, _ = (np.concatenate(v) for v in zip(espalha(60000, 72, .5), espalha(60000, 190, .5))); mancha, fino, ac = grumo(x, z, .13, 21), grumo(x, z, .8, 22), rn.random(len(x)); beira = la > 5.9; meio_ = (np.abs(la) < .55) & (mancha > .55)  # no meio da pista nasce mato entre as rodas
+    chance = np.where(beira, (.35 + .9 * mancha) * np.where(r < 30, 1, .7) * np.clip((la - 5.7) / 1.7, 0, 1), np.where(meio_, .22 * fino, 0)); e = np.where(beira, (.55 + 1.3 * mancha * fino + .45 * ac ** 3) * np.clip((la - 4.6) / 3, .4, 1) * np.where(r > 72, 1.7, 1), .28 + .2 * fino); fica = rn.random(len(x)) < chance; seco = grumo(x, z, .09, 23) * .6 + rn.random(len(x)) * .4 > .52; y = np.where(la < 7.35, np.maximum(PASTO, h - .012), PASTO)
+    for i in np.flatnonzero(fica): lug[sorteio.randrange(2) + 2 * int(seco[i])].append(C @ Matrix.Translation((x[i], y[i], z[i])) @ C.inverted() @ Matrix.Rotation(sorteio.uniform(0, 6.3), 4, 'Z') @ Matrix.Diagonal((e[i] * 1.15, e[i] * 1.15, e[i], 1)))
+    for j, f in enumerate(tuf): carimba(f'capim_{j}', lug[j], f)
+    solto = [[] for _ in range(4)]
+    x, z, r, h, su, la, _ = espalha(45000, 11, .7); fica = (z > 68.75) & (la < 7) & (rn.random(len(x)) > su * 1.1) & (rn.random(len(x)) < .25 + 1.1 * grumo(x, z, 1.4, 31) ** 2)
+    for i in np.flatnonzero(fica): t_ = .25 + .4 * sorteio.random() + 2.2 * sorteio.random() ** 14; solto[sorteio.randrange(4)].append(C @ Matrix.Translation((x[i], h[i] + .0015 * t_, z[i])) @ C.inverted() @ Matrix.Rotation(sorteio.uniform(0, 6.3), 4, 'Z') @ Matrix.Scale(t_, 4))
+    for i, c_ in enumerate(('#7d4128', '#8a553b', '#5e3324', '#8b6c55')):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=.0085, location=(0, 0, -500)); o = bpy.context.object; o.name = f'cascalho_{i}'
+        for w in o.data.vertices: w.co *= 1 + .6 * noise.noise(w.co * 130 + Vector((i * 7, 3, 0))); w.co.z *= .62
+        o.data.materials.append(liso(f'cascalho_{i}', c_, .95, canto=0)); carimba(f'solto_{i}', solto[i], o)
+    print('rua de terra: capim', sum(map(len, lug)), 'cascalho', sum(map(len, solto)))
 # canteiros do clube e da portaria: folha larga, folha fina e forração, no lugar e no tamanho de cada planta do site
 def moita(nome, mod, pecas, altura, n=1, raio=0, val=1):
     fs = traz(mod, lambda x: x in pecas); objs = []

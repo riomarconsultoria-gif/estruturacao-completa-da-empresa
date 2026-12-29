@@ -21,6 +21,12 @@ Os outros sete lugares do lazer saem da mesma cena do clube: `bash maquina.sh <p
 - **Canteiro invadindo a mureta:** `rente`, em `site/src/predios.js`, para a curva do canteiro no limite da quadra.
 - **Linha de jogo com sombra embaixo:** a altura das linhas em `quadra` é rente ao piso de cada quadra; subir, elas flutuam.
 
+Em volta da portaria, `monta.py` cria o que o site só desenha liso, no mesmo lugar e na mesma medida:
+
+- **Rua de terra:** `relevo_rua` dá a altura de cada ponto (sulcos dos pneus, buracos rasos), `leito` faz a malha e `terra_de_perto` põe o solo fotografado. A vista do alto continua com a versão simples, `terra`.
+- **Pasto, cascalho e palmeiras:** o capim e o cascalho só aparecem quando a câmera está a menos de 12 m da rua de terra; `palmeira` monta a copa folíolo por folíolo.
+- **Árvores:** `reparte` divide as árvores verdes e a mata entre três modelos, com sorteio próprio, para não mudar os canteiros.
+
 `texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`). Mais dois preparos do 3D ao vivo:
 
 - **Árvores** (`site/assets/arvore`): `python arvore.py malha <jacaranda_tree.blend> jacaranda_tree_LOD1 <pasta>/jacaranda` faz a árvore de perto; `python arvore.py vistas … <pasta>/jac` fotografa as 64 vistas da árvore de longe (2 minutos); `python fronde.py <texturas do modelo> ../site/assets/arvore/fronde.webp <pasta>/jac` recorta as folhas e grava as imagens.
@@ -32,8 +38,8 @@ Mudou a casa, o lote ou a posição das câmeras em `src/casa.js` ou `src/vivo.j
 
 | Origem | O que usamos | Licença |
 |---|---|---|
-| [Poly Haven](https://polyhaven.com/license), texturas | asphalt_02, bark_brown_02, castle_wall_slates, clean_asphalt, concrete_wall_008, laminate_floor_02, large_floor_tiles_02, leafy_grass, oak_veneer_05, oak_wood_planks, painted_plaster_wall, plank_flooring_04, rough_linen, walnut_veneer_02, wool_boucle | CC0: uso comercial livre, sem crédito obrigatório |
-| Poly Haven, plantas (as folhas de jacaranda_tree e searsia_lucida também estão no 3D ao vivo) | jacaranda_tree, tree_small_02, grass_bermuda_01, searsia_lucida, pachira_aquatica_01, calathea_orbifolia_01, fern_02, shrub_04 | CC0 |
+| [Poly Haven](https://polyhaven.com/license), texturas | asphalt_02, bark_brown_02, castle_wall_slates, clean_asphalt, concrete_wall_008, laminate_floor_02, large_floor_tiles_02, leafy_grass, oak_veneer_05, oak_wood_planks, painted_plaster_wall, plank_flooring_04, red_laterite_soil_stones, rough_linen, walnut_veneer_02, wool_boucle | CC0: uso comercial livre, sem crédito obrigatório |
+| Poly Haven, plantas (as folhas de jacaranda_tree e searsia_lucida também estão no 3D ao vivo) | jacaranda_tree, island_tree_01, island_tree_02, tree_small_02, grass_bermuda_01, grass_medium_01, searsia_lucida, pachira_aquatica_01, calathea_orbifolia_01, fern_02, shrub_04 | CC0 |
 | Poly Haven, céus | kloofendal_48d_partly_cloudy_puresky, kloppenheim_06_puresky, evening_road_01_puresky | CC0 |
 | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), de Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH | carro, simplificado e sem os logotipos | CC BY 4.0: uso comercial livre **com crédito**, que está em "O que é ilustrativo", no site |
 
