@@ -94,7 +94,7 @@ function portaria(o) {
   // letreiro na ilha: posição e tamanho da peça terracota desenhada na planta
   o.caixa('concreto', x(180), x(224), 0, .2, Z(1530), Z(1570)); o.caixa('terra', x(182), x(222), .2, .23, Z(1532), Z(1568)); o.caixa('terracota', x(187.5), x(215), .1, .98, Z(1560), Z(1564.5));
   // jardineiras do lado de fora: contorno da planta
-  for (const [a, b, c, d] of [[305, 1428, 384, 1518], [49, 1414, 90, 1516]]) { for (const q of [[a, a + 1.8, b, d], [c - 1.8, c, b, d], [a, c, b, b + 1.8], [a, c, d - 1.8, d]]) o.caixa('concreto', x(q[0]), x(q[1]), 0, .16, Z(q[2]), Z(q[3])); }
+  for (const [a, b, c, d] of [[305, 1428, 384, 1518], [49, 1414, 90, 1516]]) { for (const q of [[a, a + 1.8, b, d], [c - 1.8, c, b, d], [a + 1.8, c - 1.8, b, b + 1.8], [a + 1.8, c - 1.8, d - 1.8, d]]) o.caixa('concreto', x(q[0]), x(q[1]), 0, .16, Z(q[2]), Z(q[3])); }
   for (const s of [-1, 1]) { const px = s < 0 ? x(p0) + .85 : m0 - .85, z = Z(1396); o.caixa('bronze', px - .16, px + .16, 0, 1.02, z - .2, z + .2); } // postes das cancelas
 }
 const FOLHA = 6.95; // a folha da esquerda corre para dentro da pedra; a da direita é telescópica, em duas, porque a guarita só tem 4,9 m

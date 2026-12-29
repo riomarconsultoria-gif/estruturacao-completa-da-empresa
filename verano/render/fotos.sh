@@ -19,7 +19,7 @@ for k in "$@"; do case $k in
   sala) f sala $L $S1 1.1 .5 5900 .15 5120 20;; jantar) f jantar $J $S2 .95 .5 5900 .15 5120 20;; quintal) f quintal $Q $S2 .85 .45 "" 1.25 5120 16;;
   suite) f suite $Y $S1 1.5 .6 5900 .15 5120 20;; suite-pe) f suite-pe $YP $S1 1.5 .6 5900 .15 4096 20;;
   chao) f chao -20.8095,1.65,49.1786 $S1 .8 .4 "" 1.25 5120 16;; chao-pe) f chao-pe -20.8095,1.65,52.1786 $S1 .8 .4 "" 1.25 4096 16;;
-  clube) l clube -96.5381,1.65,-2.669;; portaria) l portaria -97.2619,1.65,71.6119;;
+  clube) l clube -96.5381,1.65,-2.669;; portaria) BRUMA=120,2600,cfd9e2 l portaria -97.2619,1.65,71.6119;;
   salao) f salao -103.9571,1.77,25.1976 $S3 1.1 .5 5900 .15 5120 20;; fogo) l fogo -94.0048,1.65,3.3024;; playground) l playground -102.9619,1.65,-1.1309;; poliesportiva) l poliesportiva -100.3381,1.65,-10.3595;;
   quadras) l quadras -103.4143,1.65,-39.2214;; padel) l padel -88.9833,1.65,-71.069;; areia) l areia -86.0429,1.65,-29.8118;;
   alto) a alto 0,79.916,173.8815 .32222,.67778,.18889,.58889 260;; alto-pe) LARG=${LARG:-14400} a alto-pe -276.242,291.863,0 .61667,.88333,.05556,.4 480;;

@@ -24,7 +24,8 @@ Os outros sete lugares do lazer saem da mesma cena do clube: `bash maquina.sh <p
 Em volta da portaria, `monta.py` cria o que o site só desenha liso, no mesmo lugar e na mesma medida:
 
 - **Rua de terra:** `relevo_rua` dá a altura de cada ponto (sulcos dos pneus, buracos rasos), `leito` faz a malha e `terra_de_perto` põe o solo fotografado. A vista do alto continua com a versão simples, `terra`.
-- **Pasto, cascalho e palmeiras:** o capim e o cascalho só aparecem quando a câmera está a menos de 12 m da rua de terra; `palmeira` monta a copa folíolo por folíolo.
+- **Pasto, cascalho e palmeiras:** o capim, o cascalho e a mata do fundo só aparecem quando a câmera está a menos de 12 m da rua de terra; `palmeira` monta a copa folíolo por folíolo.
+- **Guia da portaria:** a terra escorre por cima dela em `relevo_rua`, só naquele trecho. Se a guia mudar de lugar em `site/src/rua.js`, mude junto o `68.46`.
 - **Árvores:** `reparte` divide as árvores verdes e a mata entre três modelos, com sorteio próprio, para não mudar os canteiros.
 
 `texturas.py` e `carro.py` preparam os materiais e o carro do 3D ao vivo (`site/assets/material`). Mais dois preparos do 3D ao vivo:
